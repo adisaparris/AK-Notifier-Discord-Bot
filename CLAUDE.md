@@ -50,6 +50,9 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
   Never bind it to `0.0.0.0` on the host, and never use Tailscale Funnel. `test/web.test.ts`
   checks all of this.
 - `scripts/deploy.sh` makes `APP_SECRET` once if it is empty, and never prints it. It encrypts
-  the saved Spotify login.
+  the saved Spotify login. It also appends settings that `.env.example` gained to an existing
+  `.env` (with their notes, never changing a line already there), and re-runs itself when
+  `git pull` changed it, because bash keeps running the old copy. So a new setting needs only
+  a line in `.env.example`.
 - `fixtures/youtube`, `fixtures/twitch` and `fixtures/spotify` are saved API answers.
   `FixtureWeb` serves them in tests and `npm run demo`; `web.turnOff(host)` makes a service fail.

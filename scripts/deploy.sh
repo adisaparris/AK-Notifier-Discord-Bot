@@ -71,9 +71,16 @@ if $pull; then
   if [[ $EUID -eq 0 && -n ${SUDO_USER:-} ]]; then
     git_as_owner=(sudo -u "$SUDO_USER" git)
   fi
+  before=$(cksum <scripts/deploy.sh)
   "${git_as_owner[@]}" pull --ff-only ||
     fail 'git pull failed. If you changed files here, undo or commit them, then try again.'
   say "Now at $("${git_as_owner[@]}" log -1 --format='%h %s')"
+  # Bash keeps running the copy of this script it started with. If the
+  # update changed it, run the new one instead, so its new steps happen now.
+  if [[ $(cksum <scripts/deploy.sh) != "$before" ]]; then
+    say 'This script changed in the update: running the new version.'
+    exec bash scripts/deploy.sh --no-pull
+  fi
 fi
 
 step 'Checking settings'
@@ -86,6 +93,54 @@ if [[ ! -f .env ]]; then
   exit 1
 fi
 chmod 600 .env 2>/dev/null || true
+
+# Settings that .env.example gained since .env was made are added to the end
+# of .env, with their notes and section headings, ready to fill in. Lines
+# already in .env, even commented out, are left exactly as they are. Only
+# names are printed.
+added=()
+new_lines=''
+section=''      # the current section's heading, until one of its settings is added
+note=''         # the comment lines just above a setting
+gap=false       # a blank line came before the note
+heading=false   # reading the lines of a section heading
+last_added=false
+while IFS= read -r line || [[ -n $line ]]; do
+  if [[ $line == '# ----'* ]]; then
+    section="$line"$'\n'
+    heading=true
+    note=''
+  elif [[ -z ${line//[[:space:]]/} ]]; then
+    heading=false
+    note=''
+    gap=true
+  elif [[ $line == '#'* ]]; then
+    if $heading; then section+="$line"$'\n'; else note+="$line"$'\n'; fi
+  elif [[ $line =~ ^([A-Z][A-Z0-9_]*)= ]]; then
+    key=${BASH_REMATCH[1]}
+    if grep -Eq "^[[:space:]]*#?[[:space:]]*${key}=" .env; then
+      last_added=false
+    else
+      [[ -n $section ]] && new_lines+=$'\n'"$section"
+      if $gap || ! $last_added; then new_lines+=$'\n'; fi
+      new_lines+="${note}${line}"$'\n'
+      section=''
+      added+=("$key")
+      last_added=true
+    fi
+    note=''
+    gap=false
+  fi
+done <.env.example
+if ((${#added[@]} > 0)); then
+  [[ -z $(tail -c1 .env) ]] || printf '\n' >>.env
+  printf '%s' "$new_lines" >>.env
+  chmod 600 .env
+  [[ $EUID -eq 0 ]] && chown "$AK_UID:$AK_GID" .env
+  say "Added new settings to the end of .env: ${added[*]}"
+  say 'Fill in the ones you need (docs/SETUP.md, section 8). The rest can stay empty.'
+fi
+unset added new_lines section note gap heading last_added line key
 
 # APP_SECRET encrypts the saved Spotify login. Made once, here, and never shown.
 if [[ -z $(setting APP_SECRET) ]]; then

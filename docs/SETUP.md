@@ -253,15 +253,24 @@ Phase 3 adds YouTube, Twitch and Spotify podcasts. Each needs a key from its
 service, and Spotify also needs a private web page for its login. Do these
 in any order; a source without its key just says it isn't set up yet.
 
-Update first:
+Update first. Get the new code before running the deploy script, so the new
+version of the script is the one that runs:
+
+```bash
+git pull
+```
 
 ```bash
 scripts/deploy.sh
 ```
 
-It also makes `APP_SECRET` in `.env`, once, without showing it. That secret
-encrypts the saved Spotify login. Keep it: if it changes, connect Spotify
-again.
+It adds the Phase 3 settings to the end of `.env`, empty, each with a note
+saying what it is. Your existing lines stay as they are. It also makes
+`APP_SECRET`, once, without showing it. That secret encrypts the saved
+Spotify login. Keep it: if it changes, connect Spotify again.
+
+From now on `scripts/deploy.sh` alone is enough: when an update changes the
+script, it runs the new version itself.
 
 ### 8.1 YouTube
 
@@ -297,19 +306,35 @@ an HTTPS address. The bot's page stays private: `tailscale serve` gives it an
 HTTPS address that only your own Tailscale devices can open, and the bot
 checks it is you.
 
-1. In the [Tailscale admin console](https://login.tailscale.com/admin/dns),
+1. **Find the Tailscale to use.** The Phase 0 check found Tailscale installed
+   on the server itself, with apt, running as the `tailscaled` service.
+   Jellyfin uses the server's network directly, so it reaches your tailnet
+   through this same Tailscale. Check it is running:
+
+   ```bash
+   systemctl is-active tailscaled
+   ```
+
+   It says `active`. The steps below add one entry to it, on port 8443, and
+   change nothing Jellyfin uses. If your Jellyfin setup also has a Tailscale
+   container, leave that container alone: nothing here touches it. If the
+   command does not say `active`, stop here and say so before going on.
+
+2. In the [Tailscale admin console](https://login.tailscale.com/admin/dns),
    on the **DNS** page, check **MagicDNS** is on, then turn on
-   **HTTPS Certificates**.
-2. On the server, see what `tailscale serve` already does:
+   **HTTPS Certificates**. This puts the server's Tailscale name (like
+   `homeserver.tail1234.ts.net`) in public certificate logs. It doesn't make
+   anything reachable from the internet.
+3. On the server, see what `tailscale serve` already does:
 
    ```bash
    tailscale serve status
    ```
 
-   Leave every entry it lists alone: Jellyfin may use one. The bot uses port
-   8443, which Caddy and Jellyfin don't.
+   Leave every entry it lists alone. The bot uses port 8443, which Caddy and
+   Jellyfin don't.
 
-3. Point port 8443 at the bot:
+4. Point port 8443 at the bot:
 
    ```bash
    sudo tailscale serve --bg --https=8443 http://127.0.0.1:8420
@@ -319,7 +344,7 @@ checks it is you.
    `https://homeserver.tail1234.ts.net:8443`. Never use `tailscale funnel`:
    that would make the page public.
 
-4. In `.env`, set:
+5. In `.env`, set:
 
    - `PUBLIC_URL`: that address, without a slash at the end.
    - `OWNER_TAILSCALE_LOGIN`: your Tailscale login, as the admin console's

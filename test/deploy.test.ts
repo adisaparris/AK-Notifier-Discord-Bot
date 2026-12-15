@@ -59,14 +59,22 @@ beforeEach(() => {
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 function deploy(
-  options: { env?: string; health?: string; state?: string } = {},
+  options: {
+    env?: string;
+    health?: string;
+    state?: string;
+    pull?: boolean;
+  } = {},
 ) {
   if (options.env !== undefined) {
     writeFileSync(join(dir, 'repo', '.env'), options.env);
   }
   const result = spawnSync(
     '/bin/bash',
-    [join(dir, 'repo', 'scripts', 'deploy.sh'), '--no-pull'],
+    [
+      join(dir, 'repo', 'scripts', 'deploy.sh'),
+      ...(options.pull ? [] : ['--no-pull']),
+    ],
     {
       encoding: 'utf8',
       env: {
@@ -181,6 +189,81 @@ describe('scripts/deploy.sh', () => {
     const added = deploy({ env: FULL_ENV });
     expect(added.code, added.output).toBe(0);
     expect(readFileSync(envFile, 'utf8')).toMatch(/^APP_SECRET=[0-9a-f]{64}$/m);
+  });
+
+  it('adds settings that .env.example gained, and keeps every line already there', () => {
+    const envFile = join(dir, 'repo', '.env');
+    const before = `${FULL_ENV}LOG_LEVEL=debug\n# YOUTUBE_API_KEY=\n`;
+    const first = deploy({ env: before });
+    expect(first.code, first.output).toBe(0);
+    const after = readFileSync(envFile, 'utf8');
+
+    // What was there is untouched, and the new settings follow it.
+    expect(after.startsWith(before)).toBe(true);
+    expect(after).toContain('# ---- Sources (Phase 3) ----');
+    expect(after).toContain('# Twitch app:');
+    for (const key of [
+      'TWITCH_CLIENT_ID',
+      'TWITCH_CLIENT_SECRET',
+      'SPOTIFY_CLIENT_ID',
+      'SPOTIFY_CLIENT_SECRET',
+      'PUBLIC_URL',
+      'OWNER_TAILSCALE_LOGIN',
+    ]) {
+      expect(after).toMatch(new RegExp(`^${key}=$`, 'm'));
+    }
+    expect(after).toMatch(/^WEB_PORT=8420$/m);
+    // Already set, or deliberately commented out: not added again.
+    expect(after.match(/^LOG_LEVEL=/gm)).toHaveLength(1);
+    expect(after).not.toMatch(/^YOUTUBE_API_KEY=/m);
+    expect(after.match(/^DISCORD_TOKEN=/gm)).toHaveLength(1);
+    // APP_SECRET is filled in where its note put it.
+    expect(after).toMatch(
+      /Encrypts the saved Spotify login[^\n]*\n[^\n]*\nAPP_SECRET=[0-9a-f]{64}\n/,
+    );
+    expect(after.match(/^APP_SECRET=/gm)).toHaveLength(1);
+    expect(statSync(envFile).mode & 0o777).toBe(0o600);
+
+    expect(first.output).toMatch(
+      /Added new settings to the end of \.env: DISCORD_MODE DEFAULT_TIME_ZONE TWITCH_CLIENT_ID .*APP_SECRET WEB_PORT/,
+    );
+    expect(first.output).not.toContain('YOUTUBE_API_KEY');
+    expect(first.output).not.toContain(TOKEN);
+
+    const second = deploy();
+    expect(second.code, second.output).toBe(0);
+    expect(second.output).not.toContain('Added new settings');
+    expect(readFileSync(envFile, 'utf8')).toBe(after);
+  });
+
+  it('runs the new version of itself when an update changed it', () => {
+    writeFileSync(
+      join(bin, 'git'),
+      String.raw`#!/usr/bin/env bash
+printf 'git %s
+' "$*" >>"$CALLS"
+case "$1" in
+  pull) printf '
+# changed by the update
+' >>scripts/deploy.sh ;;
+  log) echo "abc1234 Newer code" ;;
+esac
+exit 0
+`,
+    );
+    chmodSync(join(bin, 'git'), 0o755);
+    const result = deploy({ env: FULL_ENV, pull: true });
+    expect(result.code, result.output).toBe(0);
+    expect(result.output).toContain(
+      'This script changed in the update: running the new version.',
+    );
+    expect(
+      result.calls.filter((call) => call === 'git pull --ff-only'),
+    ).toHaveLength(1);
+    expect(
+      result.calls.filter((call) => call.includes(' build ')),
+    ).toHaveLength(1);
+    expect(result.output).toContain('Healthy.');
   });
 
   it('accepts offline mode without Discord keys', () => {
