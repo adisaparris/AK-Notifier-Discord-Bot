@@ -10,6 +10,8 @@ import {
   MessageFlags,
 } from 'discord.js';
 import { buildAlertMessage } from '../core/alert.js';
+import type { CardMaker } from '../core/cards.js';
+import { resolveTheme, soundEffectsOn } from '../core/cards.js';
 import type { Clock } from '../core/clock.js';
 import type { Config } from '../core/config.js';
 import { errorMessage, type Logger } from '../core/logger.js';
@@ -17,7 +19,7 @@ import { buildStatusReport } from '../core/status.js';
 import type { Store } from '../db/store.js';
 import type { Provider } from '../providers/types.js';
 import { commands } from './commands.js';
-import { toDiscordMessage } from './sender.js';
+import { cardAttachment, toDiscordMessage } from './sender.js';
 import { statusView } from './status-view.js';
 
 export interface BotDeps {
@@ -28,6 +30,8 @@ export interface BotDeps {
   log: Logger;
   startedAt: number;
   version: string;
+  /** Draws the card for /test previews. Without it, previews are text only. */
+  cards?: CardMaker;
 }
 
 export function createDiscordClient(): Client {
@@ -178,15 +182,34 @@ export async function handleTest(
     .subscribers(follow.id)
     .filter((subscriber) => subscriber.mode === 'ping')
     .map((subscriber) => subscriber.userId);
-  const message = toDiscordMessage(
-    buildAlertMessage(provider.card(event, source), pings),
-  );
-  await interaction.reply({
+  const data = provider.card(event, source);
+  const alert = buildAlertMessage(data, pings);
+  if (!deps.cards) {
+    const message = toDiscordMessage(alert);
+    await interaction.reply({
+      content: message.content ?? '',
+      components: message.components ?? [],
+      // A private preview: nobody is pinged, whatever it says.
+      allowedMentions: { parse: [] },
+      flags: MessageFlags.Ephemeral | MessageFlags.SuppressEmbeds,
+    });
+    return;
+  }
+
+  // Drawing the card can take longer than Discord waits for an answer.
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  const card = await deps.cards.make(data, {
+    category: provider.category,
+    theme: resolveTheme(deps.store, follow.theme, provider.category),
+    soundEffects: soundEffectsOn(deps.store),
+  });
+  const message = toDiscordMessage(alert);
+  const file = cardAttachment(card, deps.cards.dir);
+  await interaction.editReply({
     content: message.content ?? '',
     components: message.components ?? [],
-    // A private preview: nobody is pinged, whatever it says.
+    files: file ? [file] : [],
     allowedMentions: { parse: [] },
-    flags: MessageFlags.Ephemeral | MessageFlags.SuppressEmbeds,
   });
 }
 

@@ -16,3 +16,6 @@ data/
 
 # Output of scripts/server-check.sh, if saved inside the repo
 server-report*.txt
+
+# npm run gallery
+gallery/

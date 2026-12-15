@@ -316,9 +316,36 @@ export async function neonTint(image: Sharp): Promise<Sharp> {
 }
 
 /**
+ * The 2nd and 98th percentile of a greyscale image's values, 0 to 1. Very
+ * light or very dark artwork has them close together.
+ */
+export function tonalRange(data: Uint8Array): [number, number] {
+  const counts = new Uint32Array(256);
+  for (const value of data) counts[value] = (counts[value] ?? 0) + 1;
+  const percentile = (share: number) => {
+    const target = data.length * share;
+    let seen = 0;
+    for (let value = 0; value < 256; value++) {
+      seen += counts[value] ?? 0;
+      if (seen >= target) return value / 255;
+    }
+    return 1;
+  };
+  return [percentile(0.02), percentile(0.98)];
+}
+
+/** Artwork whose tones span less than this is stretched before halftoning. */
+const NARROW_RANGE = 0.6;
+/** The range stretched artwork is given. */
+const STRETCH_WIDTH = 0.45;
+
+/**
  * Manga: black ink dots on a 45 degree grid, near-white left white and
  * near-black left black. Ported from design/art-effects.py. `spacing` is in
  * pixels of a 1600 px wide image, so the dots keep their size on the card.
+ * Very light or very dark artwork would come out all white or all black, so
+ * its tones are first stretched; artwork with a normal range, like the
+ * approved sample's, is left as it is.
  */
 export async function halftone(
   image: Sharp,
@@ -336,11 +363,21 @@ export async function halftone(
     .toBuffer({ resolveWithObject: true });
   const pitch = (spacing * scale * width) / 1600;
   const c = Math.cos(Math.PI / 4);
+  const [low, high] = tonalRange(data);
+  const span = high - low;
+  // A flat image (one colour) has nothing to stretch.
+  const stretch = span < NARROW_RANGE && span > 0.015;
+  // Stretched into a window that keeps the art's overall lightness: light
+  // art stays mostly white, dark art mostly black, and its shapes show.
+  const from = 0.06 + ((low + high) / 2) * 0.3;
   const out = Buffer.alloc(W * H);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      const raw = (data[i] ?? 0) / 255;
+      const value = (data[i] ?? 0) / 255;
+      const raw = stretch
+        ? from + Math.min(1, Math.max(0, (value - low) / span)) * STRETCH_WIDTH
+        : value;
       const g = Math.min(1, Math.max(0, (raw - 0.06) / 0.64)) ** 0.72;
       let ink: number;
       if (g > 0.8) ink = 1;

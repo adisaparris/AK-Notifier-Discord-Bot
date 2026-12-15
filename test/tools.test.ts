@@ -7,6 +7,7 @@ import { openDatabase } from '../src/db/database.js';
 import { Store } from '../src/db/store.js';
 import { runDemo } from '../src/demo.js';
 import { runDoctor } from '../src/doctor.js';
+import { InlineRenderer } from '../src/render/inline.js';
 import { HEARTBEAT_KEY } from '../src/heartbeat.js';
 
 const TOKEN = 'FAKE_TOKEN_never_print_me_0123456789abcdef';
@@ -29,12 +30,19 @@ function collect() {
 describe('npm run demo', () => {
   it('runs the whole engine offline and every step passes', async () => {
     const { lines, write } = collect();
-    await runDemo(write);
+    const cardsOut = join(dataDir, 'cards-out');
+    await runDemo(write, { renderer: new InlineRenderer(), cardsOut });
     const output = lines.join('\n');
     expect(output).toContain('Demo finished: every check passed.');
-    expect(output.match(/✓/g)).toHaveLength(7);
+    expect(output.match(/✓/g)).toHaveLength(8);
+    expect(output).toContain(
+      '[card: New episode: Saltwater Kings. S2 E8: The Lantern Fleet.',
+    );
   });
 });
+
+/** Stands in for the render worker, which only exists once built. */
+const quickCards = () => Promise.resolve({ first: 900, slowest: 400 });
 
 describe('npm run doctor', () => {
   type Answer = { status: number; body?: unknown };
@@ -78,7 +86,13 @@ describe('npm run doctor', () => {
   it('reports every setting as working, and never prints the token', async () => {
     const { lines, write } = collect();
     const { calls, fetch } = discord(allGood);
-    const code = await runDoctor({ env: env(), fetch, write, now: NOW });
+    const code = await runDoctor({
+      drawCards: quickCards,
+      env: env(),
+      fetch,
+      write,
+      now: NOW,
+    });
 
     const output = lines.join('\n');
     expect(code).toBe(0);
@@ -107,6 +121,7 @@ describe('npm run doctor', () => {
     const { lines, write } = collect();
     const { calls, fetch } = discord(allGood);
     const code = await runDoctor({
+      drawCards: quickCards,
       env: { DATA_DIR: dataDir, DISCORD_GUILD_ID: GUILD },
       fetch,
       write,
@@ -123,6 +138,7 @@ describe('npm run doctor', () => {
     const rejected = collect();
     expect(
       await runDoctor({
+        drawCards: quickCards,
         env: env(),
         fetch: discord({ '/users/@me': { status: 401 } }).fetch,
         write: rejected.write,
@@ -135,6 +151,7 @@ describe('npm run doctor', () => {
 
     const notInServer = collect();
     await runDoctor({
+      drawCards: quickCards,
       env: env(),
       fetch: discord({ '/users/@me': allGood['/users/@me'] }).fetch,
       write: notInServer.write,
@@ -148,6 +165,7 @@ describe('npm run doctor', () => {
       Object.entries(allGood).filter(([path]) => !path.includes('/members/')),
     );
     await runDoctor({
+      drawCards: quickCards,
       env: env(),
       fetch: discord(noMember).fetch,
       write: wrongOwner.write,
@@ -160,6 +178,7 @@ describe('npm run doctor', () => {
   it('warns when the bot is public, and when Discord cannot be reached', async () => {
     const publicBot = collect();
     await runDoctor({
+      drawCards: quickCards,
       env: env(),
       fetch: discord({
         ...allGood,
@@ -171,6 +190,7 @@ describe('npm run doctor', () => {
 
     const offline = collect();
     const code = await runDoctor({
+      drawCards: quickCards,
       env: env(),
       fetch: () =>
         Promise.reject(new Error('getaddrinfo ENOTFOUND discord.com')),
@@ -188,6 +208,7 @@ describe('npm run doctor', () => {
     store.db.close();
     const { lines, write } = collect();
     const code = await runDoctor({
+      drawCards: quickCards,
       env: { DATA_DIR: dataDir, DISCORD_MODE: 'offline' },
       write,
       now: NOW,
@@ -197,6 +218,36 @@ describe('npm run doctor', () => {
     expect(output).toMatch(/· Discord +not used/);
     expect(output).toMatch(/✓ Database +schema \d+, up to date/);
     expect(output).toMatch(/✓ Bot +running: last heartbeat 5 s ago/);
+    expect(output).toMatch(
+      /✓ Cards +working: a card takes up to 400 ms \(the first after a start, 900 ms\)/,
+    );
+  });
+
+  it('says when cards are slow or cannot be drawn', async () => {
+    const env = { DATA_DIR: dataDir, DISCORD_MODE: 'offline' };
+    const slow = collect();
+    expect(
+      await runDoctor({
+        env,
+        write: slow.write,
+        drawCards: () => Promise.resolve({ first: 4000, slowest: 2500 }),
+      }),
+    ).toBe(0);
+    expect(slow.lines.join('\n')).toMatch(
+      /! Cards +slow: a card took 2500 ms, over the 2 s target/,
+    );
+
+    const broken = collect();
+    expect(
+      await runDoctor({
+        env,
+        write: broken.write,
+        drawCards: () => Promise.reject(new Error('no fonts')),
+      }),
+    ).toBe(1);
+    expect(broken.lines.join('\n')).toMatch(
+      /✗ Cards +could not draw a test card: no fonts/,
+    );
   });
 });
 

@@ -1,9 +1,19 @@
 // A message on its way to Discord, kept independent of discord.js so the
 // engine can run (and be tested) without Discord.
 
+/** A card picture, saved in <data>/cards/. */
+export interface AttachedCard {
+  /** File name inside the cards folder. */
+  file: string;
+  /** Alt text: the title and what happened. */
+  alt: string;
+}
+
 export interface OutgoingMessage {
   /** The text line. For alerts it is what a phone's lock screen shows. */
   content: string;
+  /** The card picture, attached under the text. */
+  card?: AttachedCard;
   /** Exactly the users allowed to be pinged. Nobody else can be, whatever the text says. */
   allowedUserIds: string[];
   /** One link button, such as "Watch". */

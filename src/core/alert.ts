@@ -7,6 +7,8 @@ import type { OutgoingMessage } from './message.js';
 // Markdown escaped, and pings limited to exactly the people subscribed.
 
 export const TEXT_LINE_LIMIT = 100;
+/** Spotify's rules: its podcasts' button always reads this. */
+export const SPOTIFY_BUTTON = 'Listen on Spotify';
 const DISCORD_CONTENT_LIMIT = 2000;
 
 /** Shows text exactly as written: no Markdown, and mention syntax can't look like a mention. */
@@ -48,7 +50,10 @@ export function buildAlertMessage(
     allowedUserIds: users,
   };
   if (card.link && isWebLink(card.link)) {
-    message.linkButton = { label: card.linkLabel, url: card.link };
+    message.linkButton = {
+      label: card.spotify ? SPOTIFY_BUTTON : card.linkLabel,
+      url: card.link,
+    };
   }
   if (meta) message.meta = meta;
   return message;

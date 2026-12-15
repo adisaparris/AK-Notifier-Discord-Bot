@@ -1,3 +1,5 @@
+import sharp from 'sharp';
+import type { PhotoOptions } from '../art.js';
 import { photo } from '../art.js';
 import type { Drawn, Layer, Scene } from '../card.js';
 import {
@@ -17,6 +19,7 @@ import { logoBesideFoot } from '../spotify.js';
 import { drawList } from './list.js';
 import type { Theme } from '../themes.js';
 import type { Node } from '../vector.js';
+import { titleLineHeight } from '../text.js';
 import { h } from '../vector.js';
 
 // Minimal: design/cards/minimal-*.html. Light paper, one blue dot, tight
@@ -24,6 +27,34 @@ import { h } from '../vector.js';
 
 const BODY_SPACING = { letter: -0.01 };
 const TITLE_SPACING = { letter: -0.045 };
+
+/** Average lightness above which artwork gets a hairline edge. */
+const LIGHT_ART = 0.8;
+
+/**
+ * The artwork in its rounded box. Very light artwork has no visible edge on
+ * the paper background, so it gets a hairline in the text colour. Artwork
+ * like the approved samples' is drawn without one.
+ */
+async function picture(
+  theme: Theme,
+  art: NonNullable<Scene['art']>,
+  options: PhotoOptions,
+): Promise<Layer[]> {
+  const placed = await photo(art.data, options);
+  const layers: Layer[] = [{ kind: 'image', placed }];
+  if (art.info.lightness > LIGHT_ART) {
+    const { width = 0, height = 0 } = await sharp(placed.png).metadata();
+    const radius = options.radius ?? 0;
+    layers.push({
+      kind: 'svg',
+      svg: svg(
+        `<rect x="${placed.left + 1}" y="${placed.top + 1}" width="${width - 2}" height="${height - 2}" rx="${Math.max(0, radius - 1)}" fill="none" stroke="${theme.colors.text}" stroke-opacity="0.14" stroke-width="2"/>`,
+      ),
+    });
+  }
+  return layers;
+}
 
 /** The label: a 30 px dot in the accent colour, then the text. */
 function label(
@@ -106,7 +137,7 @@ export async function backdrop(scene: Scene): Promise<Drawn> {
               heading.size,
               TITLE_SPACING,
             ),
-            lineHeight: 0.94,
+            lineHeight: titleLineHeight(card.heading, 0.94),
           },
           ...lines(heading.lines),
         ),
@@ -126,17 +157,16 @@ export async function backdrop(scene: Scene): Promise<Drawn> {
     ),
   });
   if (art) {
-    layers.push({
-      kind: 'image',
-      placed: await photo(art.data, {
+    layers.push(
+      ...(await picture(theme, art, {
         left: CARD.width - 80 - 330,
         top: 80,
         width: 330,
         height: 470,
         position: { x: 0.8, y: 0.5 },
         radius: theme.corners,
-      }),
-    });
+      })),
+    );
   }
   return { background: theme.colors.background, layers };
 }
@@ -197,16 +227,15 @@ export async function screen(scene: Scene): Promise<Drawn> {
     },
   ];
   if (art) {
-    layers.push({
-      kind: 'image',
-      placed: await photo(art.data, {
+    layers.push(
+      ...(await picture(theme, art, {
         left: CARD.width - 80 - 448,
         top: 80,
         width: 448,
         height: 252,
         radius: theme.corners,
-      }),
-    });
+      })),
+    );
   }
 
   const titleFonts = new Fonts();
@@ -236,7 +265,7 @@ export async function screen(scene: Scene): Promise<Drawn> {
             heading.size,
             TITLE_SPACING,
           ),
-          lineHeight: 0.98,
+          lineHeight: titleLineHeight(card.heading, 0.98),
         },
         ...lines(heading.lines),
       ),
@@ -327,7 +356,7 @@ export async function cover(scene: Scene): Promise<Drawn> {
                 heading.size,
                 TITLE_SPACING,
               ),
-              lineHeight: 0.98,
+              lineHeight: titleLineHeight(card.heading, 0.98),
             },
             ...lines(heading.lines),
           ),
@@ -372,17 +401,16 @@ export async function cover(scene: Scene): Promise<Drawn> {
     },
   ];
   if (art) {
-    layers.push({
-      kind: 'image',
-      placed: await photo(art.data, {
+    layers.push(
+      ...(await picture(theme, art, {
         left: CARD.width - 80 - 360,
         top: 80,
         width: 360,
         height: 360,
         radius: 8,
         ...(card.spotify ? { fit: 'contain' as const } : {}),
-      }),
-    });
+      })),
+    );
   }
   layers.push(...logoLayers);
   return { background: theme.colors.background, layers };
@@ -459,7 +487,7 @@ export function plain(scene: Scene): Promise<Drawn> {
                   heading.size,
                   TITLE_SPACING,
                 ),
-                lineHeight: 0.94,
+                lineHeight: titleLineHeight(card.heading, 0.94),
               },
               ...lines(heading.lines),
             ),

@@ -1,0 +1,224 @@
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import type { Store } from '../db/store.js';
+import type { CardData, Category } from '../providers/types.js';
+import { altText } from '../render/alt.js';
+import type { Card } from '../render/card.js';
+import type { Renderer } from '../render/pool.js';
+import type { Layout, ThemeId } from '../render/themes.js';
+import { isThemeId } from '../render/themes.js';
+import type { ArtLoader } from './art-loader.js';
+import { HOUR } from './clock.js';
+import { errorMessage, type Logger } from './logger.js';
+import type { AttachedCard } from './message.js';
+
+// Turns what an alert shows (CardData) into a card picture, saved in
+// <data>/cards/ so a retry attaches exactly the same file. A card that cannot
+// be drawn never stops the alert: it goes out as text alone.
+
+/** Each category's layout (PLAN.md section 6, "Layouts"). */
+export const LAYOUT_FOR: Record<Category, Layout> = {
+  shows: 'backdrop',
+  anime: 'backdrop',
+  movies: 'backdrop',
+  games: 'backdrop',
+  youtube: 'screen',
+  twitch: 'screen',
+  podcasts: 'cover',
+  manga: 'cover',
+  sites: 'plain',
+};
+
+export const DEFAULT_THEME: ThemeId = 'cinematic';
+/** Server-wide settings, in the settings table. */
+export const SETTINGS = {
+  defaultTheme: 'default_theme',
+  categoryTheme: (category: Category) => `theme.${category}`,
+  /** "off" turns off the Manga sound effects. */
+  soundEffects: 'manga_sound_effects',
+} as const;
+
+/** The follow's own theme, then the category's, then the server default. */
+export function resolveTheme(
+  store: Store,
+  followTheme: string | null,
+  category: Category,
+): ThemeId {
+  for (const candidate of [
+    followTheme,
+    store.getSetting(SETTINGS.categoryTheme(category)),
+    store.getSetting(SETTINGS.defaultTheme),
+  ]) {
+    if (candidate && isThemeId(candidate)) return candidate;
+  }
+  return DEFAULT_THEME;
+}
+
+export function soundEffectsOn(store: Store): boolean {
+  return store.getSetting(SETTINGS.soundEffects) !== 'off';
+}
+
+export interface CardChoices {
+  category: Category;
+  theme: ThemeId;
+  soundEffects: boolean;
+}
+
+/** The card for an alert. Backdrop shows the show's name big and the episode under it. */
+export function cardFor(
+  data: CardData,
+  choices: CardChoices,
+  art?: Buffer,
+): Card {
+  const layout = LAYOUT_FOR[choices.category];
+  const words =
+    layout === 'backdrop'
+      ? { heading: data.name, subtitle: data.title }
+      : {
+          heading: data.title,
+          name: data.name,
+          ...(data.subtitle ? { subtitle: data.subtitle } : {}),
+        };
+  return {
+    layout,
+    theme: choices.theme,
+    category: choices.category,
+    label: data.label,
+    ...words,
+    facts: data.facts.slice(0, 3),
+    ...(art ? { art: { data: art } } : {}),
+    ...(data.spotify ? { spotify: true } : {}),
+    // ドーン for episodes, movies and games; キター for a stream going live.
+    soundEffect: choices.soundEffects
+      ? choices.category === 'twitch'
+        ? 'kita'
+        : 'boom'
+      : false,
+  };
+}
+
+/** Alt text has room for this many characters on Discord. */
+const ALT_LIMIT = 1024;
+/** Cards are kept this long: far past the last retry of their alert. */
+export const CARD_KEEP_MS = 3 * 24 * HOUR;
+
+export class CardMaker {
+  readonly dir: string;
+  private readonly renderer: Renderer;
+  private readonly loadArt: ArtLoader;
+  private readonly log: Logger;
+  private readonly now: () => number;
+  private readonly making = new Map<
+    string,
+    Promise<AttachedCard | undefined>
+  >();
+  private lastPrune = 0;
+
+  constructor(options: {
+    dataDir: string;
+    renderer: Renderer;
+    loadArt: ArtLoader;
+    log: Logger;
+    now?: () => number;
+  }) {
+    this.dir = join(options.dataDir, 'cards');
+    this.renderer = options.renderer;
+    this.loadArt = options.loadArt;
+    this.log = options.log;
+    this.now = options.now ?? (() => Date.now());
+  }
+
+  /** Where a card's file is. */
+  path(file: string): string {
+    return join(this.dir, file);
+  }
+
+  /**
+   * Draws the card for an alert, or finds it already drawn: every delivery of
+   * one alert in one theme shares a file. Undefined if it cannot be drawn.
+   */
+  make(
+    data: CardData,
+    choices: CardChoices,
+  ): Promise<AttachedCard | undefined> {
+    const key = createHash('sha256')
+      .update(JSON.stringify({ version: 1, data, choices }))
+      .digest('hex')
+      .slice(0, 32);
+    const pending = this.making.get(key);
+    if (pending) return pending;
+    const made = this.draw(key, data, choices).finally(() =>
+      this.making.delete(key),
+    );
+    this.making.set(key, made);
+    return made;
+  }
+
+  /** Deletes cards older than CARD_KEEP_MS. Runs at most once an hour. */
+  prune(): void {
+    const now = this.now();
+    if (now - this.lastPrune < HOUR) return;
+    this.lastPrune = now;
+    if (!existsSync(this.dir)) return;
+    for (const file of readdirSync(this.dir)) {
+      const path = join(this.dir, file);
+      try {
+        if (now - statSync(path).mtimeMs > CARD_KEEP_MS) unlinkSync(path);
+      } catch {
+        // Gone already.
+      }
+    }
+  }
+
+  private async draw(
+    key: string,
+    data: CardData,
+    choices: CardChoices,
+  ): Promise<AttachedCard | undefined> {
+    this.prune();
+    const file = `${key}.png`;
+    let art: Buffer | undefined;
+    if (data.art) {
+      try {
+        art = await this.loadArt(data.art);
+      } catch (error) {
+        this.log.warn(
+          'Could not fetch the artwork; drawing the card without it',
+          {
+            error: errorMessage(error),
+          },
+        );
+      }
+    }
+    const card = cardFor(data, choices, art);
+    const alt = altText(card).slice(0, ALT_LIMIT);
+    if (existsSync(this.path(file))) return { file, alt };
+    try {
+      const started = this.now();
+      const { png } = await this.renderer.render(card);
+      mkdirSync(this.dir, { recursive: true });
+      writeFileSync(`${this.path(file)}.tmp`, png);
+      renameSync(`${this.path(file)}.tmp`, this.path(file));
+      this.log.debug('Drew a card', {
+        theme: choices.theme,
+        layout: card.layout,
+        ms: this.now() - started,
+      });
+      return { file, alt };
+    } catch (error) {
+      this.log.warn('Could not draw the card; the alert goes out as text', {
+        error: errorMessage(error),
+      });
+      return undefined;
+    }
+  }
+}

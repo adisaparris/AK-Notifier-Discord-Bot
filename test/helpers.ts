@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { CardMaker } from '../src/core/cards.js';
 import { ManualClock } from '../src/core/clock.js';
 import type { DeliveryRow } from '../src/db/store.js';
 import { createEngine, type Engine } from '../src/core/engine.js';
@@ -44,6 +45,8 @@ export function createHarness(
   options: {
     databasePath?: string;
     afterSend?: (delivery: DeliveryRow, message: OutgoingMessage) => void;
+    /** Makes cards for the alerts, given the harness's data folder. */
+    cards?: (dataDir: string) => CardMaker;
   } = {},
 ): Harness {
   const dataDir = mkdtempSync(join(tmpdir(), 'ak-test-'));
@@ -51,6 +54,7 @@ export function createHarness(
   const store = new Store(openDatabase(options.databasePath ?? ':memory:'));
   const discord = new OfflineDiscord({ now: () => clock.now() });
   const providers = [createFakeProvider({ intervalMs: 10_000 })];
+  const cards = options.cards?.(dataDir);
   const build = (
     afterSend?: (delivery: DeliveryRow, message: OutgoingMessage) => void,
   ) =>
@@ -64,6 +68,7 @@ export function createHarness(
       dataDir,
       jitter: 0,
       ...(afterSend ? { afterSend } : {}),
+      ...(cards ? { cards } : {}),
     });
 
   const harness: Harness = {

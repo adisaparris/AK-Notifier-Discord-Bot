@@ -189,6 +189,62 @@ Use the channel ID from step 4 in place of `CHANNEL_ID`. The test show,
 `scripts/fake.sh show` lists the follows and the last 10 deliveries at any
 point.
 
+## 7. Check Phase 2
+
+Update first, with `scripts/deploy.sh`. Alerts now carry a card, in the
+Cinematic theme until Phase 3 adds the commands that choose a theme. Every
+layout in every theme is in the gallery: on a computer with Node 24, run
+`npm run gallery` and open `gallery/index.html`.
+
+1. **Cards draw fast enough.**
+
+   ```bash
+   scripts/doctor.sh
+   ```
+
+   The **Cards** line says how long a card takes. It must be under 2000 ms.
+
+2. **An alert carries its card.**
+
+   ```bash
+   scripts/fake.sh follow CHANNEL_ID
+   ```
+
+   ```bash
+   scripts/fake.sh publish --title "The Lighthouse Keepers"
+   ```
+
+   The message is the same text as before, with the card under it. The card
+   has a description for screen readers: the alert in words.
+
+3. **The phone.** Lock your phone, then publish again:
+
+   ```bash
+   scripts/fake.sh publish --title "Lock screen test"
+   ```
+
+   The notification on the lock screen shows the text, "Saltwater Kings …
+   is out now: Lock screen test". Open it: the card is readable at the
+   phone's width.
+
+4. **Other scripts** (optional).
+
+   ```bash
+   scripts/fake.sh publish --title "星降る港の魔法使いと沈んだ鐘の物語"
+   ```
+
+   The card shows the Japanese title in Japanese type, on two lines at most.
+
+5. **`/test`** shows the private sample with its card.
+
+6. **Clean up.**
+
+   ```bash
+   scripts/fake.sh unfollow CHANNEL_ID
+   ```
+
+Cards are kept in `data/cards/` for three days, then deleted.
+
 ## Everyday use
 
 These commands run from `~/ak-notifier`.

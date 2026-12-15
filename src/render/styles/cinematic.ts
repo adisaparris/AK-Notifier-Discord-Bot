@@ -25,6 +25,7 @@ import { iconSvg } from '../icons.js';
 import { drawList } from './list.js';
 import { linearFade, radialGlow } from '../shapes.js';
 import { logoAtFoot } from '../spotify.js';
+import { titleLineHeight } from '../text.js';
 import { h } from '../vector.js';
 
 // Cinematic: design/cards/cinematic-*.html. Big art, dark fades, film grain,
@@ -160,7 +161,7 @@ export async function backdrop(scene: Scene): Promise<Drawn> {
             ...textStyle(fonts, theme.fonts.title, card.heading, heading.size, {
               letter: -0.01,
             }),
-            lineHeight: 0.86,
+            lineHeight: titleLineHeight(card.heading, 0.86),
           },
           ...lines(heading.lines),
         ),
@@ -403,7 +404,7 @@ export async function cover(scene: Scene): Promise<Drawn> {
             ...textStyle(fonts, theme.fonts.title, card.heading, heading.size, {
               letter: -0.01,
             }),
-            lineHeight: 0.96,
+            lineHeight: titleLineHeight(card.heading, 0.96),
           },
           ...lines(heading.lines),
         ),
@@ -526,7 +527,7 @@ export async function plain(scene: Scene): Promise<Drawn> {
             ...textStyle(fonts, theme.fonts.title, card.heading, heading.size, {
               letter: -0.01,
             }),
-            lineHeight: 0.86,
+            lineHeight: titleLineHeight(card.heading, 0.86),
           },
           ...lines(heading.lines),
         ),

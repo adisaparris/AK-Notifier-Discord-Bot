@@ -2,6 +2,8 @@ import type { Client } from 'discord.js';
 import { type Clock, systemClock } from './core/clock.js';
 import type { Config } from './core/config.js';
 import type { Sender } from './core/deliveries.js';
+import { createArtLoader } from './core/art-loader.js';
+import { CardMaker } from './core/cards.js';
 import { createEngine, type Engine } from './core/engine.js';
 import type { Logger } from './core/logger.js';
 import type { DeliveryRow } from './db/store.js';
@@ -13,6 +15,7 @@ import { DiscordSender } from './discord/sender.js';
 import type { OutgoingMessage } from './core/message.js';
 import { createFakeProvider } from './providers/fake/index.js';
 import type { Provider } from './providers/types.js';
+import { WorkerRenderer } from './render/pool.js';
 import { VERSION } from './version.js';
 import { HEARTBEAT_KEY } from './heartbeat.js';
 
@@ -47,11 +50,20 @@ export async function startApp(
     ),
   ];
 
+  const renderer = new WorkerRenderer();
+  const cards = new CardMaker({
+    dataDir: config.dataDir,
+    renderer,
+    loadArt: createArtLoader(),
+    log: log.child('cards'),
+    now: () => clock.now(),
+  });
+
   let client: Client | undefined;
   let sender: Sender;
   if (config.discordMode === 'live') {
     client = createDiscordClient();
-    sender = new DiscordSender(client);
+    sender = new DiscordSender(client, { cardsDir: cards.dir });
     await connectBot(client, {
       config,
       store,
@@ -60,6 +72,7 @@ export async function startApp(
       log: log.child('discord'),
       startedAt,
       version: VERSION,
+      cards,
     });
   } else {
     sender = new OfflineDiscord({
@@ -81,6 +94,7 @@ export async function startApp(
     ownerId: config.ownerId,
     dataDir: config.dataDir,
     afterSend: simulatedCrash(log),
+    cards,
   });
 
   await engine.worker.recoverInDoubt();
@@ -102,6 +116,7 @@ export async function startApp(
       clearInterval(heartbeat);
       await engine.scheduler.stop();
       await engine.worker.stop();
+      await renderer.close();
       await client?.destroy();
       store.db.close();
       log.info('Stopped cleanly');

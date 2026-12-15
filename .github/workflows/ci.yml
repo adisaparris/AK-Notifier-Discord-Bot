@@ -55,3 +55,9 @@ jobs:
           done
           docker logs ak-ci
           [ "$status" = healthy ]
+
+      - name: Draw cards in the container, on one CPU
+        run: |
+          docker run --rm --cpus 1 --memory 768m -e DISCORD_MODE=offline \
+            ak-notifier:ci node dist/doctor.js | tee doctor.txt
+          grep -q '✓ Cards' doctor.txt

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import opentype from 'opentype.js';
 
 // Fonts come from the @fontsource packages as static WOFF files (Satori draws
@@ -8,7 +9,9 @@ import opentype from 'opentype.js';
 // into subsets by Unicode range: latin, latin-ext, and for CJK fonts about a
 // hundred numbered slices. Every file is registered under its own family name,
 // because Satori silently falls back to another font when several files share
-// one name (PLAN.md section 6, rules 3 and 4).
+// one name (PLAN.md section 6, rules 3 and 4). Each file is unpacked with
+// Node's zlib before use: the inflater inside opentype.js and Satori rejects
+// some of them (Noto Sans SC's slice 101, for one).
 
 export type Family =
   | 'Barlow'
@@ -94,13 +97,64 @@ export function closestWeight(family: Family, weight: number): number {
   );
 }
 
+/** Unpacks a WOFF 1.0 file into the plain OpenType font inside it. */
+export function woffToSfnt(woff: Buffer): Buffer {
+  if (woff.toString('latin1', 0, 4) !== 'wOFF') return woff;
+  const count = woff.readUInt16BE(12);
+  const tables = Array.from({ length: count }, (_, index) => {
+    const at = 44 + index * 20;
+    const offset = woff.readUInt32BE(at + 4);
+    const packed = woff.readUInt32BE(at + 8);
+    const size = woff.readUInt32BE(at + 12);
+    const raw = woff.subarray(offset, offset + packed);
+    return {
+      tag: woff.readUInt32BE(at),
+      checksum: woff.readUInt32BE(at + 16),
+      data: packed < size ? inflateSync(raw) : raw,
+    };
+  });
+  let range = 1;
+  let selector = 0;
+  while (range * 2 <= count) {
+    range *= 2;
+    selector++;
+  }
+  const padded = (length: number) => (length + 3) & ~3;
+  const start = 12 + 16 * count;
+  const sfnt = Buffer.alloc(
+    tables.reduce((total, table) => total + padded(table.data.length), start),
+  );
+  sfnt.writeUInt32BE(woff.readUInt32BE(4), 0);
+  sfnt.writeUInt16BE(count, 4);
+  sfnt.writeUInt16BE(range * 16, 6);
+  sfnt.writeUInt16BE(selector, 8);
+  sfnt.writeUInt16BE(count * 16 - range * 16, 10);
+  let offset = start;
+  tables.forEach((table, index) => {
+    const at = 12 + index * 16;
+    sfnt.writeUInt32BE(table.tag, at);
+    sfnt.writeUInt32BE(table.checksum, at + 4);
+    sfnt.writeUInt32BE(offset, at + 8);
+    sfnt.writeUInt32BE(table.data.length, at + 12);
+    table.data.copy(sfnt, offset);
+    offset += padded(table.data.length);
+  });
+  return sfnt;
+}
+
 function loadFile(family: Family, subset: string, weight: number): FontFile {
   const key = `${family}|${subset}|${weight}`;
   const cached = fileCache.get(key);
   if (cached) return cached;
   const { id } = PACKAGES[family];
-  const data = readFileSync(
-    join(packageDir(family), 'files', `${id}-${subset}-${weight}-normal.woff`),
+  const data = woffToSfnt(
+    readFileSync(
+      join(
+        packageDir(family),
+        'files',
+        `${id}-${subset}-${weight}-normal.woff`,
+      ),
+    ),
   );
   const font = opentype.parse(
     data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),

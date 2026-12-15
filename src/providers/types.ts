@@ -92,6 +92,11 @@ export interface CardData {
   link?: string;
   /** Button text: "Watch", "Listen on Spotify", "Open". */
   linkLabel: string;
+  /**
+   * A Spotify podcast: the cover is never cropped or covered, the card shows
+   * Spotify's logo and the button reads "Listen on Spotify" (PLAN.md section 6).
+   */
+  spotify?: boolean;
   /** The text line. Defaults to "<name>: <title>". Keep it under 100 characters. */
   text?: string;
 }

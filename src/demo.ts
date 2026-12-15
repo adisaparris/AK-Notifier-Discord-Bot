@@ -1,6 +1,14 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createArtLoader } from './core/art-loader.js';
+import { CardMaker, resolveTheme, SETTINGS } from './core/cards.js';
 import { HOUR, ManualClock, SECOND } from './core/clock.js';
 import { SendError } from './core/deliveries.js';
 import { createEngine, type Engine } from './core/engine.js';
@@ -21,6 +29,9 @@ import {
   publishFakeItem,
   setFakeFailures,
 } from './providers/fake/index.js';
+import type { Renderer } from './render/pool.js';
+import { WorkerRenderer } from './render/pool.js';
+import { THEME_IDS, THEMES } from './render/themes.js';
 import { VERSION } from './version.js';
 
 // `npm run demo`: drives the whole engine from fixtures, with no keys, no
@@ -44,12 +55,27 @@ const people = new Map([
 
 class SimulatedCrash extends Error {}
 
-export async function runDemo(write: (line: string) => void): Promise<void> {
+/** Where the demo leaves the cards it drew, for a look. */
+export const DEMO_CARDS_DIR = join(tmpdir(), 'ak-notifier-demo-cards');
+
+export async function runDemo(
+  write: (line: string) => void,
+  options: { renderer?: Renderer; cardsOut?: string } = {},
+): Promise<void> {
   const dataDir = mkdtempSync(join(tmpdir(), 'ak-demo-'));
   const clock = new ManualClock(Date.parse('2026-12-15T18:00:00Z'));
   const store = new Store(openDatabase(':memory:'));
   const discord = new OfflineDiscord({ now: () => clock.now() });
   const providers = [createFakeProvider({ intervalMs: 10 * SECOND })];
+  const renderer = options.renderer ?? new WorkerRenderer();
+  const cardsOut = options.cardsOut ?? DEMO_CARDS_DIR;
+  const cards = new CardMaker({
+    dataDir,
+    renderer,
+    loadArt: createArtLoader(),
+    log: silentLogger,
+    now: () => clock.now(),
+  });
   let crashNextSend = false;
   const build = (): Engine =>
     createEngine({
@@ -61,6 +87,7 @@ export async function runDemo(write: (line: string) => void): Promise<void> {
       ownerId: OWNER,
       dataDir,
       jitter: 0,
+      cards,
       afterSend: () => {
         if (!crashNextSend) return;
         crashNextSend = false;
@@ -91,6 +118,7 @@ export async function runDemo(write: (line: string) => void): Promise<void> {
         content = content.replaceAll(`<@${id}>`, name);
       write(`    ${names.get(message.destination) ?? message.destination}:`);
       write(`      ${content.replaceAll('\n', '\n      ')}`);
+      if (message.card) write(`      [card: ${message.card.alt}]`);
       if (message.linkButton) write(`      [${message.linkButton.label}]`);
       write(`      can ping: ${pings || 'nobody'}`);
     }
@@ -135,6 +163,11 @@ export async function runDemo(write: (line: string) => void): Promise<void> {
     const first = newMessages();
     show(first);
     expect(first.length === 1, 'posted once, even after more checks');
+    const card = first[0]?.card;
+    expect(
+      card !== undefined && existsSync(cards.path(card.file)),
+      'with its card attached, and alt text describing it',
+    );
 
     step(
       '3. Friend follows the same show in the same channel and asks for pings.',
@@ -238,8 +271,33 @@ export async function runDemo(write: (line: string) => void): Promise<void> {
     );
     write(`    Test source checks today: ${report.apiUsageToday.fake ?? 0}`);
 
+    step('9. The same alert in each theme, as the server default.');
+    mkdirSync(cardsOut, { recursive: true });
+    const latest = store.latestEvent(source.id);
+    if (!latest) throw new Error('Demo check failed: no event to draw');
+    const data = providers[0]!.card(latest, source);
+    for (const theme of THEME_IDS) {
+      store.setSetting(SETTINGS.defaultTheme, theme);
+      const started = performance.now();
+      const before = discord.messages.findLast((sent) => sent.card)?.card?.file;
+      const drawn = await cards.make(data, {
+        category: 'shows',
+        theme: resolveTheme(store, null, 'shows'),
+        soundEffects: true,
+      });
+      if (!drawn) throw new Error(`Demo check failed: no ${theme} card`);
+      const saved = join(cardsOut, `${theme}.png`);
+      copyFileSync(cards.path(drawn.file), saved);
+      const time =
+        drawn.file === before
+          ? 'drawn already for the alert above'
+          : `${Math.round(performance.now() - started)} ms`;
+      write(`    ${THEMES[theme].name}: ${time}, saved as ${saved}`);
+    }
+
     write('\nDemo finished: every check passed.');
   } finally {
+    if (!options.renderer) await renderer.close();
     store.db.close();
     rmSync(dataDir, { recursive: true, force: true });
   }

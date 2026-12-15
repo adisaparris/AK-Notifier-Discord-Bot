@@ -67,7 +67,7 @@ export interface DeliveryWorkerOptions {
   clock: Clock;
   log: Logger;
   notices: Notices;
-  buildMessage: (delivery: DeliveryRow) => BuiltMessage;
+  buildMessage: (delivery: DeliveryRow) => BuiltMessage | Promise<BuiltMessage>;
   /** Runs after Discord accepted a message and before it is recorded. */
   afterSend?: (delivery: DeliveryRow, message: OutgoingMessage) => void;
 }
@@ -173,7 +173,7 @@ export class DeliveryWorker {
     if (!message) {
       let built: BuiltMessage;
       try {
-        built = this.options.buildMessage(delivery);
+        built = await this.options.buildMessage(delivery);
       } catch (error) {
         store.markFailed(
           delivery.id,

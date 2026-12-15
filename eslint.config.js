@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 export default defineConfig(
   {
     // brand/ and design/ are supplied and approved: never lint or rewrite them.
-    ignores: ['dist/', 'coverage/', 'brand/', 'design/'],
+    ignores: ['dist/', 'coverage/', 'gallery/', 'brand/', 'design/'],
   },
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,

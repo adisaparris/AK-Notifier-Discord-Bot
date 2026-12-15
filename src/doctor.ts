@@ -4,6 +4,12 @@ import { RouteBases, Routes } from 'discord.js';
 import { ConfigError, loadConfig } from './core/config.js';
 import { schemaVersion } from './db/database.js';
 import { MIGRATIONS } from './db/migrations.js';
+import { WorkerRenderer } from './render/pool.js';
+import {
+  approvedSamples,
+  JAPANESE_TITLE,
+  loadSampleArt,
+} from './render/samples.js';
 import { HEARTBEAT_KEY } from './heartbeat.js';
 import { VERSION } from './version.js';
 
@@ -23,6 +29,45 @@ export interface DoctorOptions {
   fetch?: typeof fetch;
   now?: number;
   write: (line: string) => void;
+  /** Draws test cards; returns the first card's time and the slowest after it, in ms. */
+  drawCards?: () => Promise<{ first: number; slowest: number }>;
+}
+
+/** A card must render in under this on the server (PLAN.md, Phase 2). */
+export const CARD_TIME_LIMIT_MS = 2000;
+
+/**
+ * Draws a few sample cards in the render worker, as the bot does: the first
+ * one loads the fonts. A Japanese title checks the CJK fonts are there.
+ */
+export async function drawTestCards(): Promise<{
+  first: number;
+  slowest: number;
+}> {
+  const renderer = new WorkerRenderer();
+  try {
+    const art = loadSampleArt();
+    const samples = approvedSamples(art);
+    const time = async (card: Parameters<typeof renderer.render>[0]) => {
+      const started = performance.now();
+      await renderer.render(card);
+      return Math.round(performance.now() - started);
+    };
+    const first = await time({ ...samples.episode, theme: 'cinematic' });
+    const rest = [
+      await time({ ...samples.video, theme: 'neon' }),
+      await time({ ...samples.podcast, theme: 'minimal' }),
+      await time({
+        ...samples.episode,
+        heading: JAPANESE_TITLE,
+        theme: 'manga',
+        soundEffect: 'boom',
+      }),
+    ];
+    return { first, slowest: Math.max(...rest) };
+  } finally {
+    await renderer.close();
+  }
 }
 
 interface Reply {
@@ -296,6 +341,19 @@ export async function runDoctor(options: DoctorOptions): Promise<number> {
     } catch (error) {
       report('fail', 'Database', `could not open it: ${reason(error)}`);
     }
+  }
+
+  try {
+    const { first, slowest } = await (options.drawCards ?? drawTestCards)();
+    report(
+      slowest < CARD_TIME_LIMIT_MS ? 'ok' : 'warn',
+      'Cards',
+      slowest < CARD_TIME_LIMIT_MS
+        ? `working: a card takes up to ${slowest} ms (the first after a start, ${first} ms)`
+        : `slow: a card took ${slowest} ms, over the ${CARD_TIME_LIMIT_MS / 1000} s target`,
+    );
+  } catch (error) {
+    report('fail', 'Cards', `could not draw a test card: ${reason(error)}`);
   }
 
   write(

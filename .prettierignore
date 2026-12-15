@@ -8,3 +8,4 @@ coverage/
 package-lock.json
 test/supplied-assets.sha256
 assets/
+gallery/

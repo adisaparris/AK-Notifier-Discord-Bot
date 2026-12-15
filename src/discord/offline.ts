@@ -22,6 +22,8 @@ export interface OfflineMessage {
   content: string;
   allowedUserIds: string[];
   linkButton?: { label: string; url: string };
+  /** The card picture's file in <data>/cards, and its alt text. */
+  card?: { file: string; alt: string };
 }
 
 /**
@@ -79,6 +81,7 @@ export class OfflineDiscord implements Sender {
       content: message.content,
       allowedUserIds: [...message.allowedUserIds],
       ...(message.linkButton ? { linkButton: message.linkButton } : {}),
+      ...(message.card ? { card: message.card } : {}),
     };
     this.messages.push(sent);
     this.save();
@@ -87,6 +90,7 @@ export class OfflineDiscord implements Sender {
         ? sent.allowedUserIds.join(',')
         : 'nobody',
       button: sent.linkButton?.label,
+      card: sent.card?.file,
     });
     return Promise.resolve({ messageId: sent.id });
   }

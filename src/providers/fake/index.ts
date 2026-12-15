@@ -38,6 +38,8 @@ const fixture = z.object({
   externalId: z.string(),
   title: z.string(),
   link: z.string(),
+  /** Artwork for the cards: "fixture:<file>" in fixtures/art/. */
+  art: z.string().optional(),
   items: z.array(fakeItem),
 });
 export type FakeFixture = z.infer<typeof fixture>;
@@ -186,6 +188,7 @@ export function createFakeProvider(
               details: {
                 season: item.season,
                 episode: item.episode,
+                ...(show.art ? { art: show.art } : {}),
                 ...(item.crashAfterSend ? { crashAfterSend: true } : {}),
               },
             })),
@@ -214,6 +217,9 @@ export function createFakeProvider(
         facts: [`Season ${season}`, `Episode ${episode}`],
         linkLabel: 'Watch',
         ...(event.url ? { link: event.url } : {}),
+        ...(typeof event.details.art === 'string'
+          ? { art: event.details.art }
+          : {}),
         text: `${source.title} ${code} is out now: ${event.title}`,
       };
     },

@@ -27,6 +27,8 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
 | `npm run demo`      | The whole engine on fixtures, offline, no keys     |
 | `npm run doctor`    | Report each setting as working, missing, rejected  |
 | `npm run fake`      | Drive the test source (`-- --help`)                |
+| `npm run gallery`   | Every card layout in every theme, in `gallery/`    |
+| `npm run brand`     | Redraw `brand/banner.png` and `brand/icons/`       |
 
 ## Notes
 

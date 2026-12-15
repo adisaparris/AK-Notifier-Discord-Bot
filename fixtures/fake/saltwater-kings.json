@@ -3,6 +3,7 @@
   "externalId": "saltwater-kings",
   "title": "Saltwater Kings",
   "link": "https://example.com/saltwater-kings",
+  "art": "fixture:scene.jpg",
   "items": [
     {
       "id": "s1e1",

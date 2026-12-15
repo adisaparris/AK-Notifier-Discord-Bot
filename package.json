@@ -14,6 +14,7 @@
     "doctor": "npm run build && node --env-file-if-exists=.env dist/doctor.js",
     "fake": "node --env-file-if-exists=.env dist/cli/fake.js",
     "brand": "npm run build && node dist/cli/brand.js",
+    "gallery": "npm run build && node dist/cli/gallery.js",
     "lint": "eslint .",
     "lint:sh": "shellcheck scripts/*.sh",
     "format": "prettier --write .",

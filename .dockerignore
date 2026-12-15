@@ -1,8 +1,9 @@
-# Only package files, tsconfig, src/ and fixtures/ go into the image.
+# Only package files, tsconfig, src/, assets/ and fixtures/ go into the image.
 *
 !package.json
 !package-lock.json
 !tsconfig.json
 !tsconfig.build.json
 !src/
+!assets/
 !fixtures/

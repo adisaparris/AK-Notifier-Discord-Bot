@@ -212,6 +212,7 @@ export async function backdrop(scene: Scene): Promise<Drawn> {
   const subtitle = card.subtitle
     ? someLines(fonts, theme.fonts.body, card.subtitle, 40, 420, 2, {
         spacing: subtitleSpacing,
+        balance: true,
       })
     : undefined;
   layers.push({

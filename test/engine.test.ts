@@ -127,7 +127,7 @@ describe('Phase 1: done when', () => {
     // The bot wrote "sending" and died before the request left.
     const [delivery] = harness.store.dueDeliveries(harness.clock.now(), 10);
     if (!delivery) throw new Error('expected a delivery');
-    const message = composeMessage(
+    const message = await composeMessage(
       harness.store,
       harness.engine.providers,
       delivery,

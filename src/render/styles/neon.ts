@@ -18,6 +18,7 @@ import { drawList } from './list.js';
 import { boxGlow, linearFade, radialGlow } from '../shapes.js';
 import { logoAtFoot } from '../spotify.js';
 import type { Theme } from '../themes.js';
+import { titleLineHeight } from '../text.js';
 import { h } from '../vector.js';
 
 // Neon: design/cards/neon-*.html. A cut-corner frame glowing from cyan to
@@ -105,7 +106,7 @@ export async function backdrop(scene: Scene): Promise<Drawn> {
             ...textStyle(fonts, theme.fonts.title, card.heading, heading.size, {
               letter: -0.025,
             }),
-            lineHeight: 0.94,
+            lineHeight: titleLineHeight(card.heading, 0.94),
             textShadow: `0 0 34px ${rgba(glowOf(theme), 0.75)}`,
           },
           ...lines(heading.lines),
@@ -494,7 +495,7 @@ export function plain(scene: Scene): Promise<Drawn> {
             ...textStyle(fonts, theme.fonts.title, card.heading, heading.size, {
               letter: -0.025,
             }),
-            lineHeight: 0.94,
+            lineHeight: titleLineHeight(card.heading, 0.94),
             textShadow: `0 0 34px ${rgba(glow, 0.75)}`,
           },
           ...lines(heading.lines),

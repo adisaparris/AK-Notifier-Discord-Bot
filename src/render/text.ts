@@ -71,20 +71,48 @@ const NO_END = new Set([...'「『（【〔〈《‘“([{$#']);
 const CJK =
   /[\u3000-\u30FF\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFF00-\uFFEF]/u;
 
+/** Whether a text has any Chinese, Japanese or Korean characters. */
+export function hasCjk(text: string): boolean {
+  return CJK.test(text);
+}
+
+/**
+ * The line height for a title. The approved designs set Latin titles tight,
+ * below 1; CJK characters fill the whole em square, so their lines would
+ * touch. They get 1.1 instead.
+ */
+export function titleLineHeight(text: string, latin: number): number {
+  return hasCjk(text) ? Math.max(latin, 1.1) : latin;
+}
+
+const WORDS = new Intl.Segmenter('ja', { granularity: 'word' });
+const DIGIT = /[0-9\uFF10-\uFF19]/u;
+
 /**
  * Splits text into pieces that may not be broken inside: words, with their
- * trailing space, and single characters of CJK text.
+ * trailing space, and words of CJK text.
  */
 export function breakPieces(text: string): string[] {
+  // CJK text has no spaces: it breaks between words, as the ICU dictionary
+  // finds them, so 魔法使い or オフライン is never split.
+  const boundaries = new Set<number>();
+  if (CJK.test(text))
+    for (const { index } of WORDS.segment(text)) boundaries.add(index);
   const pieces: string[] = [];
   let current = '';
+  let position = 0;
   for (const grapheme of splitGraphemes(text)) {
-    const cjk = CJK.test(grapheme);
+    const previous = current.at(-1) ?? '';
     const breakBefore =
       current !== '' &&
-      ((cjk && !NO_START.has(grapheme)) ||
-        (CJK.test(current.at(-1) ?? '') && !NO_START.has(grapheme))) &&
-      !NO_END.has(current.at(-1) ?? '');
+      (CJK.test(grapheme) || CJK.test(previous)) &&
+      boundaries.has(position) &&
+      // Counters stay whole: 第7話, 第112回.
+      !DIGIT.test(grapheme) &&
+      !DIGIT.test(previous) &&
+      !NO_START.has(grapheme) &&
+      !NO_END.has(previous);
+    position += grapheme.length;
     if (breakBefore || current.endsWith(' ')) {
       if (grapheme === ' ') {
         current += grapheme;
@@ -292,7 +320,14 @@ export function fitTitle(
       truncated: true,
     };
   }
-  const [first = ''] = wrapGreedy(clean, rules.maxWidth, measure);
+  // Whole words on the first line, so the second ends in an ellipsis rather
+  // than a word broken without a hyphen. Only a first word too long for a
+  // line on its own is split.
+  let [first = ''] = wrapGreedy(clean, rules.maxWidth, measure, {
+    breakWords: false,
+  });
+  if (measureText(first, measure) > rules.maxWidth)
+    [first = ''] = wrapGreedy(clean, rules.maxWidth, measure);
   // The lines are pieces of the text in order, so the rest follows the first.
   const rest = clean.slice(first.length).trim();
   return {

@@ -1,5 +1,8 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   ActionRowBuilder,
+  type AttachmentPayload,
   ButtonBuilder,
   ButtonStyle,
   type Client,
@@ -12,6 +15,7 @@ import {
 } from 'discord.js';
 import { type Sender, SendError } from '../core/deliveries.js';
 import {
+  type AttachedCard,
   type Destination,
   type OutgoingMessage,
   parseDestination,
@@ -23,9 +27,12 @@ import {
  */
 export class DiscordSender implements Sender {
   private readonly client: Client;
+  private readonly cardsDir: string | undefined;
 
-  constructor(client: Client) {
+  /** cardsDir: the folder alert cards are saved in (<data>/cards). */
+  constructor(client: Client, options: { cardsDir?: string } = {}) {
     this.client = client;
+    this.cardsDir = options.cardsDir;
   }
 
   async send(
@@ -35,7 +42,9 @@ export class DiscordSender implements Sender {
   ): Promise<{ messageId: string }> {
     try {
       const channel = await this.channel(destination);
-      const sent = await channel.send(toDiscordMessage(message, nonce));
+      const sent = await channel.send(
+        toDiscordMessage(message, nonce, this.cardsDir),
+      );
       return { messageId: sent.id };
     } catch (error) {
       throw toSendError(error);
@@ -78,9 +87,27 @@ export class DiscordSender implements Sender {
   }
 }
 
+const CARD_FILE = /^[0-9a-f]{32}\.png$/;
+
+/**
+ * The card as a Discord attachment, with its alt text as the description.
+ * Undefined when there is no card, or its file has gone: the alert then goes
+ * out as text, which is better than not at all.
+ */
+export function cardAttachment(
+  card: AttachedCard | undefined,
+  cardsDir: string | undefined,
+): AttachmentPayload | undefined {
+  if (!card || !cardsDir || !CARD_FILE.test(card.file)) return undefined;
+  const path = join(cardsDir, card.file);
+  if (!existsSync(path)) return undefined;
+  return { attachment: path, name: 'card.png', description: card.alt };
+}
+
 export function toDiscordMessage(
   message: OutgoingMessage,
   nonce?: string,
+  cardsDir?: string,
 ): MessageCreateOptions {
   const options: MessageCreateOptions = {
     content: message.content,
@@ -101,9 +128,12 @@ export function toDiscordMessage(
           ),
         ]
       : [],
-    // No link previews from text in titles. The card image arrives in Phase 2.
+    // No link previews from text in titles. The card is an attachment, which
+    // this does not hide.
     flags: MessageFlags.SuppressEmbeds,
   };
+  const card = cardAttachment(message.card, cardsDir);
+  if (card) options.files = [card];
   if (nonce) {
     options.nonce = nonce;
     options.enforceNonce = true;

@@ -13,7 +13,7 @@ import {
 import type { Spacing } from '../card.js';
 import type { TextStyle } from '../fonts.js';
 import { iconSvg } from '../icons.js';
-import { measureText } from '../text.js';
+import { measureText, titleLineHeight } from '../text.js';
 import type { Node, Style } from '../vector.js';
 import { h } from '../vector.js';
 
@@ -281,7 +281,7 @@ export async function drawList(
               look.heading.spacing,
             ),
             color: look.heading.color,
-            lineHeight: look.heading.lineHeight,
+            lineHeight: titleLineHeight(card.heading, look.heading.lineHeight),
             ...look.heading.style,
           },
           ...lines(heading.lines),

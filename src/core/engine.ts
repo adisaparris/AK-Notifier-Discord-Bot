@@ -1,5 +1,6 @@
 import type { DeliveryRow, Store } from '../db/store.js';
 import type { Provider } from '../providers/types.js';
+import type { CardMaker } from './cards.js';
 import type { Clock } from './clock.js';
 import { composeMessage } from './compose.js';
 import { DeliveryWorker, type Sender } from './deliveries.js';
@@ -18,6 +19,8 @@ export interface EngineOptions {
   dataDir: string;
   afterSend?: (delivery: DeliveryRow, message: OutgoingMessage) => void;
   jitter?: number;
+  /** Draws alert cards. Without it, alerts are text only. */
+  cards?: CardMaker;
 }
 
 export interface Engine {
@@ -50,7 +53,7 @@ export function createEngine(options: EngineOptions): Engine {
     log: options.log.child('delivery'),
     notices,
     buildMessage: (delivery) =>
-      composeMessage(options.store, providers, delivery),
+      composeMessage(options.store, providers, delivery, options.cards),
     ...(options.afterSend ? { afterSend: options.afterSend } : {}),
   });
   return { store: options.store, providers, notices, scheduler, worker };
