@@ -1,12 +1,15 @@
 // brand/ and design/ are supplied by the owner and already approved (PLAN.md, section 6).
+// The banner and the category icons were drawn in Phase 2 and approved by the owner.
 // These tests confirm they are in the repo and fail if any of them is edited.
 //
-// If the owner supplies a new version of a file, refresh the manifest with:
-//   sha256sum brand/avatar.png brand/avatar.svg design/art-effects.py design/art/* design/cards/* > test/supplied-assets.sha256
+// If the owner supplies or approves a new version of a file, refresh the manifest with:
+//   sha256sum brand/avatar.png brand/avatar.svg design/art-effects.py design/art/* design/cards/* brand/banner.png brand/icons/*.svg > test/supplied-assets.sha256
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { Category } from '../src/providers/types.js';
+import { iconFile, ICONS } from '../src/render/icons.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (path: string): Buffer => readFileSync(new URL(path, ROOT));
@@ -16,6 +19,9 @@ const ALERTS = ['episode', 'video', 'podcast'];
 const CARDS = THEMES.flatMap((theme) =>
   ALERTS.map((alert) => `design/cards/${theme}-${alert}`),
 );
+
+const CATEGORIES = Object.keys(ICONS) as Category[];
+const ICON_FILES = CATEGORIES.map((category) => `brand/icons/${category}.svg`);
 
 const PNG_SIGNATURE = Buffer.from([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
@@ -48,6 +54,20 @@ describe('supplied brand and design files', () => {
     expect(read('brand/avatar.svg').toString('utf8')).toContain('<svg');
   });
 
+  it('include the approved banner at 680x240', () => {
+    expect(pngSize(read('brand/banner.png'))).toEqual({
+      width: 680,
+      height: 240,
+    });
+  });
+
+  it('draw the approved category icons on cards', () => {
+    for (const category of CATEGORIES)
+      expect(iconFile(category), category).toBe(
+        read(`brand/icons/${category}.svg`).toString('utf8'),
+      );
+  });
+
   it.each(CARDS)('include %s as markup and a 1200x630 PNG', (card) => {
     expect(read(`${card}.html`).toString('utf8')).toContain('<');
     expect(pngSize(read(`${card}.png`))).toEqual({ width: 1200, height: 630 });
@@ -59,6 +79,8 @@ describe('supplied brand and design files', () => {
       'brand/avatar.png',
       'brand/avatar.svg',
       'design/art-effects.py',
+      'brand/banner.png',
+      ...ICON_FILES,
       ...CARDS.flatMap((card) => [`${card}.html`, `${card}.png`]),
     ];
     expect(required.filter((path) => !listed.has(path))).toEqual([]);

@@ -28,13 +28,15 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
 | `npm run doctor`    | Report each setting as working, missing, rejected  |
 | `npm run fake`      | Drive the test source (`-- --help`)                |
 | `npm run gallery`   | Every card layout in every theme, in `gallery/`    |
-| `npm run brand`     | Redraw `brand/banner.png` and `brand/icons/`       |
+| `npm run brand`     | Redraw the banner and icons (approved: ask first)  |
 
 ## Notes
 
 - Node 24 (see `.nvmrc`). TypeScript stays on 6.0 until typescript-eslint supports 7.
-- `brand/` and `design/` are supplied and approved. `test/supplied-assets.test.ts` fails if any of
-  their files change. Refresh `test/supplied-assets.sha256` only when the owner supplies a new version.
+- `brand/` and `design/` are supplied and approved. The banner and icons were drawn in Phase 2 and
+  approved by the owner, along with the Plain and List layouts and the Spotify logo placement.
+  `test/supplied-assets.test.ts` fails if any of their files change. Refresh
+  `test/supplied-assets.sha256` only when the owner supplies or approves a new version.
 - On the server: `scripts/deploy.sh` installs or updates, `scripts/doctor.sh` checks settings,
   `scripts/fake.sh` drives the test source. Node is not installed there; everything runs in Docker.
 - `scripts/deploy.sh` only touches its own Compose project, `ak-notifier`. `test/deploy.test.ts`
