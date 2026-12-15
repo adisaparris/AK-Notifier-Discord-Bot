@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "id": "510000001",
+      "login": "lanternfields",
+      "display_name": "Lantern Fields",
+      "type": "",
+      "broadcaster_type": "affiliate",
+      "description": "Building a lighthouse, one stream at a time.",
+      "profile_image_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/lanternfields-profile_image-300x300.png",
+      "offline_image_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/lanternfields-channel_offline_image-1920x1080.png",
+      "view_count": 0,
+      "created_at": "2020-05-11T19:22:41Z"
+    },
+    {
+      "id": "510000002",
+      "login": "quietharbor",
+      "display_name": "QuietHarbor",
+      "type": "",
+      "broadcaster_type": "",
+      "description": "Cozy games and tea.",
+      "profile_image_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/quietharbor-profile_image-300x300.png",
+      "offline_image_url": "",
+      "view_count": 0,
+      "created_at": "2021-01-02T08:00:00Z"
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import {
 } from './render/samples.js';
 import { HEARTBEAT_KEY } from './heartbeat.js';
 import { VERSION } from './version.js';
+import { checkSourceSettings } from './doctor-sources.js';
 
 // `npm run doctor` (scripts/doctor.sh on the server): reports each setting as
 // working, missing or rejected. It never prints a key, not even part of one.
@@ -286,6 +287,7 @@ export async function runDoctor(options: DoctorOptions): Promise<number> {
   }
 
   report('ok', 'DEFAULT_TIME_ZONE', config.defaultTimeZone);
+  await checkSourceSettings(config, doFetch, report);
 
   try {
     accessSync(config.dataDir, constants.W_OK);
@@ -298,6 +300,7 @@ export async function runDoctor(options: DoctorOptions): Promise<number> {
     );
   }
 
+  let running = false;
   if (!existsSync(config.databasePath)) {
     report(
       'info',
@@ -324,7 +327,8 @@ export async function runDoctor(options: DoctorOptions): Promise<number> {
           .get(HEARTBEAT_KEY);
         const beat = Number(row?.value ?? 0);
         const age = Math.round((now - beat) / 1000);
-        if (beat > 0 && age <= 60) {
+        running = beat > 0 && age <= 60;
+        if (running) {
           report('ok', 'Bot', `running: last heartbeat ${age} s ago`);
         } else {
           report(
@@ -335,11 +339,32 @@ export async function runDoctor(options: DoctorOptions): Promise<number> {
               : 'has not run yet',
           );
         }
+        if (config.spotifyClientId) spotifyLogin(db, now, report);
       } finally {
         db.close();
       }
     } catch (error) {
       report('fail', 'Database', `could not open it: ${reason(error)}`);
+    }
+  }
+
+  // Run inside the bot's container (scripts/doctor.sh), 127.0.0.1 is the bot.
+  if (running) {
+    try {
+      await doFetch(`http://127.0.0.1:${config.webPort}/`, {
+        signal: AbortSignal.timeout(3000),
+      });
+      report(
+        'ok',
+        'Web server',
+        `listening on port ${config.webPort}, for tailscale serve`,
+      );
+    } catch (error) {
+      report(
+        'warn',
+        'Web server',
+        `not answering on port ${config.webPort}: ${reason(error)}. The Spotify login needs it; see the bot's log`,
+      );
     }
   }
 
@@ -360,6 +385,41 @@ export async function runDoctor(options: DoctorOptions): Promise<number> {
     failed ? 'Something needs fixing: see the ✗ lines above.' : 'All good.',
   );
   return failed ? 1 : 0;
+}
+
+/** The saved Spotify login: when it must be renewed. Never the token. */
+function spotifyLogin(
+  db: DatabaseSync,
+  now: number,
+  report: (status: Status, name: string, text: string) => void,
+): void {
+  let row: Record<string, unknown> | undefined;
+  try {
+    row = db
+      .prepare(
+        "SELECT account, expires_at FROM connections WHERE service = 'spotify'",
+      )
+      .get();
+  } catch {
+    return; // An older database, from before the Spotify login existed.
+  }
+  if (!row) {
+    report(
+      'warn',
+      'Spotify login',
+      'not connected: /setup in Discord has the Connect Spotify button',
+    );
+    return;
+  }
+  const expires = Number(row.expires_at);
+  const days = Math.floor((expires - now) / 86_400_000);
+  report(
+    days < 0 ? 'fail' : days <= 14 ? 'warn' : 'ok',
+    'Spotify login',
+    days < 0
+      ? 'ran out: reconnect with /setup in Discord'
+      : `connected as ${clean(row.account)}; reconnect within ${days} days (/setup)`,
+  );
 }
 
 /** Text from Discord, shown safely on one line. */

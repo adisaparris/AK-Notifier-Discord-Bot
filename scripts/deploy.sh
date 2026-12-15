@@ -87,6 +87,21 @@ if [[ ! -f .env ]]; then
 fi
 chmod 600 .env 2>/dev/null || true
 
+# APP_SECRET encrypts the saved Spotify login. Made once, here, and never shown.
+if [[ -z $(setting APP_SECRET) ]]; then
+  secret=$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')
+  [[ ${#secret} -eq 64 ]] || fail 'Could not make APP_SECRET from /dev/urandom.'
+  if grep -q '^APP_SECRET=[[:space:]]*$' .env; then
+    sed -i "s/^APP_SECRET=[[:space:]]*$/APP_SECRET=${secret}/" .env
+  else
+    printf '\nAPP_SECRET=%s\n' "$secret" >>.env
+  fi
+  unset secret
+  chmod 600 .env
+  [[ $EUID -eq 0 ]] && chown "$AK_UID:$AK_GID" .env
+  say 'Made APP_SECRET in .env (value not shown). Keep it: it unlocks the saved Spotify login.'
+fi
+
 mode=$(setting DISCORD_MODE)
 mode=${mode:-live}
 case $mode in

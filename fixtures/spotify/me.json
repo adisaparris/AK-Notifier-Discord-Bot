@@ -1,0 +1,9 @@
+{
+  "display_name": "Owner",
+  "id": "owner",
+  "type": "user",
+  "uri": "spotify:user:owner",
+  "external_urls": {
+    "spotify": "https://open.spotify.com/user/owner"
+  }
+}

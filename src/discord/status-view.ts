@@ -29,6 +29,23 @@ export function statusView(
     `## AK Notifier\nRunning since ${t(report.startedAt)} · version ${report.version}`,
   );
   separator();
+  if (report.services.length > 0) {
+    text(
+      `### Services\n${report.services
+        .map((service) => {
+          const name = labels.get(service.provider) ?? service.provider;
+          const state =
+            service.downSince === undefined
+              ? `🟡 **${name}**: ${service.failures} failed checks in a row`
+              : `🔴 **${name}**: down since ${t(service.downSince)}`;
+          return service.lastError
+            ? `${state}\n-# ${plainText(service.lastError)}`
+            : state;
+        })
+        .join('\n')}`,
+    );
+    separator();
+  }
   text(`### Sources\n${sourceLines(report, labels)}`);
   separator();
 

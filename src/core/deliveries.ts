@@ -6,7 +6,8 @@ import {
   type OutgoingMessage,
   parseDestination,
 } from './message.js';
-import type { Notices } from './notices.js';
+import { newNonce, type Notices } from './notices.js';
+import { isStale, STALE_AFTER_MS } from './rules.js';
 
 /** What the delivery worker needs from Discord (or the offline stand-in). */
 export interface Sender {
@@ -29,6 +30,12 @@ export interface Sender {
     message: OutgoingMessage,
     since: number,
   ): Promise<string | undefined>;
+  /** Replaces a message the bot sent, such as a stream's alert once it ends. */
+  edit(
+    destination: Destination,
+    messageId: string,
+    message: OutgoingMessage,
+  ): Promise<void>;
 }
 
 export class SendError extends Error {
@@ -119,6 +126,11 @@ export class DeliveryWorker {
   async recoverInDoubt(): Promise<void> {
     const { store, sender, clock, log } = this.options;
     for (const delivery of store.inDoubtDeliveries()) {
+      if (delivery.kind === 'edit') {
+        // Editing a message twice does no harm: just do it again.
+        store.markRetry(delivery.id, clock.now(), 'Interrupted');
+        continue;
+      }
       const since = delivery.attemptStartedAt ?? delivery.createdAt;
       let found: string | undefined;
       try {
@@ -158,9 +170,14 @@ export class DeliveryWorker {
 
   /** Sends everything that is due, one at a time. Returns how many it tried. */
   async runOnce(): Promise<number> {
-    const due = this.options.store.dueDeliveries(this.options.clock.now(), 20);
-    for (const delivery of due) {
+    const { store } = this.options;
+    const due = store.dueDeliveries(this.options.clock.now(), 20);
+    for (const listed of due) {
       if (this.stopping) break;
+      // Read again: an earlier one in this batch may have gathered it into
+      // a digest, or a restart may have finished it.
+      const delivery = store.getDelivery(listed.id);
+      if (delivery?.status !== 'pending') continue;
       await this.attempt(delivery);
     }
     return due.length;
@@ -168,6 +185,14 @@ export class DeliveryWorker {
 
   private async attempt(delivery: DeliveryRow): Promise<void> {
     const { store, sender, clock, log } = this.options;
+
+    if (delivery.kind === 'alert' && (await this.gatherDigest(delivery)))
+      return;
+    let editing: string | undefined;
+    if (delivery.kind === 'edit') {
+      editing = this.editTarget(delivery);
+      if (editing === undefined) return;
+    }
 
     let message = delivery.payload;
     if (!message) {
@@ -199,11 +224,16 @@ export class DeliveryWorker {
     store.markSending(delivery.id, message, clock.now());
     let messageId: string;
     try {
-      ({ messageId } = await sender.send(
-        delivery.destination,
-        message,
-        delivery.nonce,
-      ));
+      if (editing === undefined) {
+        ({ messageId } = await sender.send(
+          delivery.destination,
+          message,
+          delivery.nonce,
+        ));
+      } else {
+        await sender.edit(delivery.destination, editing, message);
+        messageId = editing;
+      }
     } catch (error) {
       this.handleFailure(delivery, error);
       return;
@@ -216,6 +246,62 @@ export class DeliveryWorker {
       to: delivery.destination,
       message: messageId,
     });
+  }
+
+  /**
+   * After an outage: if this alert's item is old and the same destination has
+   * other old alerts waiting, they all go out as one "While I was offline"
+   * digest instead. Returns true when it did that.
+   */
+  private async gatherDigest(delivery: DeliveryRow): Promise<boolean> {
+    const { store, clock, log } = this.options;
+    const now = clock.now();
+    const event =
+      delivery.eventId === null ? undefined : store.getEvent(delivery.eventId);
+    if (!event || !isStale(event.publishedAt, now)) return false;
+    const stale = store.staleAlerts(delivery.destination, now - STALE_AFTER_MS);
+    if (stale.length < 2) return false;
+    const digestId = store.insertDigest(
+      {
+        destination: delivery.destination,
+        deliveryIds: stale.map((alert) => alert.id),
+        nonce: newNonce(),
+      },
+      now,
+    );
+    log.info('Gathered late alerts into one digest', {
+      to: delivery.destination,
+      alerts: stale.length,
+    });
+    const digest = store.getDelivery(digestId);
+    if (digest) await this.attempt(digest);
+    return true;
+  }
+
+  /**
+   * The message an edit changes. Undefined when there is nothing to do yet
+   * (the original is still waiting) or at all (it was never sent).
+   */
+  private editTarget(delivery: DeliveryRow): string | undefined {
+    const { store, clock } = this.options;
+    const original =
+      delivery.editOf === null ? undefined : store.getDelivery(delivery.editOf);
+    if (original?.status === 'pending' || original?.status === 'sending') {
+      store.markRetry(
+        delivery.id,
+        clock.now() + RETRY_DELAYS[1],
+        'Waiting for the original message to be sent',
+      );
+      return undefined;
+    }
+    if (original?.status !== 'sent' || original.messageId === null) {
+      store.markSkipped(
+        delivery.id,
+        'The original message was never sent, so there is nothing to change',
+      );
+      return undefined;
+    }
+    return original.messageId;
   }
 
   private handleFailure(delivery: DeliveryRow, error: unknown): void {

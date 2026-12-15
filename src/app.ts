@@ -13,11 +13,15 @@ import { connectBot, createDiscordClient } from './discord/bot.js';
 import { OfflineDiscord } from './discord/offline.js';
 import { DiscordSender } from './discord/sender.js';
 import type { OutgoingMessage } from './core/message.js';
-import { createFakeProvider } from './providers/fake/index.js';
-import type { Provider } from './providers/types.js';
+import { HOUR } from './core/clock.js';
+import { errorMessage } from './core/logger.js';
+import { spotifyReminders } from './core/reminders.js';
+import { createSources } from './providers/index.js';
 import { WorkerRenderer } from './render/pool.js';
 import { VERSION } from './version.js';
 import { HEARTBEAT_KEY } from './heartbeat.js';
+import { START_PATH, startWeb } from './web/server.js';
+import type { FastifyInstance } from 'fastify';
 
 export interface App {
   engine: Engine;
@@ -42,13 +46,14 @@ export async function startApp(
   const clock = options.clock ?? systemClock;
   const startedAt = clock.now();
   const store = new Store(openDatabase(config.databasePath));
-  const providers: Provider[] = [
-    createFakeProvider(
-      options.fakeIntervalMs === undefined
-        ? {}
-        : { intervalMs: options.fakeIntervalMs },
-    ),
-  ];
+  const sources = createSources(config, {
+    store,
+    now: () => clock.now(),
+    ...(options.fakeIntervalMs === undefined
+      ? {}
+      : { fakeIntervalMs: options.fakeIntervalMs }),
+  });
+  const { providers } = sources;
 
   const renderer = new WorkerRenderer();
   const cards = new CardMaker({
@@ -64,16 +69,6 @@ export async function startApp(
   if (config.discordMode === 'live') {
     client = createDiscordClient();
     sender = new DiscordSender(client, { cardsDir: cards.dir });
-    await connectBot(client, {
-      config,
-      store,
-      providers,
-      clock,
-      log: log.child('discord'),
-      startedAt,
-      version: VERSION,
-      cards,
-    });
   } else {
     sender = new OfflineDiscord({
       file: `${config.dataDir}/offline-discord.json`,
@@ -97,9 +92,68 @@ export async function startApp(
     cards,
   });
 
+  if (client) {
+    await connectBot(client, {
+      config,
+      store,
+      providers,
+      clock,
+      log: log.child('discord'),
+      startedAt,
+      version: VERSION,
+      cards,
+      checkNow: (sourceId) => engine.scheduler.checkNow(sourceId),
+      spotify: sources.spotify,
+      publicUrl: config.publicUrl,
+    });
+  }
+
   await engine.worker.recoverInDoubt();
   engine.worker.start();
   engine.scheduler.start(options.tickMs);
+
+  const web = await startWeb({
+    host: config.webHost,
+    port: config.webPort,
+    ownerLogin: config.ownerTailscaleLogin,
+    publicUrl: config.publicUrl,
+    appSecret: config.appSecret,
+    spotify: sources.spotify.auth,
+    log: log.child('web'),
+    now: () => clock.now(),
+    version: VERSION,
+    timeZone: config.defaultTimeZone,
+    onSpotifyConnected: (account, expiresAt) =>
+      engine.notices.notifyOwner(
+        `spotify-connected:${clock.now()}`,
+        `✅ Spotify is connected as ${account}. Reconnect by <t:${Math.floor(expiresAt / 1000)}:D>; I'll remind you before then. /follow finds podcasts now, and /setup can import your saved ones.`,
+      ),
+  }).catch((error: unknown): FastifyInstance | undefined => {
+    // The bot works without it; only the Spotify login needs it.
+    log.error(
+      'The web server could not start, so Spotify login is unavailable',
+      {
+        error: errorMessage(error),
+      },
+    );
+    return undefined;
+  });
+
+  const remind = () => {
+    try {
+      spotifyReminders(
+        store,
+        engine.notices,
+        clock.now(),
+        config.publicUrl ? `${config.publicUrl}${START_PATH}` : undefined,
+      );
+    } catch (error) {
+      log.error('Reminder check failed', { error });
+    }
+  };
+  remind();
+  const reminders = setInterval(remind, HOUR);
+  reminders.unref();
 
   const beat = () => store.setSetting(HEARTBEAT_KEY, String(clock.now()));
   beat();
@@ -114,6 +168,8 @@ export async function startApp(
     engine,
     async stop() {
       clearInterval(heartbeat);
+      clearInterval(reminders);
+      await web?.close();
       await engine.scheduler.stop();
       await engine.worker.stop();
       await renderer.close();

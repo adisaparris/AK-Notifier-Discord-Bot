@@ -1,6 +1,7 @@
 import type { DeliveryStatus, Store } from '../db/store.js';
 import type { Provider } from '../providers/types.js';
 import { utcDay } from './clock.js';
+import { type ServiceState, serviceKey } from './scheduler.js';
 
 // The facts behind /status, kept separate from how Discord shows them.
 
@@ -24,8 +25,10 @@ export interface StatusReport {
   deliveriesToday: Record<DeliveryStatus, number>;
   /** API calls per service today (UTC). */
   apiUsageToday: Record<string, number>;
-  /** When the Spotify login must be renewed. Arrives with podcasts in Phase 3. */
+  /** When the Spotify login must be renewed; null when not connected. */
   spotifyReconnectBy: number | null;
+  /** Services failing as a whole (down, out of quota, key rejected). */
+  services: ({ provider: string } & ServiceState)[];
 }
 
 export function buildStatusReport(
@@ -56,6 +59,14 @@ export function buildStatusReport(
       })),
     deliveriesToday: store.deliveryCounts(midnight),
     apiUsageToday: store.apiUsage(utcDay(now)),
-    spotifyReconnectBy: null,
+    spotifyReconnectBy: store.getConnection('spotify')?.expiresAt ?? null,
+    services: providers
+      .map((provider) => ({
+        provider: provider.id,
+        ...(store.getSettingJson<ServiceState>(serviceKey(provider.id)) ?? {
+          failures: 0,
+        }),
+      }))
+      .filter((service) => service.failures > 0),
   };
 }

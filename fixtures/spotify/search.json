@@ -1,0 +1,82 @@
+{
+  "shows": {
+    "href": "https://api.spotify.com/v1/search?query=night+signal&type=show&market=US&offset=0&limit=5",
+    "items": [
+      {
+        "copyrights": [],
+        "description": "Late-night stories about radio, the people who listen to it, and the stations that went quiet.",
+        "html_description": "<p>Late-night stories about radio.</p>",
+        "explicit": false,
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/4NightSignalShow000001"
+        },
+        "href": "https://api.spotify.com/v1/shows/4NightSignalShow000001",
+        "id": "4NightSignalShow000001",
+        "images": [
+          {
+            "url": "https://i.scdn.co/image/night-signal-640",
+            "height": 640,
+            "width": 640
+          },
+          {
+            "url": "https://i.scdn.co/image/night-signal-300",
+            "height": 300,
+            "width": 300
+          },
+          {
+            "url": "https://i.scdn.co/image/night-signal-64",
+            "height": 64,
+            "width": 64
+          }
+        ],
+        "is_externally_hosted": false,
+        "languages": ["en-US"],
+        "media_type": "audio",
+        "name": "Night Signal",
+        "type": "show",
+        "uri": "spotify:show:4NightSignalShow000001",
+        "total_episodes": 111
+      },
+      {
+        "copyrights": [],
+        "description": "Late-night stories about radio, the people who listen to it, and the stations that went quiet.",
+        "html_description": "<p>Late-night stories about radio.</p>",
+        "explicit": false,
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/4LongWaveHistory000002"
+        },
+        "href": "https://api.spotify.com/v1/shows/4NightSignalShow000001",
+        "id": "4LongWaveHistory000002",
+        "images": [
+          {
+            "url": "https://i.scdn.co/image/night-signal-640",
+            "height": 640,
+            "width": 640
+          },
+          {
+            "url": "https://i.scdn.co/image/night-signal-300",
+            "height": 300,
+            "width": 300
+          },
+          {
+            "url": "https://i.scdn.co/image/night-signal-64",
+            "height": 64,
+            "width": 64
+          }
+        ],
+        "is_externally_hosted": false,
+        "languages": ["en-US"],
+        "media_type": "audio",
+        "name": "Long Wave History",
+        "type": "show",
+        "uri": "spotify:show:4LongWaveHistory000002",
+        "total_episodes": 48
+      }
+    ],
+    "limit": 5,
+    "next": null,
+    "offset": 0,
+    "previous": null,
+    "total": 2
+  }
+}

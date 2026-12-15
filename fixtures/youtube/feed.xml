@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCTinyWorkshop0000000001"/>
+ <id>yt:channel:TinyWorkshop0000000001</id>
+ <yt:channelId>TinyWorkshop0000000001</yt:channelId>
+ <title>Tiny Workshop</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCTinyWorkshop0000000001"/>
+ <author>
+  <name>Tiny Workshop</name>
+  <uri>https://www.youtube.com/channel/UCTinyWorkshop0000000001</uri>
+ </author>
+ <published>2019-03-02T10:00:00+00:00</published>
+ <entry>
+  <id>yt:video:twVideo0010</id>
+  <yt:videoId>twVideo0010</yt:videoId>
+  <yt:channelId>UCTinyWorkshop0000000001</yt:channelId>
+  <title>I built a synth inside a suitcase</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=twVideo0010"/>
+  <author>
+   <name>Tiny Workshop</name>
+   <uri>https://www.youtube.com/channel/UCTinyWorkshop0000000001</uri>
+  </author>
+  <published>2026-12-12T17:00:00+00:00</published>
+  <updated>2026-12-12T17:00:00+00:00</updated>
+  <media:group>
+   <media:title>I built a synth inside a suitcase</media:title>
+   <media:content url="https://www.youtube.com/v/twVideo0010?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/twVideo0010/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="1200" average="5.00" min="1" max="5"/>
+    <media:statistics views="48000"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:twVideo0009</id>
+  <yt:videoId>twVideo0009</yt:videoId>
+  <yt:channelId>UCTinyWorkshop0000000001</yt:channelId>
+  <title>Soldering a pocket theremin</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/twVideo0009"/>
+  <author>
+   <name>Tiny Workshop</name>
+   <uri>https://www.youtube.com/channel/UCTinyWorkshop0000000001</uri>
+  </author>
+  <published>2026-12-10T15:30:00+00:00</published>
+  <updated>2026-12-10T15:30:00+00:00</updated>
+  <media:group>
+   <media:title>Soldering a pocket theremin</media:title>
+   <media:content url="https://www.youtube.com/v/twVideo0009?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/twVideo0009/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="1200" average="5.00" min="1" max="5"/>
+    <media:statistics views="48000"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:twVideo0008</id>
+  <yt:videoId>twVideo0008</yt:videoId>
+  <yt:channelId>UCTinyWorkshop0000000001</yt:channelId>
+  <title>Why old radios sound warm</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=twVideo0008"/>
+  <author>
+   <name>Tiny Workshop</name>
+   <uri>https://www.youtube.com/channel/UCTinyWorkshop0000000001</uri>
+  </author>
+  <published>2026-12-07T17:00:00+00:00</published>
+  <updated>2026-12-07T17:00:00+00:00</updated>
+  <media:group>
+   <media:title>Why old radios sound warm</media:title>
+   <media:content url="https://www.youtube.com/v/twVideo0008?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/twVideo0008/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="1200" average="5.00" min="1" max="5"/>
+    <media:statistics views="48000"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:twVideo0007</id>
+  <yt:videoId>twVideo0007</yt:videoId>
+  <yt:channelId>UCTinyWorkshop0000000001</yt:channelId>
+  <title>Workbench tour, winter 2026</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=twVideo0007"/>
+  <author>
+   <name>Tiny Workshop</name>
+   <uri>https://www.youtube.com/channel/UCTinyWorkshop0000000001</uri>
+  </author>
+  <published>2026-12-03T17:00:00+00:00</published>
+  <updated>2026-12-03T17:00:00+00:00</updated>
+  <media:group>
+   <media:title>Workbench tour, winter 2026</media:title>
+   <media:content url="https://www.youtube.com/v/twVideo0007?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/twVideo0007/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="1200" average="5.00" min="1" max="5"/>
+    <media:statistics views="48000"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:twVideo0006</id>
+  <yt:videoId>twVideo0006</yt:videoId>
+  <yt:channelId>UCTinyWorkshop0000000001</yt:channelId>
+  <title>The 5 dollar oscilloscope</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=twVideo0006"/>
+  <author>
+   <name>Tiny Workshop</name>
+   <uri>https://www.youtube.com/channel/UCTinyWorkshop0000000001</uri>
+  </author>
+  <published>2026-11-29T17:00:00+00:00</published>
+  <updated>2026-11-29T17:00:00+00:00</updated>
+  <media:group>
+   <media:title>The 5 dollar oscilloscope</media:title>
+   <media:content url="https://www.youtube.com/v/twVideo0006?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/twVideo0006/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="1200" average="5.00" min="1" max="5"/>
+    <media:statistics views="48000"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:twVideo0005</id>
+  <yt:videoId>twVideo0005</yt:videoId>
+  <yt:channelId>UCTinyWorkshop0000000001</yt:channelId>
+  <title>Fixing a drum machine nobody wanted</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=twVideo0005"/>
+  <author>
+   <name>Tiny Workshop</name>
+   <uri>https://www.youtube.com/channel/UCTinyWorkshop0000000001</uri>
+  </author>
+  <published>2026-11-25T17:00:00+00:00</published>
+  <updated>2026-11-25T17:00:00+00:00</updated>
+  <media:group>
+   <media:title>Fixing a drum machine nobody wanted</media:title>
+   <media:content url="https://www.youtube.com/v/twVideo0005?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/twVideo0005/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="1200" average="5.00" min="1" max="5"/>
+    <media:statistics views="48000"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:twVideo0004</id>
+  <yt:videoId>twVideo0004</yt:videoId>
+  <yt:channelId>UCTinyWorkshop0000000001</yt:channelId>
+  <title>Tape echo in a cigar box</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=twVideo0004"/>
+  <author>
+   <name>Tiny Workshop</name>
+   <uri>https://www.youtube.com/channel/UCTinyWorkshop0000000001</uri>
+  </author>
+  <published>2026-11-21T17:00:00+00:00</published>
+  <updated>2026-11-21T17:00:00+00:00</updated>
+  <media:group>
+   <media:title>Tape echo in a cigar box</media:title>
+   <media:content url="https://www.youtube.com/v/twVideo0004?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/twVideo0004/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="1200" average="5.00" min="1" max="5"/>
+    <media:statistics views="48000"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:twVideo0003</id>
+  <yt:videoId>twVideo0003</yt:videoId>
+  <yt:channelId>UCTinyWorkshop0000000001</yt:channelId>
+  <title>One knob, one hundred sounds</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/twVideo0003"/>
+  <author>
+   <name>Tiny Workshop</name>
+   <uri>https://www.youtube.com/channel/UCTinyWorkshop0000000001</uri>
+  </author>
+  <published>2026-11-18T16:00:00+00:00</published>
+  <updated>2026-11-18T16:00:00+00:00</updated>
+  <media:group>
+   <media:title>One knob, one hundred sounds</media:title>
+   <media:content url="https://www.youtube.com/v/twVideo0003?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/twVideo0003/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="1200" average="5.00" min="1" max="5"/>
+    <media:statistics views="48000"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:twVideo0002</id>
+  <yt:videoId>twVideo0002</yt:videoId>
+  <yt:channelId>UCTinyWorkshop0000000001</yt:channelId>
+  <title>Building a lamp that listens</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=twVideo0002"/>
+  <author>
+   <name>Tiny Workshop</name>
+   <uri>https://www.youtube.com/channel/UCTinyWorkshop0000000001</uri>
+  </author>
+  <published>2026-11-14T17:00:00+00:00</published>
+  <updated>2026-11-14T17:00:00+00:00</updated>
+  <media:group>
+   <media:title>Building a lamp that listens</media:title>
+   <media:content url="https://www.youtube.com/v/twVideo0002?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/twVideo0002/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="1200" average="5.00" min="1" max="5"/>
+    <media:statistics views="48000"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:twVideo0001</id>
+  <yt:videoId>twVideo0001</yt:videoId>
+  <yt:channelId>UCTinyWorkshop0000000001</yt:channelId>
+  <title>Hello from the tiny workshop</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=twVideo0001"/>
+  <author>
+   <name>Tiny Workshop</name>
+   <uri>https://www.youtube.com/channel/UCTinyWorkshop0000000001</uri>
+  </author>
+  <published>2026-11-10T17:00:00+00:00</published>
+  <updated>2026-11-10T17:00:00+00:00</updated>
+  <media:group>
+   <media:title>Hello from the tiny workshop</media:title>
+   <media:content url="https://www.youtube.com/v/twVideo0001?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/twVideo0001/hqdefault.jpg" width="480" height="360"/>
+   <media:description></media:description>
+   <media:community>
+    <media:starRating count="1200" average="5.00" min="1" max="5"/>
+    <media:statistics views="48000"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

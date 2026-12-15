@@ -100,4 +100,64 @@ export const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (service, day)
   );
   `,
+
+  // Phase 3: digests, edited messages (a stream that ended), removed or
+  // renamed sources, and the Spotify login. SQLite cannot change a CHECK
+  // constraint, so deliveries is rebuilt with the same rows.
+  `
+  CREATE TABLE deliveries_v2 (
+    id                  INTEGER PRIMARY KEY,
+    kind                TEXT    NOT NULL CHECK (kind IN ('alert', 'notice', 'digest', 'edit')),
+    event_id            INTEGER REFERENCES events (id) ON DELETE CASCADE,
+    follow_id           INTEGER REFERENCES follows (id) ON DELETE SET NULL,
+    notice_key          TEXT UNIQUE,              -- notices and digests: sends each one once
+    notice_text         TEXT,
+    destination         TEXT    NOT NULL,
+    status              TEXT    NOT NULL DEFAULT 'pending'
+                        CHECK (status IN ('pending', 'sending', 'sent', 'failed', 'skipped')),
+    due_at              INTEGER NOT NULL,
+    next_attempt_at     INTEGER NOT NULL,
+    attempts            INTEGER NOT NULL DEFAULT 0,
+    attempt_started_at  INTEGER,
+    nonce               TEXT    NOT NULL,
+    payload             TEXT,
+    message_id          TEXT,
+    sent_at             INTEGER,
+    last_error          TEXT,
+    created_at          INTEGER NOT NULL,
+    digest_id           INTEGER REFERENCES deliveries_v2 (id) ON DELETE SET NULL, -- alerts gathered into a digest
+    edit_of             INTEGER REFERENCES deliveries_v2 (id) ON DELETE CASCADE,  -- edits: the message they change
+    UNIQUE (event_id, destination)
+  );
+  INSERT INTO deliveries_v2 (
+    id, kind, event_id, follow_id, notice_key, notice_text, destination, status,
+    due_at, next_attempt_at, attempts, attempt_started_at, nonce, payload,
+    message_id, sent_at, last_error, created_at
+  )
+  SELECT
+    id, kind, event_id, follow_id, notice_key, notice_text, destination, status,
+    due_at, next_attempt_at, attempts, attempt_started_at, nonce, payload,
+    message_id, sent_at, last_error, created_at
+  FROM deliveries;
+  DROP TABLE deliveries;
+  ALTER TABLE deliveries_v2 RENAME TO deliveries;
+  CREATE INDEX deliveries_waiting ON deliveries (status, next_attempt_at);
+  CREATE INDEX deliveries_digest ON deliveries (digest_id);
+  CREATE INDEX deliveries_edit ON deliveries (edit_of);
+
+  ALTER TABLE sources ADD COLUMN missing_since INTEGER;  -- the service says it no longer exists
+  ALTER TABLE sources ADD COLUMN renamed_from TEXT;      -- its title before the last rename
+  ALTER TABLE sources ADD COLUMN renamed_at INTEGER;
+
+  -- Logins to services. The token is encrypted with APP_SECRET.
+  CREATE TABLE connections (
+    service     TEXT    PRIMARY KEY,
+    account     TEXT,
+    secret      TEXT    NOT NULL,
+    scope       TEXT,
+    granted_at  INTEGER NOT NULL,
+    expires_at  INTEGER NOT NULL,                 -- the login stops working then, whatever is refreshed
+    updated_at  INTEGER NOT NULL
+  );
+  `,
 ];

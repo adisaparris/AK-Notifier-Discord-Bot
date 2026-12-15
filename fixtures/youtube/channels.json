@@ -1,0 +1,55 @@
+{
+  "kind": "youtube#channelListResponse",
+  "etag": "fixture",
+  "pageInfo": {
+    "totalResults": 1,
+    "resultsPerPage": 5
+  },
+  "items": [
+    {
+      "kind": "youtube#channel",
+      "etag": "fixture",
+      "id": "UCTinyWorkshop0000000001",
+      "snippet": {
+        "title": "Tiny Workshop",
+        "description": "Small electronics, built badly, explained well.",
+        "customUrl": "@tinyworkshop",
+        "publishedAt": "2019-03-02T10:00:00Z",
+        "thumbnails": {
+          "default": {
+            "url": "https://yt3.ggpht.com/tiny-workshop=s88",
+            "width": 88,
+            "height": 88
+          },
+          "medium": {
+            "url": "https://yt3.ggpht.com/tiny-workshop=s240",
+            "width": 240,
+            "height": 240
+          },
+          "high": {
+            "url": "https://yt3.ggpht.com/tiny-workshop=s800",
+            "width": 800,
+            "height": 800
+          }
+        },
+        "localized": {
+          "title": "Tiny Workshop",
+          "description": "Small electronics, built badly, explained well."
+        },
+        "country": "US"
+      },
+      "contentDetails": {
+        "relatedPlaylists": {
+          "likes": "",
+          "uploads": "UUTinyWorkshop0000000001"
+        }
+      },
+      "statistics": {
+        "viewCount": "48213377",
+        "subscriberCount": "412000",
+        "hiddenSubscriberCount": false,
+        "videoCount": "212"
+      }
+    }
+  ]
+}

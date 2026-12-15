@@ -12,6 +12,12 @@ services:
     env_file: .env
     environment:
       DATA_DIR: /data
+      # The web server for the Spotify login listens on every address inside
+      # the container only. Docker publishes it on the server's 127.0.0.1
+      # alone (ports, below), so it is not reachable from the network:
+      # `tailscale serve` on the server forwards to it (docs/SETUP.md, section 8).
+      WEB_HOST: 0.0.0.0
+      WEB_PORT: 8420
     # The folder ./data belongs to whoever runs scripts/deploy.sh.
     user: '${AK_UID:-1000}:${AK_GID:-1000}'
     volumes:
@@ -37,4 +43,6 @@ services:
       options:
         max-size: 10m
         max-file: '3'
-    # No ports: the bot only makes outgoing connections to Discord.
+    # Only on 127.0.0.1: never 0.0.0.0, and never Tailscale Funnel.
+    ports:
+      - '127.0.0.1:${WEB_PORT:-8420}:8420'

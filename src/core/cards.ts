@@ -63,8 +63,38 @@ export function resolveTheme(
   return DEFAULT_THEME;
 }
 
+/** The server's default theme, ignoring follow and category. */
+export function serverTheme(store: Store): ThemeId {
+  const saved = store.getSetting(SETTINGS.defaultTheme);
+  return saved && isThemeId(saved) ? saved : DEFAULT_THEME;
+}
+
 export function soundEffectsOn(store: Store): boolean {
   return store.getSetting(SETTINGS.soundEffects) !== 'off';
+}
+
+/**
+ * Rows a List card shows: render/card.ts's LIST_ROWS, repeated here so the
+ * main thread doesn't load the renderer (test/cards.test.ts keeps them equal).
+ */
+export const LIST_ROWS = 6;
+
+/** What a List card shows. */
+export interface ListCard {
+  label: string;
+  heading: string;
+  facts?: string[];
+  /** For the alt text: every row, not only those that fit. */
+  what: string;
+  items: {
+    title: string;
+    detail?: string;
+    category: Category;
+    /** A link, or "fixture:<file>". */
+    art?: string;
+  }[];
+  /** More than the items given. */
+  more?: number;
 }
 
 export interface CardChoices {
@@ -150,17 +180,67 @@ export class CardMaker {
     data: CardData,
     choices: CardChoices,
   ): Promise<AttachedCard | undefined> {
+    return this.cached({ version: 1, data, choices }, async () =>
+      cardFor(data, choices, await this.art(data.art)),
+    );
+  }
+
+  /** Draws a List card, such as a "While I was offline" digest. */
+  makeList(
+    list: ListCard,
+    choices: CardChoices,
+  ): Promise<AttachedCard | undefined> {
+    return this.cached({ version: 1, list, choices }, async () => ({
+      layout: 'list',
+      theme: choices.theme,
+      category: choices.category,
+      label: list.label,
+      heading: list.heading,
+      facts: list.facts ?? [],
+      what: list.what,
+      items: await Promise.all(
+        list.items.slice(0, LIST_ROWS).map(async (item) => {
+          const art = await this.art(item.art);
+          return {
+            title: item.title,
+            category: item.category,
+            ...(item.detail ? { detail: item.detail } : {}),
+            ...(art ? { art } : {}),
+          };
+        }),
+      ),
+      more: Math.max(0, list.items.length - LIST_ROWS) + (list.more ?? 0),
+    }));
+  }
+
+  private cached(
+    what: unknown,
+    build: () => Promise<Card>,
+  ): Promise<AttachedCard | undefined> {
     const key = createHash('sha256')
-      .update(JSON.stringify({ version: 1, data, choices }))
+      .update(JSON.stringify(what))
       .digest('hex')
       .slice(0, 32);
     const pending = this.making.get(key);
     if (pending) return pending;
-    const made = this.draw(key, data, choices).finally(() =>
-      this.making.delete(key),
-    );
+    const made = this.draw(key, build).finally(() => this.making.delete(key));
     this.making.set(key, made);
     return made;
+  }
+
+  private async art(url: string | undefined): Promise<Buffer | undefined> {
+    if (!url) return undefined;
+    try {
+      return await this.loadArt(url);
+    } catch (error) {
+      this.log.warn(
+        'Could not fetch the artwork; drawing the card without it',
+        {
+          error: errorMessage(error),
+        },
+      );
+      return undefined;
+    }
   }
 
   /** Deletes cards older than CARD_KEEP_MS. Runs at most once an hour. */
@@ -181,25 +261,11 @@ export class CardMaker {
 
   private async draw(
     key: string,
-    data: CardData,
-    choices: CardChoices,
+    build: () => Promise<Card>,
   ): Promise<AttachedCard | undefined> {
     this.prune();
     const file = `${key}.png`;
-    let art: Buffer | undefined;
-    if (data.art) {
-      try {
-        art = await this.loadArt(data.art);
-      } catch (error) {
-        this.log.warn(
-          'Could not fetch the artwork; drawing the card without it',
-          {
-            error: errorMessage(error),
-          },
-        );
-      }
-    }
-    const card = cardFor(data, choices, art);
+    const card = await build();
     const alt = altText(card).slice(0, ALT_LIMIT);
     if (existsSync(this.path(file))) return { file, alt };
     try {
@@ -209,7 +275,7 @@ export class CardMaker {
       writeFileSync(`${this.path(file)}.tmp`, png);
       renameSync(`${this.path(file)}.tmp`, this.path(file));
       this.log.debug('Drew a card', {
-        theme: choices.theme,
+        theme: typeof card.theme === 'string' ? card.theme : card.theme.id,
         layout: card.layout,
         ms: this.now() - started,
       });

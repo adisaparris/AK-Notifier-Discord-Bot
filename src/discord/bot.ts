@@ -1,5 +1,4 @@
 import {
-  type AutocompleteInteraction,
   type ChatInputCommandInteraction,
   Client,
   DiscordAPIError,
@@ -10,29 +9,16 @@ import {
   MessageFlags,
 } from 'discord.js';
 import { buildAlertMessage } from '../core/alert.js';
-import type { CardMaker } from '../core/cards.js';
 import { resolveTheme, soundEffectsOn } from '../core/cards.js';
-import type { Clock } from '../core/clock.js';
-import type { Config } from '../core/config.js';
-import { errorMessage, type Logger } from '../core/logger.js';
+import { errorMessage } from '../core/logger.js';
 import { buildStatusReport } from '../core/status.js';
-import type { Store } from '../db/store.js';
-import type { Provider } from '../providers/types.js';
 import { commands } from './commands.js';
+import type { BotDeps } from './deps.js';
+import { Interactions } from './interactions.js';
 import { cardAttachment, toDiscordMessage } from './sender.js';
 import { statusView } from './status-view.js';
 
-export interface BotDeps {
-  config: Config;
-  store: Store;
-  providers: readonly Provider[];
-  clock: Clock;
-  log: Logger;
-  startedAt: number;
-  version: string;
-  /** Draws the card for /test previews. Without it, previews are text only. */
-  cards?: CardMaker;
-}
+export type { BotDeps } from './deps.js';
 
 export function createDiscordClient(): Client {
   return new Client({
@@ -47,10 +33,13 @@ export function createDiscordClient(): Client {
 /** Logs in, waits until Discord is ready, and registers the commands in the home server. */
 export async function connectBot(client: Client, deps: BotDeps): Promise<void> {
   const { log, config } = deps;
+  const interactions = new Interactions(deps);
   client.on(Events.InteractionCreate, (interaction) => {
-    handleInteraction(interaction, deps).catch((error: unknown) => {
-      log.error('Command failed', { error });
-    });
+    handleInteraction(interaction, deps, interactions).catch(
+      (error: unknown) => {
+        log.error('Command failed', { error });
+      },
+    );
   });
   client.on(Events.Error, (error) =>
     log.error('Discord connection error', { error }),
@@ -94,6 +83,7 @@ export async function connectBot(client: Client, deps: BotDeps): Promise<void> {
 async function handleInteraction(
   interaction: Interaction,
   deps: BotDeps,
+  interactions: Interactions,
 ): Promise<void> {
   if (interaction.guildId !== deps.config.guildId) {
     if (interaction.isRepliable()) {
@@ -104,14 +94,13 @@ async function handleInteraction(
     }
     return;
   }
-  if (interaction.isAutocomplete()) {
-    await autocompleteFollows(interaction, deps);
-    return;
+  if (interaction.isChatInputCommand()) {
+    if (interaction.commandName === 'status')
+      return handleStatus(interaction, deps);
+    if (interaction.commandName === 'test')
+      return handleTest(interaction, deps);
   }
-  if (!interaction.isChatInputCommand()) return;
-  if (interaction.commandName === 'status')
-    await handleStatus(interaction, deps);
-  if (interaction.commandName === 'test') await handleTest(interaction, deps);
+  await interactions.handle(interaction);
 }
 
 export async function handleStatus(
@@ -211,25 +200,6 @@ export async function handleTest(
     files: file ? [file] : [],
     allowedMentions: { parse: [] },
   });
-}
-
-async function autocompleteFollows(
-  interaction: AutocompleteInteraction,
-  deps: BotDeps,
-): Promise<void> {
-  const typed = interaction.options.getFocused().toLowerCase();
-  const choices = deps.store
-    .listFollows()
-    .filter((follow) => follow.sourceTitle.toLowerCase().includes(typed))
-    .slice(0, 25)
-    .map((follow) => {
-      const channel = interaction.guild?.channels.cache.get(
-        follow.channelId,
-      )?.name;
-      const name = `${follow.sourceTitle} in #${channel ?? follow.channelId}`;
-      return { name: name.slice(0, 100), value: String(follow.followId) };
-    });
-  await interaction.respond(choices);
 }
 
 /** What went wrong at login, in words that say what to do. Never includes the token. */

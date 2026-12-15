@@ -18,8 +18,19 @@ export interface OutgoingMessage {
   allowedUserIds: string[];
   /** One link button, such as "Watch". */
   linkButton?: { label: string; url: string };
+  /**
+   * Buttons that act on a follow: "Ping me for this" and "More". In the
+   * same row as the link button.
+   */
+  actions?: MessageAction[];
   /** Never sent. Lets the fake source ask for a simulated crash (see providers/fake). */
   meta?: { crashAfterSend?: boolean };
+}
+
+export interface MessageAction {
+  /** What the bot does when it is pressed: see discord/buttons.ts. */
+  id: string;
+  label: string;
 }
 
 /** Where a message goes: a server channel or someone's DMs. */

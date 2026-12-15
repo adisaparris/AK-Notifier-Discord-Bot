@@ -40,6 +40,11 @@ export interface FoundItem {
   url?: string;
   publishedAt: number;
   details?: Record<string, unknown>;
+  /**
+   * This item changes the message of an earlier one instead of posting its
+   * own, such as a stream that ended editing its "Live now" alert.
+   */
+  updates?: { kind: string; externalId: string };
 }
 
 export type SourceResult =
@@ -52,10 +57,31 @@ export type SourceResult =
       link?: string;
       art?: string;
     }
-  | { sourceId: number; ok: false; error: string; retryAfterMs?: number };
+  | {
+      sourceId: number;
+      ok: false;
+      error: string;
+      retryAfterMs?: number;
+      /**
+       * 'service': the whole service failed (down, out of quota, key
+       * rejected), not this source. The owner gets one message for the
+       * service instead of one per source.
+       */
+      scope?: 'service' | 'source';
+      /** The service says this no longer exists: /following shows a warning. */
+      notFound?: boolean;
+      /** Check state to keep even though the check failed. */
+      checkState?: unknown;
+    };
 
 export interface CheckResult {
   results: SourceResult[];
+  /**
+   * Something the owner should know that doesn't stop alerts, such as
+   * "YouTube rejected the API key, so RSS is in use". Sent at most once a day
+   * per key.
+   */
+  warning?: { key: string; text: string };
 }
 
 export interface Ctx {
@@ -63,7 +89,7 @@ export interface Ctx {
   log: Logger;
   dataDir: string;
   /** Counts calls against a service's daily quota, for /status. */
-  countApiCall(service: string, count?: number): void;
+  countApiCall: (service: string, count?: number) => void;
 }
 
 /** A saved event, as handed to card(). */
@@ -99,6 +125,15 @@ export interface CardData {
   spotify?: boolean;
   /** The text line. Defaults to "<name>: <title>". Keep it under 100 characters. */
   text?: string;
+  /** Its row in a digest's List card. Defaults to the title and first fact. */
+  row?: { title: string; detail?: string };
+}
+
+/** A yes/no filter, shown as one choice in a multi-select. */
+export interface FilterToggle {
+  key: string;
+  label: string;
+  description?: string;
 }
 
 export interface Provider {
@@ -107,10 +142,28 @@ export interface Provider {
   category: Category;
   /** schedule = air time is known ahead */
   mode: 'poll' | 'schedule';
-  /** Drives the Discord form and the dashboard form. */
+  /**
+   * Drives the Discord form and the dashboard form. Parsing {} gives the
+   * defaults, and parsing a saved value fills in anything added since.
+   */
   filters: z.ZodType;
+  /** The yes/no filters, in the order /edit shows them. */
+  filterToggles?: FilterToggle[];
+  /** Whether "minimum length" means something for this source. */
+  hasMinLength?: boolean;
+  /**
+   * Whether a follow with these filters wants this event. Returns the reason
+   * when it doesn't, for the activity log.
+   */
+  accepts?(event: Event, filters: unknown): string | undefined;
   /** Most sources one check() call takes at once. */
   batchSize?: number;
+  /** 0 to 1: how much to spread check times. Defaults to the scheduler's. */
+  jitter?: number;
+  /** Whether the text is a link this source understands, such as a channel URL. */
+  isLink?(input: string): boolean;
+  /** Why this source can't be used right now, such as a missing key. Undefined when it can. */
+  unavailable?(): string | undefined;
   resolve(input: string): Promise<Candidate[]>;
   check(sources: Source[], ctx: Ctx): Promise<CheckResult>;
   intervalMs(sourceCount: number): number;

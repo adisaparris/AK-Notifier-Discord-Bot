@@ -1,6 +1,41 @@
-import { InteractionContextType, SlashCommandBuilder } from 'discord.js';
+import {
+  ChannelType,
+  InteractionContextType,
+  SlashCommandBuilder,
+  type SlashCommandStringOption,
+} from 'discord.js';
+import type { Category } from '../providers/types.js';
 
-// Phase 1 commands. The rest of PLAN.md section 3 arrives in later phases.
+// The commands of PLAN.md section 3 that exist so far. /upcoming arrives with
+// TV and anime (Phase 4), and /me with personal settings (Phase 6).
+
+/** The "type" choices for /follow, by source ID. */
+export const FOLLOW_TYPES: { value: string; name: string }[] = [
+  { value: 'youtube', name: 'YouTube channel' },
+  { value: 'twitch', name: 'Twitch channel' },
+  { value: 'spotify', name: 'Podcast (Spotify)' },
+];
+
+export const CATEGORY_NAMES: Record<Category, string> = {
+  podcasts: 'Podcasts',
+  youtube: 'YouTube',
+  shows: 'TV',
+  anime: 'Anime',
+  twitch: 'Twitch',
+  games: 'Games',
+  manga: 'Manga',
+  movies: 'Movies',
+  sites: 'Websites',
+};
+
+const followOption =
+  (description: string) =>
+  (option: SlashCommandStringOption): SlashCommandStringOption =>
+    option
+      .setName('follow')
+      .setDescription(description)
+      .setRequired(true)
+      .setAutocomplete(true);
 
 export const statusCommand = new SlashCommandBuilder()
   .setName('status')
@@ -15,12 +50,94 @@ export const testCommand = new SlashCommandBuilder()
   .setName('test')
   .setDescription('Privately preview the alert for something being followed')
   .setContexts(InteractionContextType.Guild)
+  .addStringOption(followOption('What to preview'));
+
+export const setupCommand = new SlashCommandBuilder()
+  .setName('setup')
+  .setDescription(
+    'Channels for each kind of alert, the default theme and Spotify (owner only)',
+  )
+  .setContexts(InteractionContextType.Guild)
+  .setDefaultMemberPermissions(0);
+
+export const followCommand = new SlashCommandBuilder()
+  .setName('follow')
+  .setDescription('Get an alert when something has something new')
+  .setContexts(InteractionContextType.Guild)
   .addStringOption((option) =>
     option
-      .setName('follow')
-      .setDescription('What to preview')
+      .setName('what')
+      .setDescription('A link, an @handle or a name')
       .setRequired(true)
-      .setAutocomplete(true),
+      .setMaxLength(200),
+  )
+  .addStringOption((option) =>
+    option
+      .setName('type')
+      .setDescription('What kind of thing it is (not needed for a link)')
+      .addChoices(...FOLLOW_TYPES),
+  )
+  .addChannelOption((option) =>
+    option
+      .setName('channel')
+      .setDescription(
+        'Where its alerts go (default: the channel set in /setup)',
+      )
+      .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
   );
 
-export const commands = [statusCommand, testCommand];
+export const unfollowCommand = new SlashCommandBuilder()
+  .setName('unfollow')
+  .setDescription('Stop getting pinged for something')
+  .setContexts(InteractionContextType.Guild)
+  .addStringOption(followOption('What to stop following'));
+
+export const followingCommand = new SlashCommandBuilder()
+  .setName('following')
+  .setDescription('Everything followed in this server')
+  .setContexts(InteractionContextType.Guild)
+  .addStringOption((option) =>
+    option
+      .setName('show')
+      .setDescription('Everything, or only what you follow')
+      .addChoices(
+        { value: 'all', name: 'Everything' },
+        { value: 'mine', name: 'Only mine' },
+      ),
+  );
+
+export const editCommand = new SlashCommandBuilder()
+  .setName('edit')
+  .setDescription('Settings for one follow: channel, theme, filters, delay')
+  .setContexts(InteractionContextType.Guild)
+  .addStringOption(followOption('What to change'));
+
+export const themeCommand = new SlashCommandBuilder()
+  .setName('theme')
+  .setDescription(
+    'See every theme as a sample card and pick the default (owner only)',
+  )
+  .setContexts(InteractionContextType.Guild)
+  .setDefaultMemberPermissions(0)
+  .addStringOption((option) =>
+    option
+      .setName('category')
+      .setDescription('Set the theme for one kind of alert instead')
+      .addChoices(
+        ...(['podcasts', 'youtube', 'twitch'] as const).map((category) => ({
+          value: category,
+          name: CATEGORY_NAMES[category],
+        })),
+      ),
+  );
+
+export const commands = [
+  setupCommand,
+  followCommand,
+  unfollowCommand,
+  followingCommand,
+  editCommand,
+  themeCommand,
+  testCommand,
+  statusCommand,
+];

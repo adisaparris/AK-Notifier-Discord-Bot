@@ -1,0 +1,207 @@
+import type { Config } from './core/config.js';
+import { HttpError, query, requestJson, type Fetch } from './providers/http.js';
+import { ACCOUNTS, CALLBACK_PATH } from './providers/spotify/auth.js';
+import { TOKEN_URL } from './providers/twitch/index.js';
+import { API_BASE, classify } from './providers/youtube/api.js';
+
+// The doctor's checks of the Phase 3 settings. Each key is tried with the
+// cheapest call its service has, and only "working", "missing" or "rejected"
+// is printed, never the key. A missing source key is not a failure: that
+// source just says it isn't set up.
+
+export type Report = (
+  status: 'ok' | 'warn' | 'fail' | 'info',
+  name: string,
+  text: string,
+) => void;
+
+/** Google's own developer channel: a channel that will always be there. */
+const PROBE_CHANNEL = 'UC_x5XG1OV2P6uZZ5FSM9Ttw';
+
+export async function checkSourceSettings(
+  config: Config,
+  doFetch: Fetch,
+  report: Report,
+): Promise<void> {
+  await checkYouTube(config, doFetch, report);
+  await checkTwitch(config, doFetch, report);
+  await checkSpotifyApp(config, doFetch, report);
+  checkWebSettings(config, report);
+}
+
+async function checkYouTube(
+  config: Config,
+  doFetch: Fetch,
+  report: Report,
+): Promise<void> {
+  const key = config.youtubeApiKey;
+  if (!key) {
+    report(
+      'info',
+      'YOUTUBE_API_KEY',
+      'not set: only /channel/UC… links can be followed, and they are checked by RSS (docs/SETUP.md, section 8)',
+    );
+    return;
+  }
+  try {
+    // channels.list costs 1 unit of the 10,000 a day.
+    await requestJson(
+      doFetch,
+      'YouTube',
+      `${API_BASE}/channels?${query({ part: 'id', id: PROBE_CHANNEL, key })}`,
+    );
+    report('ok', 'YOUTUBE_API_KEY', 'working');
+  } catch (error) {
+    const problem = classify(error);
+    if (problem === 'quota')
+      report(
+        'warn',
+        'YOUTUBE_API_KEY',
+        "accepted, but today's quota is used up: RSS covers until midnight Pacific",
+      );
+    else if (problem === 'key')
+      report(
+        'fail',
+        'YOUTUBE_API_KEY',
+        'rejected: check the key, and that YouTube Data API v3 is enabled for its project',
+      );
+    else
+      report(
+        'fail',
+        'YOUTUBE_API_KEY',
+        `could not check: ${problemText(error)}`,
+      );
+  }
+}
+
+async function checkTwitch(
+  config: Config,
+  doFetch: Fetch,
+  report: Report,
+): Promise<void> {
+  const { twitchClientId: id, twitchClientSecret: secret } = config;
+  if (!id && !secret) {
+    report('info', 'TWITCH_CLIENT_ID', 'not set: Twitch can’t be followed yet');
+    return;
+  }
+  if (!id || !secret) {
+    report(
+      'fail',
+      id ? 'TWITCH_CLIENT_SECRET' : 'TWITCH_CLIENT_ID',
+      'missing: Twitch needs both the client ID and the secret',
+    );
+    return;
+  }
+  try {
+    await requestJson(doFetch, 'Twitch', TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: query({
+        client_id: id,
+        client_secret: secret,
+        grant_type: 'client_credentials',
+      }),
+    });
+    report('ok', 'TWITCH_CLIENT_ID', 'working, with the secret');
+  } catch (error) {
+    if (error instanceof HttpError && [400, 401, 403].includes(error.status))
+      report(
+        'fail',
+        'TWITCH_CLIENT_ID',
+        'rejected: check the client ID and secret in the Twitch Developer Console',
+      );
+    else
+      report(
+        'fail',
+        'TWITCH_CLIENT_ID',
+        `could not check: ${problemText(error)}`,
+      );
+  }
+}
+
+async function checkSpotifyApp(
+  config: Config,
+  doFetch: Fetch,
+  report: Report,
+): Promise<void> {
+  const { spotifyClientId: id, spotifyClientSecret: secret } = config;
+  if (!id && !secret) {
+    report(
+      'info',
+      'SPOTIFY_CLIENT_ID',
+      'not set: podcasts can’t be followed yet',
+    );
+    return;
+  }
+  if (!id || !secret) {
+    report(
+      'fail',
+      id ? 'SPOTIFY_CLIENT_SECRET' : 'SPOTIFY_CLIENT_ID',
+      'missing: Spotify needs both the client ID and the secret',
+    );
+    return;
+  }
+  try {
+    // An app-only token: proves the ID and secret without anyone logging in.
+    await requestJson(doFetch, 'Spotify', `${ACCOUNTS}/api/token`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`,
+      },
+      body: query({ grant_type: 'client_credentials' }),
+    });
+    report('ok', 'SPOTIFY_CLIENT_ID', 'working, with the secret');
+  } catch (error) {
+    if (error instanceof HttpError && [400, 401, 403].includes(error.status))
+      report(
+        'fail',
+        'SPOTIFY_CLIENT_ID',
+        'rejected: check the client ID and secret in the Spotify Developer Dashboard',
+      );
+    else
+      report(
+        'fail',
+        'SPOTIFY_CLIENT_ID',
+        `could not check: ${problemText(error)}`,
+      );
+  }
+}
+
+function checkWebSettings(config: Config, report: Report): void {
+  if (!config.publicUrl) {
+    report(
+      'info',
+      'PUBLIC_URL',
+      'not set: needed for the Spotify login (docs/SETUP.md, section 8)',
+    );
+  } else {
+    report(
+      'ok',
+      'PUBLIC_URL',
+      `${config.publicUrl} (Spotify's Redirect URI: ${config.publicUrl}${CALLBACK_PATH})`,
+    );
+  }
+  if (!config.ownerTailscaleLogin) {
+    report(
+      config.publicUrl ? 'fail' : 'info',
+      'OWNER_TAILSCALE_LOGIN',
+      config.publicUrl
+        ? 'missing: the web pages refuse everyone until it is set'
+        : 'not set: needed with PUBLIC_URL',
+    );
+  } else {
+    report('ok', 'OWNER_TAILSCALE_LOGIN', 'set');
+  }
+  report(
+    config.appSecret ? 'ok' : 'warn',
+    'APP_SECRET',
+    config.appSecret
+      ? 'set (not shown)'
+      : 'missing: scripts/deploy.sh makes it. The Spotify login can’t be saved without it',
+  );
+}
+
+function problemText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

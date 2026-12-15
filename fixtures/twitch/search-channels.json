@@ -1,0 +1,33 @@
+{
+  "data": [
+    {
+      "broadcaster_language": "en",
+      "broadcaster_login": "lanternfields",
+      "display_name": "Lantern Fields",
+      "game_id": "27471",
+      "game_name": "Minecraft",
+      "id": "510000001",
+      "is_live": false,
+      "tag_ids": [],
+      "tags": ["English", "Cozy"],
+      "thumbnail_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/lanternfields-profile_image-300x300.png",
+      "title": "Building a lighthouse, day 3",
+      "started_at": ""
+    },
+    {
+      "broadcaster_language": "en",
+      "broadcaster_login": "lanternlight",
+      "display_name": "LanternLight",
+      "game_id": "509658",
+      "game_name": "Just Chatting",
+      "id": "510000003",
+      "is_live": true,
+      "tag_ids": [],
+      "tags": ["English"],
+      "thumbnail_url": "https://static-cdn.jtvnw.net/jtv_user_pictures/lanternlight-profile_image-300x300.png",
+      "title": "morning coffee",
+      "started_at": "2026-12-15T15:00:00Z"
+    }
+  ],
+  "pagination": {}
+}

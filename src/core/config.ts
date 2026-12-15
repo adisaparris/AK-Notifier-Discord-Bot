@@ -24,6 +24,32 @@ const schema = z.object({
     .default('America/Chicago')
     .refine(isTimeZone, 'must be a time zone name such as America/Chicago'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  // Phase 3: sources and the private web server. All optional: a source
+  // without its keys says so in /follow and /setup instead of stopping the bot.
+  YOUTUBE_API_KEY: optionalText,
+  TWITCH_CLIENT_ID: optionalText,
+  TWITCH_CLIENT_SECRET: optionalText,
+  SPOTIFY_CLIENT_ID: optionalText,
+  SPOTIFY_CLIENT_SECRET: optionalText,
+  PUBLIC_URL: optionalText.pipe(
+    z
+      .string()
+      .regex(
+        /^https:\/\/[a-z0-9.-]+(?::\d{1,5})?\/?$/i,
+        'must be the https:// address tailscale serve gives, such as https://myserver.example.ts.net:8443',
+      )
+      .transform((url) => url.replace(/\/+$/, ''))
+      .optional(),
+  ),
+  OWNER_TAILSCALE_LOGIN: optionalText,
+  APP_SECRET: optionalText.pipe(
+    z
+      .string()
+      .min(32, 'must be at least 32 characters (scripts/deploy.sh makes one)')
+      .optional(),
+  ),
+  WEB_HOST: z.string().trim().default('127.0.0.1'),
+  WEB_PORT: z.coerce.number().int().min(1).max(65535).default(8420),
 });
 
 // Stand-in IDs for offline mode, where no Discord server is involved.
@@ -39,6 +65,17 @@ export interface Config {
   databasePath: string;
   defaultTimeZone: string;
   logLevel: 'debug' | 'info' | 'warn' | 'error';
+  youtubeApiKey: string | undefined;
+  twitchClientId: string | undefined;
+  twitchClientSecret: string | undefined;
+  spotifyClientId: string | undefined;
+  spotifyClientSecret: string | undefined;
+  /** The private HTTPS address from `tailscale serve`, without a trailing slash. */
+  publicUrl: string | undefined;
+  ownerTailscaleLogin: string | undefined;
+  appSecret: string | undefined;
+  webHost: string;
+  webPort: number;
 }
 
 export class ConfigError extends Error {}
@@ -78,6 +115,16 @@ export function loadConfig(
     databasePath: `${dataDir}/ak-notifier.db`,
     defaultTimeZone: values.DEFAULT_TIME_ZONE,
     logLevel: values.LOG_LEVEL,
+    youtubeApiKey: values.YOUTUBE_API_KEY,
+    twitchClientId: values.TWITCH_CLIENT_ID,
+    twitchClientSecret: values.TWITCH_CLIENT_SECRET,
+    spotifyClientId: values.SPOTIFY_CLIENT_ID,
+    spotifyClientSecret: values.SPOTIFY_CLIENT_SECRET,
+    publicUrl: values.PUBLIC_URL,
+    ownerTailscaleLogin: values.OWNER_TAILSCALE_LOGIN,
+    appSecret: values.APP_SECRET,
+    webHost: values.WEB_HOST,
+    webPort: values.WEB_PORT,
   };
 }
 

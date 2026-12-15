@@ -1,0 +1,390 @@
+{
+  "href": "https://api.spotify.com/v1/shows/4NightSignalShow000001/episodes?offset=0&limit=10&market=US",
+  "items": [
+    {
+      "audio_preview_url": null,
+      "description": "",
+      "html_description": "",
+      "duration_ms": 2412000,
+      "explicit": false,
+      "external_urls": {
+        "spotify": "https://open.spotify.com/episode/5NightSignalEp00000111"
+      },
+      "href": "https://api.spotify.com/v1/episodes/5NightSignalEp00000111",
+      "id": "5NightSignalEp00000111",
+      "images": [
+        {
+          "url": "https://i.scdn.co/image/night-signal-640",
+          "height": 640,
+          "width": 640
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-300",
+          "height": 300,
+          "width": 300
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-64",
+          "height": 64,
+          "width": 64
+        }
+      ],
+      "is_externally_hosted": false,
+      "is_playable": true,
+      "language": "en-US",
+      "languages": ["en-US"],
+      "name": "Numbers stations, explained",
+      "release_date": "2026-12-14",
+      "release_date_precision": "day",
+      "type": "episode",
+      "uri": "spotify:episode:5NightSignalEp00000111"
+    },
+    {
+      "audio_preview_url": null,
+      "description": "",
+      "html_description": "",
+      "duration_ms": 2472000,
+      "explicit": false,
+      "external_urls": {
+        "spotify": "https://open.spotify.com/episode/5NightSignalEp00000110"
+      },
+      "href": "https://api.spotify.com/v1/episodes/5NightSignalEp00000110",
+      "id": "5NightSignalEp00000110",
+      "images": [
+        {
+          "url": "https://i.scdn.co/image/night-signal-640",
+          "height": 640,
+          "width": 640
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-300",
+          "height": 300,
+          "width": 300
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-64",
+          "height": 64,
+          "width": 64
+        }
+      ],
+      "is_externally_hosted": false,
+      "is_playable": true,
+      "language": "en-US",
+      "languages": ["en-US"],
+      "name": "A lighthouse that talks",
+      "release_date": "2026-12-11",
+      "release_date_precision": "day",
+      "type": "episode",
+      "uri": "spotify:episode:5NightSignalEp00000110"
+    },
+    {
+      "audio_preview_url": null,
+      "description": "",
+      "html_description": "",
+      "duration_ms": 2532000,
+      "explicit": false,
+      "external_urls": {
+        "spotify": "https://open.spotify.com/episode/5NightSignalEp00000109"
+      },
+      "href": "https://api.spotify.com/v1/episodes/5NightSignalEp00000109",
+      "id": "5NightSignalEp00000109",
+      "images": [
+        {
+          "url": "https://i.scdn.co/image/night-signal-640",
+          "height": 640,
+          "width": 640
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-300",
+          "height": 300,
+          "width": 300
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-64",
+          "height": 64,
+          "width": 64
+        }
+      ],
+      "is_externally_hosted": false,
+      "is_playable": true,
+      "language": "en-US",
+      "languages": ["en-US"],
+      "name": "Pirate radio on the North Sea",
+      "release_date": "2026-12-08",
+      "release_date_precision": "day",
+      "type": "episode",
+      "uri": "spotify:episode:5NightSignalEp00000109"
+    },
+    {
+      "audio_preview_url": null,
+      "description": "",
+      "html_description": "",
+      "duration_ms": 2592000,
+      "explicit": false,
+      "external_urls": {
+        "spotify": "https://open.spotify.com/episode/5NightSignalEp00000108"
+      },
+      "href": "https://api.spotify.com/v1/episodes/5NightSignalEp00000108",
+      "id": "5NightSignalEp00000108",
+      "images": [
+        {
+          "url": "https://i.scdn.co/image/night-signal-640",
+          "height": 640,
+          "width": 640
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-300",
+          "height": 300,
+          "width": 300
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-64",
+          "height": 64,
+          "width": 64
+        }
+      ],
+      "is_externally_hosted": false,
+      "is_playable": true,
+      "language": "en-US",
+      "languages": ["en-US"],
+      "name": "The last telegraph operator",
+      "release_date": "2026-12-05",
+      "release_date_precision": "day",
+      "type": "episode",
+      "uri": "spotify:episode:5NightSignalEp00000108"
+    },
+    {
+      "audio_preview_url": null,
+      "description": "",
+      "html_description": "",
+      "duration_ms": 2652000,
+      "explicit": false,
+      "external_urls": {
+        "spotify": "https://open.spotify.com/episode/5NightSignalEp00000107"
+      },
+      "href": "https://api.spotify.com/v1/episodes/5NightSignalEp00000107",
+      "id": "5NightSignalEp00000107",
+      "images": [
+        {
+          "url": "https://i.scdn.co/image/night-signal-640",
+          "height": 640,
+          "width": 640
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-300",
+          "height": 300,
+          "width": 300
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-64",
+          "height": 64,
+          "width": 64
+        }
+      ],
+      "is_externally_hosted": false,
+      "is_playable": true,
+      "language": "en-US",
+      "languages": ["en-US"],
+      "name": "Ham radio and the eclipse",
+      "release_date": "2026-12-02",
+      "release_date_precision": "day",
+      "type": "episode",
+      "uri": "spotify:episode:5NightSignalEp00000107"
+    },
+    {
+      "audio_preview_url": null,
+      "description": "",
+      "html_description": "",
+      "duration_ms": 2712000,
+      "explicit": false,
+      "external_urls": {
+        "spotify": "https://open.spotify.com/episode/5NightSignalEp00000106"
+      },
+      "href": "https://api.spotify.com/v1/episodes/5NightSignalEp00000106",
+      "id": "5NightSignalEp00000106",
+      "images": [
+        {
+          "url": "https://i.scdn.co/image/night-signal-640",
+          "height": 640,
+          "width": 640
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-300",
+          "height": 300,
+          "width": 300
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-64",
+          "height": 64,
+          "width": 64
+        }
+      ],
+      "is_externally_hosted": false,
+      "is_playable": true,
+      "language": "en-US",
+      "languages": ["en-US"],
+      "name": "What the static is saying",
+      "release_date": "2026-11-29",
+      "release_date_precision": "day",
+      "type": "episode",
+      "uri": "spotify:episode:5NightSignalEp00000106"
+    },
+    {
+      "audio_preview_url": null,
+      "description": "",
+      "html_description": "",
+      "duration_ms": 2772000,
+      "explicit": false,
+      "external_urls": {
+        "spotify": "https://open.spotify.com/episode/5NightSignalEp00000105"
+      },
+      "href": "https://api.spotify.com/v1/episodes/5NightSignalEp00000105",
+      "id": "5NightSignalEp00000105",
+      "images": [
+        {
+          "url": "https://i.scdn.co/image/night-signal-640",
+          "height": 640,
+          "width": 640
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-300",
+          "height": 300,
+          "width": 300
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-64",
+          "height": 64,
+          "width": 64
+        }
+      ],
+      "is_externally_hosted": false,
+      "is_playable": true,
+      "language": "en-US",
+      "languages": ["en-US"],
+      "name": "Signals from the ice",
+      "release_date": "2026-11-26",
+      "release_date_precision": "day",
+      "type": "episode",
+      "uri": "spotify:episode:5NightSignalEp00000105"
+    },
+    {
+      "audio_preview_url": null,
+      "description": "",
+      "html_description": "",
+      "duration_ms": 2832000,
+      "explicit": false,
+      "external_urls": {
+        "spotify": "https://open.spotify.com/episode/5NightSignalEp00000104"
+      },
+      "href": "https://api.spotify.com/v1/episodes/5NightSignalEp00000104",
+      "id": "5NightSignalEp00000104",
+      "images": [
+        {
+          "url": "https://i.scdn.co/image/night-signal-640",
+          "height": 640,
+          "width": 640
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-300",
+          "height": 300,
+          "width": 300
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-64",
+          "height": 64,
+          "width": 64
+        }
+      ],
+      "is_externally_hosted": false,
+      "is_playable": true,
+      "language": "en-US",
+      "languages": ["en-US"],
+      "name": "The night DJ who never left",
+      "release_date": "2026-11-23",
+      "release_date_precision": "day",
+      "type": "episode",
+      "uri": "spotify:episode:5NightSignalEp00000104"
+    },
+    {
+      "audio_preview_url": null,
+      "description": "",
+      "html_description": "",
+      "duration_ms": 2892000,
+      "explicit": false,
+      "external_urls": {
+        "spotify": "https://open.spotify.com/episode/5NightSignalEp00000103"
+      },
+      "href": "https://api.spotify.com/v1/episodes/5NightSignalEp00000103",
+      "id": "5NightSignalEp00000103",
+      "images": [
+        {
+          "url": "https://i.scdn.co/image/night-signal-640",
+          "height": 640,
+          "width": 640
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-300",
+          "height": 300,
+          "width": 300
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-64",
+          "height": 64,
+          "width": 64
+        }
+      ],
+      "is_externally_hosted": false,
+      "is_playable": true,
+      "language": "en-US",
+      "languages": ["en-US"],
+      "name": "Shortwave for beginners",
+      "release_date": "2026-11-20",
+      "release_date_precision": "day",
+      "type": "episode",
+      "uri": "spotify:episode:5NightSignalEp00000103"
+    },
+    {
+      "audio_preview_url": null,
+      "description": "",
+      "html_description": "",
+      "duration_ms": 2952000,
+      "explicit": false,
+      "external_urls": {
+        "spotify": "https://open.spotify.com/episode/5NightSignalEp00000102"
+      },
+      "href": "https://api.spotify.com/v1/episodes/5NightSignalEp00000102",
+      "id": "5NightSignalEp00000102",
+      "images": [
+        {
+          "url": "https://i.scdn.co/image/night-signal-640",
+          "height": 640,
+          "width": 640
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-300",
+          "height": 300,
+          "width": 300
+        },
+        {
+          "url": "https://i.scdn.co/image/night-signal-64",
+          "height": 64,
+          "width": 64
+        }
+      ],
+      "is_externally_hosted": false,
+      "is_playable": true,
+      "language": "en-US",
+      "languages": ["en-US"],
+      "name": "The first broadcast",
+      "release_date": "2026-11-17",
+      "release_date_precision": "day",
+      "type": "episode",
+      "uri": "spotify:episode:5NightSignalEp00000102"
+    }
+  ],
+  "limit": 10,
+  "next": "https://api.spotify.com/v1/shows/4NightSignalShow000001/episodes?offset=10&limit=10&market=US",
+  "offset": 0,
+  "previous": null,
+  "total": 111
+}

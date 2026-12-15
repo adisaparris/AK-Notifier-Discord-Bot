@@ -68,6 +68,28 @@ export class DiscordSender implements Sender {
     return match?.id;
   }
 
+  async edit(
+    destination: Destination,
+    messageId: string,
+    message: OutgoingMessage,
+  ): Promise<void> {
+    try {
+      const channel = await this.channel(destination);
+      const options = toDiscordMessage(message, undefined, this.cardsDir);
+      await channel.messages.edit(messageId, {
+        content: options.content ?? '',
+        components: options.components ?? [],
+        allowedMentions: options.allowedMentions ?? { parse: [] },
+        flags: MessageFlags.SuppressEmbeds,
+        // Replaces the old card with the new one.
+        attachments: [],
+        files: options.files ?? [],
+      });
+    } catch (error) {
+      throw toSendError(error);
+    }
+  }
+
   private async channel(destination: Destination): Promise<SendableChannels> {
     const { type, id } = parseDestination(destination);
     if (type === 'dm') {
@@ -118,16 +140,7 @@ export function toDiscordMessage(
       roles: [],
       repliedUser: false,
     },
-    components: message.linkButton
-      ? [
-          new ActionRowBuilder<ButtonBuilder>().addComponents(
-            new ButtonBuilder()
-              .setStyle(ButtonStyle.Link)
-              .setLabel(message.linkButton.label)
-              .setURL(message.linkButton.url),
-          ),
-        ]
-      : [],
+    components: buttonRow(message),
     // No link previews from text in titles. The card is an attachment, which
     // this does not hide.
     flags: MessageFlags.SuppressEmbeds,
@@ -141,8 +154,35 @@ export function toDiscordMessage(
   return options;
 }
 
+/** The alert's one row of buttons: [Watch] [Ping me for this] [More]. */
+function buttonRow(
+  message: OutgoingMessage,
+): ActionRowBuilder<ButtonBuilder>[] {
+  const buttons: ButtonBuilder[] = [];
+  if (message.linkButton) {
+    buttons.push(
+      new ButtonBuilder()
+        .setStyle(ButtonStyle.Link)
+        .setLabel(message.linkButton.label)
+        .setURL(message.linkButton.url),
+    );
+  }
+  for (const action of message.actions ?? []) {
+    buttons.push(
+      new ButtonBuilder()
+        .setStyle(ButtonStyle.Secondary)
+        .setLabel(action.label)
+        .setCustomId(action.id),
+    );
+  }
+  return buttons.length > 0
+    ? [new ActionRowBuilder<ButtonBuilder>().addComponents(buttons)]
+    : [];
+}
+
 const PERMANENT_HINTS: Record<number, string> = {
   10003: 'The channel no longer exists.',
+  10008: 'The message was deleted.',
   10013: 'That Discord user no longer exists.',
   50001: 'The bot cannot see that channel. Give it View Channels there.',
   50007: 'That person does not accept DMs from the bot.',

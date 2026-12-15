@@ -22,8 +22,12 @@ export interface OfflineMessage {
   content: string;
   allowedUserIds: string[];
   linkButton?: { label: string; url: string };
+  /** "Ping me for this" and "More". */
+  actions?: { id: string; label: string }[];
   /** The card picture's file in <data>/cards, and its alt text. */
   card?: { file: string; alt: string };
+  /** When it was last edited, such as a stream's alert once it ended. */
+  editedAt?: number;
 }
 
 /**
@@ -81,6 +85,7 @@ export class OfflineDiscord implements Sender {
       content: message.content,
       allowedUserIds: [...message.allowedUserIds],
       ...(message.linkButton ? { linkButton: message.linkButton } : {}),
+      ...(message.actions ? { actions: message.actions } : {}),
       ...(message.card ? { card: message.card } : {}),
     };
     this.messages.push(sent);
@@ -109,6 +114,40 @@ export class OfflineDiscord implements Sender {
           sent.content === message.content,
       );
     return Promise.resolve(match?.id);
+  }
+
+  edit(
+    destination: Destination,
+    messageId: string,
+    message: OutgoingMessage,
+  ): Promise<void> {
+    const failure = this.failures.shift();
+    if (failure) return Promise.reject(failure);
+    const sent = this.messages.find(
+      (candidate) =>
+        candidate.id === messageId && candidate.destination === destination,
+    );
+    if (!sent) {
+      return Promise.reject(
+        new SendError('Unknown Message: The message was deleted.', {
+          retryable: false,
+        }),
+      );
+    }
+    sent.content = message.content;
+    sent.allowedUserIds = [...message.allowedUserIds];
+    sent.editedAt = this.now();
+    if (message.linkButton) sent.linkButton = message.linkButton;
+    else delete sent.linkButton;
+    if (message.actions) sent.actions = message.actions;
+    else delete sent.actions;
+    if (message.card) sent.card = message.card;
+    else delete sent.card;
+    this.save();
+    this.log?.info(`Edited a message in ${destination}: ${sent.content}`, {
+      card: sent.card?.file,
+    });
+    return Promise.resolve();
   }
 
   messagesTo(destination: Destination): OfflineMessage[] {

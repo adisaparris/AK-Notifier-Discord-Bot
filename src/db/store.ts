@@ -22,6 +22,11 @@ export interface SourceRow {
   healthy: boolean;
   lastError: string | null;
   createdAt: number;
+  /** When the service started saying this no longer exists. */
+  missingSince: number | null;
+  /** Its title before the last rename, and when that was noticed. */
+  renamedFrom: string | null;
+  renamedAt: number | null;
 }
 
 export interface FollowRow {
@@ -63,9 +68,11 @@ export interface EventRow {
 export type DeliveryStatus =
   'pending' | 'sending' | 'sent' | 'failed' | 'skipped';
 
+export type DeliveryKind = 'alert' | 'notice' | 'digest' | 'edit';
+
 export interface DeliveryRow {
   id: number;
-  kind: 'alert' | 'notice';
+  kind: DeliveryKind;
   eventId: number | null;
   followId: number | null;
   noticeKey: string | null;
@@ -82,6 +89,10 @@ export interface DeliveryRow {
   sentAt: number | null;
   lastError: string | null;
   createdAt: number;
+  /** Alerts only: the digest this alert was gathered into. */
+  digestId: number | null;
+  /** Edits only: the delivery whose message this one changes. */
+  editOf: number | null;
 }
 
 export interface FollowSummary {
@@ -90,6 +101,34 @@ export interface FollowSummary {
   sourceId: number;
   sourceTitle: string;
   provider: string;
+  createdBy: string;
+  pausedUntil: number | null;
+  healthy: boolean;
+  lastError: string | null;
+  missingSince: number | null;
+  renamedFrom: string | null;
+  renamedAt: number | null;
+  /** How many people are attached to it. */
+  subscribers: number;
+}
+
+export interface ConnectionRow {
+  service: string;
+  account: string | null;
+  /** Encrypted: see core/secrets.ts. */
+  secret: string;
+  scope: string | null;
+  grantedAt: number;
+  expiresAt: number;
+  updatedAt: number;
+}
+
+export interface FollowPatch {
+  channelId?: string;
+  theme?: string | null;
+  filters?: unknown;
+  delayMinutes?: number;
+  pausedUntil?: number | null;
 }
 
 export class Store {
@@ -139,6 +178,15 @@ export class Store {
     return row && toSource(row);
   }
 
+  findSource(provider: string, externalId: string): SourceRow | undefined {
+    const row = this.get(
+      'SELECT * FROM sources WHERE provider = ? AND external_id = ?',
+      provider,
+      externalId,
+    );
+    return row && toSource(row);
+  }
+
   /** Followed sources of one provider that are due a check, oldest first. */
   dueSources(provider: string, now: number, limit: number): SourceRow[] {
     return this.all(
@@ -164,7 +212,11 @@ export class Store {
     ).map(toSource);
   }
 
-  /** Records a good check. Returns true if the source had been unhealthy. */
+  /**
+   * Records a good check. Returns whether the source had been unhealthy.
+   * A new title is kept, and the old one remembered so /following can say it
+   * was renamed.
+   */
   recordCheckSuccess(
     id: number,
     update: {
@@ -178,12 +230,19 @@ export class Store {
     },
   ): { recovered: boolean } {
     const before = this.getSource(id);
+    const renamed =
+      before !== undefined &&
+      update.title !== undefined &&
+      update.title !== before.title &&
+      before.seededAt !== null;
     this.run(
       `UPDATE sources SET
          last_checked_at = ?, last_success_at = ?, next_check_at = ?,
-         failure_count = 0, healthy = 1, last_error = NULL,
+         failure_count = 0, healthy = 1, last_error = NULL, missing_since = NULL,
          check_state = COALESCE(?, check_state),
          title = COALESCE(?, title), link = COALESCE(?, link), art_url = COALESCE(?, art_url),
+         renamed_from = CASE WHEN ? THEN title ELSE renamed_from END,
+         renamed_at = CASE WHEN ? THEN ? ELSE renamed_at END,
          seeded_at = CASE WHEN ? THEN COALESCE(seeded_at, ?) ELSE seeded_at END
        WHERE id = ?`,
       update.now,
@@ -195,6 +254,9 @@ export class Store {
       update.title ?? null,
       update.link ?? null,
       update.artUrl ?? null,
+      renamed ? 1 : 0,
+      renamed ? 1 : 0,
+      update.now,
       update.seed ? 1 : 0,
       update.now,
       id,
@@ -202,20 +264,38 @@ export class Store {
     return { recovered: before !== undefined && !before.healthy };
   }
 
+  /** Saves a source's check state without counting a check, such as an access token's expiry. */
+  saveCheckState(id: number, checkState: unknown): void {
+    this.run(
+      'UPDATE sources SET check_state = ? WHERE id = ?',
+      JSON.stringify(checkState),
+      id,
+    );
+  }
+
   /** Records a failed check and returns the failure streak. */
   recordCheckFailure(
     id: number,
-    update: { now: number; nextCheckAt: number; error: string },
+    update: {
+      now: number;
+      nextCheckAt: number;
+      error: string;
+      /** The service says this no longer exists. */
+      notFound?: boolean;
+    },
   ): { failureCount: number; wasHealthy: boolean } {
     const before = this.getSource(id);
     this.run(
       `UPDATE sources SET
          last_checked_at = ?, next_check_at = ?,
-         failure_count = failure_count + 1, last_error = ?
+         failure_count = failure_count + 1, last_error = ?,
+         missing_since = CASE WHEN ? THEN COALESCE(missing_since, ?) ELSE missing_since END
        WHERE id = ?`,
       update.now,
       update.nextCheckAt,
       update.error.slice(0, 500),
+      update.notFound ? 1 : 0,
+      update.now,
       id,
     );
     return {
@@ -282,18 +362,81 @@ export class Store {
     ).map(toFollow);
   }
 
+  /** Every follow, with its source's health, for /following and autocomplete. */
   listFollows(): FollowSummary[] {
     return this.all(
-      `SELECT f.id AS follow_id, f.channel_id, s.id AS source_id, s.title, s.provider
+      `SELECT f.id AS follow_id, f.channel_id, f.created_by, f.paused_until,
+              s.id AS source_id, s.title, s.provider, s.healthy, s.last_error,
+              s.missing_since, s.renamed_from, s.renamed_at,
+              (SELECT COUNT(*) FROM subscribers u WHERE u.follow_id = f.id) AS subscribers
        FROM follows f JOIN sources s ON s.id = f.source_id
-       ORDER BY s.title, f.channel_id`,
+       ORDER BY s.title COLLATE NOCASE, f.channel_id`,
     ).map((row) => ({
       followId: num(row.follow_id),
       channelId: str(row.channel_id),
       sourceId: num(row.source_id),
       sourceTitle: str(row.title),
       provider: str(row.provider),
+      createdBy: str(row.created_by),
+      pausedUntil: optNum(row.paused_until),
+      healthy: num(row.healthy) === 1,
+      lastError: optStr(row.last_error),
+      missingSince: optNum(row.missing_since),
+      renamedFrom: optStr(row.renamed_from),
+      renamedAt: optNum(row.renamed_at),
+      subscribers: num(row.subscribers),
     }));
+  }
+
+  findFollow(sourceId: number, channelId: string): FollowRow | undefined {
+    const row = this.get(
+      'SELECT * FROM follows WHERE source_id = ? AND channel_id = ?',
+      sourceId,
+      channelId,
+    );
+    return row && toFollow(row);
+  }
+
+  followsOf(sourceId: number): FollowRow[] {
+    return this.all(
+      'SELECT * FROM follows WHERE source_id = ? ORDER BY id',
+      sourceId,
+    ).map(toFollow);
+  }
+
+  /** Changes a follow's settings. Only the fields given change. */
+  updateFollow(id: number, patch: FollowPatch): void {
+    const sets: string[] = [];
+    const values: SQLInputValue[] = [];
+    if (patch.channelId !== undefined) {
+      sets.push('channel_id = ?');
+      values.push(patch.channelId);
+    }
+    if (patch.theme !== undefined) {
+      sets.push('theme = ?');
+      values.push(patch.theme);
+    }
+    if (patch.filters !== undefined) {
+      sets.push('filters = ?');
+      values.push(JSON.stringify(patch.filters));
+    }
+    if (patch.delayMinutes !== undefined) {
+      sets.push('delay_minutes = ?');
+      values.push(patch.delayMinutes);
+    }
+    if (patch.pausedUntil !== undefined) {
+      sets.push('paused_until = ?');
+      values.push(patch.pausedUntil);
+    }
+    if (sets.length === 0) return;
+    // Built from the fixed column names above only, never from input.
+    this.db
+      .prepare(`UPDATE follows SET ${sets.join(', ')} WHERE id = ?`)
+      .run(...values, id);
+  }
+
+  deleteFollowById(id: number): boolean {
+    return this.run('DELETE FROM follows WHERE id = ?', id).changes > 0;
   }
 
   upsertSubscriber(
@@ -316,12 +459,45 @@ export class Store {
     return this.all(
       'SELECT * FROM subscribers WHERE follow_id = ? ORDER BY id',
       followId,
-    ).map((row) => ({
-      id: num(row.id),
-      followId: num(row.follow_id),
-      userId: str(row.user_id),
-      mode: str(row.mode) as SubscriberMode,
-    }));
+    ).map(toSubscriber);
+  }
+
+  getSubscriber(followId: number, userId: string): SubscriberRow | undefined {
+    const row = this.get(
+      'SELECT * FROM subscribers WHERE follow_id = ? AND user_id = ?',
+      followId,
+      userId,
+    );
+    return row && toSubscriber(row);
+  }
+
+  removeSubscriber(followId: number, userId: string): boolean {
+    return (
+      this.run(
+        'DELETE FROM subscribers WHERE follow_id = ? AND user_id = ?',
+        followId,
+        userId,
+      ).changes > 0
+    );
+  }
+
+  /** How many follows someone is attached to: what the follow limit counts. */
+  subscriptionCount(userId: string): number {
+    const row = this.get(
+      'SELECT COUNT(*) AS n FROM subscribers WHERE user_id = ?',
+      userId,
+    );
+    return num(row?.n);
+  }
+
+  /** The follow IDs someone is attached to. */
+  subscribedFollowIds(userId: string): Set<number> {
+    return new Set(
+      this.all(
+        'SELECT follow_id FROM subscribers WHERE user_id = ?',
+        userId,
+      ).map((row) => num(row.follow_id)),
+    );
   }
 
   // ---- events --------------------------------------------------------------
@@ -363,6 +539,20 @@ export class Store {
     return row && toEvent(row);
   }
 
+  findEvent(
+    sourceId: number,
+    kind: string,
+    externalId: string,
+  ): EventRow | undefined {
+    const row = this.get(
+      'SELECT * FROM events WHERE source_id = ? AND kind = ? AND external_id = ?',
+      sourceId,
+      kind,
+      externalId,
+    );
+    return row && toEvent(row);
+  }
+
   latestEvent(sourceId: number): EventRow | undefined {
     const row = this.get(
       'SELECT * FROM events WHERE source_id = ? ORDER BY published_at DESC, id DESC LIMIT 1',
@@ -383,7 +573,11 @@ export class Store {
 
   // ---- deliveries ----------------------------------------------------------
 
-  /** Queues an alert. Returns false if this event already has one for this destination. */
+  /**
+   * Queues an alert. Returns false if this event already has one for this
+   * destination. With `skipped`, it is recorded as filtered out instead, so
+   * the activity log can say why nothing was posted.
+   */
   insertAlertDelivery(
     input: {
       eventId: number;
@@ -391,23 +585,115 @@ export class Store {
       destination: Destination;
       dueAt: number;
       nonce: string;
+      skipped?: string;
     },
     now: number,
   ): boolean {
     return (
       this.run(
-        `INSERT INTO deliveries (kind, event_id, follow_id, destination, due_at, next_attempt_at, nonce, created_at)
-         VALUES ('alert', ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO deliveries (kind, event_id, follow_id, destination, status, last_error, due_at, next_attempt_at, nonce, created_at)
+         VALUES ('alert', ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT DO NOTHING`,
         input.eventId,
         input.followId,
         input.destination,
+        input.skipped === undefined ? 'pending' : 'skipped',
+        input.skipped?.slice(0, 500) ?? null,
         input.dueAt,
         input.dueAt,
         input.nonce,
         now,
       ).changes > 0
     );
+  }
+
+  /** Queues a change to a message already sent (or about to be), such as "Ended". */
+  insertEditDelivery(
+    input: {
+      eventId: number;
+      followId: number | null;
+      destination: Destination;
+      editOf: number;
+      nonce: string;
+    },
+    now: number,
+  ): boolean {
+    return (
+      this.run(
+        `INSERT INTO deliveries (kind, event_id, follow_id, destination, edit_of, due_at, next_attempt_at, nonce, created_at)
+         VALUES ('edit', ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT DO NOTHING`,
+        input.eventId,
+        input.followId,
+        input.destination,
+        input.editOf,
+        now,
+        now,
+        input.nonce,
+        now,
+      ).changes > 0
+    );
+  }
+
+  /**
+   * Alerts waiting for one destination whose items came out before `before`:
+   * what a "While I was offline" digest gathers.
+   */
+  staleAlerts(destination: Destination, before: number): DeliveryRow[] {
+    return this.all(
+      `SELECT d.* FROM deliveries d JOIN events e ON e.id = d.event_id
+       WHERE d.kind = 'alert' AND d.status = 'pending' AND d.destination = ?
+         AND e.published_at < ?
+       ORDER BY e.published_at, d.id`,
+      destination,
+      before,
+    ).map(toDelivery);
+  }
+
+  /** Queues one digest in place of these alerts, which are marked as gathered into it. */
+  insertDigest(
+    input: {
+      destination: Destination;
+      deliveryIds: readonly number[];
+      nonce: string;
+    },
+    now: number,
+  ): number {
+    return this.transaction(() => {
+      const row = must(
+        this.get(
+          `INSERT INTO deliveries (kind, notice_key, destination, due_at, next_attempt_at, nonce, created_at)
+           VALUES ('digest', ?, ?, ?, ?, ?, ?)
+           RETURNING id`,
+          `digest:${input.destination}:${input.deliveryIds[0] ?? 0}`,
+          input.destination,
+          now,
+          now,
+          input.nonce,
+          now,
+        ),
+      );
+      const id = num(row.id);
+      for (const deliveryId of input.deliveryIds) {
+        this.run(
+          `UPDATE deliveries SET status = 'skipped', digest_id = ?,
+             last_error = 'Sent in a "While I was offline" digest'
+           WHERE id = ? AND status = 'pending'`,
+          id,
+          deliveryId,
+        );
+      }
+      return id;
+    });
+  }
+
+  /** The alerts a digest gathered, oldest item first. */
+  digestMembers(digestId: number): DeliveryRow[] {
+    return this.all(
+      `SELECT d.* FROM deliveries d JOIN events e ON e.id = d.event_id
+       WHERE d.digest_id = ? ORDER BY e.published_at, d.id`,
+      digestId,
+    ).map(toDelivery);
   }
 
   /** Queues a notice, such as a DM to the owner. A key is only ever sent once. */
@@ -577,6 +863,76 @@ export class Store {
     return usage;
   }
 
+  getSettingJson<T>(key: string): T | undefined {
+    const value = this.getSetting(key);
+    if (value === undefined) return undefined;
+    try {
+      return JSON.parse(value) as T;
+    } catch {
+      return undefined;
+    }
+  }
+
+  setSettingJson(key: string, value: unknown): void {
+    this.setSetting(key, JSON.stringify(value));
+  }
+
+  deleteSetting(key: string): void {
+    this.run('DELETE FROM settings WHERE key = ?', key);
+  }
+
+  // ---- connections ---------------------------------------------------------
+
+  getConnection(service: string): ConnectionRow | undefined {
+    const row = this.get(
+      'SELECT * FROM connections WHERE service = ?',
+      service,
+    );
+    if (!row) return undefined;
+    return {
+      service: str(row.service),
+      account: optStr(row.account),
+      secret: str(row.secret),
+      scope: optStr(row.scope),
+      grantedAt: num(row.granted_at),
+      expiresAt: num(row.expires_at),
+      updatedAt: num(row.updated_at),
+    };
+  }
+
+  /** Saves a new login, replacing any earlier one. */
+  saveConnection(input: Omit<ConnectionRow, 'updatedAt'>, now: number): void {
+    this.run(
+      `INSERT INTO connections (service, account, secret, scope, granted_at, expires_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (service) DO UPDATE SET
+         account = excluded.account, secret = excluded.secret, scope = excluded.scope,
+         granted_at = excluded.granted_at, expires_at = excluded.expires_at,
+         updated_at = excluded.updated_at`,
+      input.service,
+      input.account,
+      input.secret,
+      input.scope,
+      input.grantedAt,
+      input.expiresAt,
+      now,
+    );
+  }
+
+  /** A refresh can hand out a new token. The grant date stays: refreshing doesn't extend it. */
+  updateConnectionSecret(service: string, secret: string, now: number): void {
+    this.run(
+      'UPDATE connections SET secret = ?, updated_at = ? WHERE service = ?',
+      secret,
+      now,
+      service,
+    );
+  }
+
+  deleteConnection(service: string): void {
+    this.run('DELETE FROM connections WHERE service = ?', service);
+  }
+
   // ---- helpers -------------------------------------------------------------
 
   private statement(sql: string): StatementSync {
@@ -644,6 +1000,9 @@ function toSource(row: Row): SourceRow {
     healthy: num(row.healthy) === 1,
     lastError: optStr(row.last_error),
     createdAt: num(row.created_at),
+    missingSince: optNum(row.missing_since),
+    renamedFrom: optStr(row.renamed_from),
+    renamedAt: optNum(row.renamed_at),
   };
 }
 
@@ -660,6 +1019,15 @@ function toFollow(row: Row): FollowRow {
     textTemplate: optStr(row.text_template),
     pausedUntil: optNum(row.paused_until),
     createdAt: num(row.created_at),
+  };
+}
+
+function toSubscriber(row: Row): SubscriberRow {
+  return {
+    id: num(row.id),
+    followId: num(row.follow_id),
+    userId: str(row.user_id),
+    mode: str(row.mode) as SubscriberMode,
   };
 }
 
@@ -698,5 +1066,7 @@ function toDelivery(row: Row): DeliveryRow {
     sentAt: optNum(row.sent_at),
     lastError: optStr(row.last_error),
     createdAt: num(row.created_at),
+    digestId: optNum(row.digest_id),
+    editOf: optNum(row.edit_of),
   };
 }

@@ -1,0 +1,22 @@
+{
+  "data": [
+    {
+      "id": "318845217101",
+      "user_id": "510000001",
+      "user_login": "lanternfields",
+      "user_name": "Lantern Fields",
+      "game_id": "27471",
+      "game_name": "Minecraft",
+      "type": "live",
+      "title": "Building a lighthouse, day 3",
+      "tags": ["English", "Cozy"],
+      "viewer_count": 212,
+      "started_at": "2026-12-15T19:00:00Z",
+      "language": "en",
+      "thumbnail_url": "https://static-cdn.jtvnw.net/previews-ttv/live_user_lanternfields-{width}x{height}.jpg",
+      "tag_ids": [],
+      "is_mature": false
+    }
+  ],
+  "pagination": {}
+}
