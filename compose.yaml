@@ -1,0 +1,40 @@
+# AK Notifier on the server. Start, update and check it with scripts/deploy.sh.
+# This project is separate from Jellyfin's and never touches it.
+
+name: ak-notifier
+
+services:
+  bot:
+    build: .
+    image: ak-notifier:latest
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+    # The folder ./data belongs to whoever runs scripts/deploy.sh.
+    user: '${AK_UID:-1000}:${AK_GID:-1000}'
+    volumes:
+      - ./data:/data
+    # Jellyfin keeps priority: at most 1 CPU and 768 MB, half Jellyfin's CPU
+    # weight when both are busy, and the first to go if memory runs out.
+    cpus: 1
+    cpu_shares: 512
+    mem_limit: 768m
+    memswap_limit: 768m
+    oom_score_adj: 500
+    pids_limit: 256
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    # No ports: the bot only makes outgoing connections to Discord.

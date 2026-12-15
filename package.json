@@ -1,6 +1,6 @@
 {
   "name": "ak-notifier",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Self-hosted Discord bot that posts an alert whenever something you follow has something new.",
   "type": "module",
@@ -9,7 +9,10 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/index.js",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "demo": "npm run build && node dist/demo.js",
+    "doctor": "npm run build && node --env-file-if-exists=.env dist/doctor.js",
+    "fake": "node --env-file-if-exists=.env dist/cli/fake.js",
     "lint": "eslint .",
     "lint:sh": "shellcheck scripts/*.sh",
     "format": "prettier --write .",
@@ -26,5 +29,9 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "zod": "^4.6.7"
   }
 }

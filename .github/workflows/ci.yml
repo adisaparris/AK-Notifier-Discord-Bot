@@ -30,5 +30,28 @@ jobs:
           command -v shellcheck || sudo apt-get install -y shellcheck
           npm run lint:sh
 
-      - name: Build and start the empty app
-        run: npm run build && npm start
+      - name: Demo (the whole engine on fixtures, no keys)
+        run: npm run demo
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the image
+        run: docker build -t ak-notifier:ci .
+
+      - name: Start it offline and wait for healthy
+        run: |
+          mkdir -p data
+          docker run -d --name ak-ci --user "$(id -u):$(id -g)" \
+            --cpus 1 --memory 768m --read-only --tmpfs /tmp \
+            -e DISCORD_MODE=offline -v "$PWD/data:/data" ak-notifier:ci
+          for _ in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' ak-ci)
+            [ "$status" = healthy ] && break
+            sleep 2
+          done
+          docker logs ak-ci
+          [ "$status" = healthy ]

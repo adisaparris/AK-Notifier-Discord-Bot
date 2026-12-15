@@ -23,12 +23,19 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
 | `npm run typecheck` | `tsc --noEmit`                                     |
 | `npm test`          | Vitest                                             |
 | `npm run build`     | Compile `src/` to `dist/`                          |
-| `npm start`         | Run `dist/index.js`                                |
+| `npm start`         | Run `dist/index.js` (reads `.env` if there is one) |
+| `npm run demo`      | The whole engine on fixtures, offline, no keys     |
+| `npm run doctor`    | Report each setting as working, missing, rejected  |
+| `npm run fake`      | Drive the test source (`-- --help`)                |
 
 ## Notes
 
 - Node 24 (see `.nvmrc`). TypeScript stays on 6.0 until typescript-eslint supports 7.
 - `brand/` and `design/` are supplied and approved. `test/supplied-assets.test.ts` fails if any of
   their files change. Refresh `test/supplied-assets.sha256` only when the owner supplies a new version.
+- On the server: `scripts/deploy.sh` installs or updates, `scripts/doctor.sh` checks settings,
+  `scripts/fake.sh` drives the test source. Node is not installed there; everything runs in Docker.
+- `scripts/deploy.sh` only touches its own Compose project, `ak-notifier`. `test/deploy.test.ts`
+  enforces that, and that it never prints a value from `.env`.
 - `scripts/server-check.sh` must stay read-only and must never print a secret.
   `test/server-check.test.ts` enforces both.

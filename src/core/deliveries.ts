@@ -1,0 +1,259 @@
+import type { DeliveryRow, Store } from '../db/store.js';
+import { type Clock, HOUR, MINUTE, SECOND, utcDay } from './clock.js';
+import { errorMessage, type Logger } from './logger.js';
+import {
+  type Destination,
+  type OutgoingMessage,
+  parseDestination,
+} from './message.js';
+import type { Notices } from './notices.js';
+
+/** What the delivery worker needs from Discord (or the offline stand-in). */
+export interface Sender {
+  /**
+   * Sends a message. The nonce is the same on every try of one delivery, so
+   * Discord drops a repeat that arrives within a few minutes.
+   */
+  send(
+    destination: Destination,
+    message: OutgoingMessage,
+    nonce: string,
+  ): Promise<{ messageId: string }>;
+  /**
+   * Looks through the destination's recent messages for one this bot sent at
+   * or after `since` that matches. Used after a crash, when a send may or may
+   * not have gone through.
+   */
+  findSent(
+    destination: Destination,
+    message: OutgoingMessage,
+    since: number,
+  ): Promise<string | undefined>;
+}
+
+export class SendError extends Error {
+  readonly retryable: boolean;
+  readonly retryAfterMs: number | undefined;
+
+  constructor(
+    message: string,
+    options: { retryable: boolean; retryAfterMs?: number; cause?: unknown },
+  ) {
+    super(message, { cause: options.cause });
+    this.name = 'SendError';
+    this.retryable = options.retryable;
+    this.retryAfterMs = options.retryAfterMs;
+  }
+}
+
+/** Waits between tries: growing, then give up and tell the owner. */
+export const RETRY_DELAYS = [
+  30 * SECOND,
+  1 * MINUTE,
+  2 * MINUTE,
+  5 * MINUTE,
+  10 * MINUTE,
+  30 * MINUTE,
+  1 * HOUR,
+  2 * HOUR,
+] as const;
+export const MAX_ATTEMPTS = RETRY_DELAYS.length + 1;
+
+export type BuiltMessage = OutgoingMessage | { skip: string };
+
+export interface DeliveryWorkerOptions {
+  store: Store;
+  sender: Sender;
+  clock: Clock;
+  log: Logger;
+  notices: Notices;
+  buildMessage: (delivery: DeliveryRow) => BuiltMessage;
+  /** Runs after Discord accepted a message and before it is recorded. */
+  afterSend?: (delivery: DeliveryRow, message: OutgoingMessage) => void;
+}
+
+/**
+ * Sends queued deliveries. The order of steps is what makes it safe:
+ *
+ * 1. Mark the delivery "sending" in the database (and save the exact message).
+ * 2. Send it with its nonce.
+ * 3. Mark it "sent" with Discord's message ID.
+ *
+ * If the bot dies between 1 and 3, recoverInDoubt() on the next start looks
+ * for the message in the channel before sending again, so a crash gives
+ * exactly one message rather than zero or two.
+ */
+export class DeliveryWorker {
+  private readonly options: DeliveryWorkerOptions;
+  private timer: NodeJS.Timeout | undefined;
+  private stopping = false;
+  private current: Promise<unknown> = Promise.resolve();
+
+  constructor(options: DeliveryWorkerOptions) {
+    this.options = options;
+  }
+
+  start(intervalMs = 1000): void {
+    this.stopping = false;
+    const loop = (): void => {
+      if (this.stopping) return;
+      this.current = this.runOnce()
+        .catch((error: unknown) => {
+          this.options.log.error('Delivery loop error', { error });
+        })
+        .finally(() => {
+          if (!this.stopping) this.timer = setTimeout(loop, intervalMs);
+        });
+    };
+    loop();
+  }
+
+  /** Finishes the send in progress, then stops. */
+  async stop(): Promise<void> {
+    this.stopping = true;
+    if (this.timer) clearTimeout(this.timer);
+    await this.current;
+  }
+
+  /** Settles deliveries left "sending" by a crash. Run once at start, before start(). */
+  async recoverInDoubt(): Promise<void> {
+    const { store, sender, clock, log } = this.options;
+    for (const delivery of store.inDoubtDeliveries()) {
+      const since = delivery.attemptStartedAt ?? delivery.createdAt;
+      let found: string | undefined;
+      try {
+        found = delivery.payload
+          ? await sender.findSent(delivery.destination, delivery.payload, since)
+          : undefined;
+      } catch (error) {
+        log.warn(
+          'Could not check whether an interrupted message arrived; sending it again',
+          {
+            delivery: delivery.id,
+            error,
+          },
+        );
+      }
+      if (found) {
+        store.markSent(delivery.id, found, clock.now());
+        log.info(
+          'An interrupted message had arrived before the restart; not sending it again',
+          {
+            delivery: delivery.id,
+            message: found,
+          },
+        );
+      } else {
+        store.markRetry(
+          delivery.id,
+          clock.now(),
+          'Interrupted before Discord confirmed it',
+        );
+        log.info('An interrupted message had not arrived; sending it again', {
+          delivery: delivery.id,
+        });
+      }
+    }
+  }
+
+  /** Sends everything that is due, one at a time. Returns how many it tried. */
+  async runOnce(): Promise<number> {
+    const due = this.options.store.dueDeliveries(this.options.clock.now(), 20);
+    for (const delivery of due) {
+      if (this.stopping) break;
+      await this.attempt(delivery);
+    }
+    return due.length;
+  }
+
+  private async attempt(delivery: DeliveryRow): Promise<void> {
+    const { store, sender, clock, log } = this.options;
+
+    let message = delivery.payload;
+    if (!message) {
+      let built: BuiltMessage;
+      try {
+        built = this.options.buildMessage(delivery);
+      } catch (error) {
+        store.markFailed(
+          delivery.id,
+          `Could not build the message: ${errorMessage(error)}`,
+        );
+        log.error('Could not build a message', {
+          delivery: delivery.id,
+          error,
+        });
+        return;
+      }
+      if ('skip' in built) {
+        store.markSkipped(delivery.id, built.skip);
+        log.info('Skipped a delivery', {
+          delivery: delivery.id,
+          reason: built.skip,
+        });
+        return;
+      }
+      message = built;
+    }
+
+    store.markSending(delivery.id, message, clock.now());
+    let messageId: string;
+    try {
+      ({ messageId } = await sender.send(
+        delivery.destination,
+        message,
+        delivery.nonce,
+      ));
+    } catch (error) {
+      this.handleFailure(delivery, error);
+      return;
+    }
+    this.options.afterSend?.(delivery, message);
+    store.markSent(delivery.id, messageId, clock.now());
+    log.info('Sent', {
+      delivery: delivery.id,
+      kind: delivery.kind,
+      to: delivery.destination,
+      message: messageId,
+    });
+  }
+
+  private handleFailure(delivery: DeliveryRow, error: unknown): void {
+    const { store, clock, log, notices } = this.options;
+    const now = clock.now();
+    const attempts = delivery.attempts + 1;
+    const reason = errorMessage(error);
+    const retryable = error instanceof SendError ? error.retryable : true;
+
+    if (retryable && attempts < MAX_ATTEMPTS) {
+      const wait = Math.max(
+        RETRY_DELAYS[attempts - 1] ?? RETRY_DELAYS[0],
+        error instanceof SendError ? (error.retryAfterMs ?? 0) : 0,
+      );
+      store.markRetry(delivery.id, now + wait, reason);
+      log.warn('Send failed; will try again', {
+        delivery: delivery.id,
+        attempt: attempts,
+        inSeconds: Math.round(wait / SECOND),
+        error: reason,
+      });
+      return;
+    }
+
+    store.markFailed(delivery.id, reason);
+    log.error('Send failed for good', {
+      delivery: delivery.id,
+      attempts,
+      error: reason,
+    });
+    if (delivery.kind === 'alert') {
+      const { type, id } = parseDestination(delivery.destination);
+      const where = type === 'channel' ? `<#${id}>` : `<@${id}>'s DMs`;
+      notices.notifyOwner(
+        `delivery-failed:${delivery.destination}:${utcDay(now)}`,
+        `⚠️ An alert could not be posted to ${where}.\nReason: ${reason}\n` +
+          'I will keep trying new alerts there, but will not message you about it again today.',
+      );
+    }
+  }
+}
