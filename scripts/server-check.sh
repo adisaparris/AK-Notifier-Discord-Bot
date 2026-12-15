@@ -240,10 +240,11 @@ check_docker() {
 }
 
 # Turn "N nano-CPUs" and "N bytes" from docker inspect into CPUs and MiB.
+# Docker passes numbers to the template as text, so a 0 (no limit) gets here too.
 readable_limits() {
   awk '
-    / nano-CPUs$/ { sub(/[0-9]+ nano-CPUs$/, ($(NF - 1) / 1e9) " CPUs") }
-    /Memory limit: +[0-9]+ bytes$/ { sub(/[0-9]+ bytes$/, int($(NF - 1) / 1048576) " MiB") }
+    / nano-CPUs$/ { sub(/[0-9]+ nano-CPUs$/, $(NF - 1) == 0 ? "none" : ($(NF - 1) / 1e9) " CPUs") }
+    /Memory limit: +[0-9]+ bytes$/ { sub(/[0-9]+ bytes$/, $(NF - 1) == 0 ? "none" : int($(NF - 1) / 1048576) " MiB") }
     { print }'
 }
 

@@ -83,6 +83,8 @@ case "$1" in
   stats) printf 'NAME      CPU %%   MEM USAGE / LIMIT\njellyfin  1.20%%   512MiB / 15.5GiB\n' ;;
   inspect)
     printf '    Image:            jellyfin/jellyfin:10.11.0\n'
+    printf '    CPU limit:        0 nano-CPUs\n'
+    printf '    Memory limit:     0 bytes\n'
     printf '    Devices:          /dev/dri/renderD128\n'
     printf '    Compose file:     /srv/jellyfin/compose.yaml\n'
     printf '    Label:            com.example.api_key=SECRET_ONE\n'
@@ -245,6 +247,8 @@ describe('scripts/server-check.sh', () => {
     expect(run.status).toBe(0);
     expect(run.output).toContain('Docker container: jellyfin');
     expect(run.output).toContain('/srv/media -> /media (read-only)');
+    expect(run.output).toMatch(/CPU limit:\s+none/);
+    expect(run.output).toMatch(/Memory limit:\s+none/);
     expect(run.output).toContain('tcp 8096: listening');
     expect(run.output).toContain('tcp 8920: not listening');
     expect(run.output).toContain('udp 7359: listening');
