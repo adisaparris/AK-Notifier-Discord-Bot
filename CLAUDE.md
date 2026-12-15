@@ -43,3 +43,13 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
   enforces that, and that it never prints a value from `.env`.
 - `scripts/server-check.sh` must stay read-only and must never print a secret.
   `test/server-check.test.ts` enforces both.
+- The web server (`src/web/`) is for the Spotify login only until Phase 6. It listens on
+  `127.0.0.1:8420`; in Docker it binds inside the container and `compose.yaml` publishes it on
+  `127.0.0.1` only. `tailscale serve` on port 8443 gives it HTTPS. It refuses any request whose
+  `Tailscale-User-Login` is not `OWNER_TAILSCALE_LOGIN`, and any change without our `Origin`.
+  Never bind it to `0.0.0.0` on the host, and never use Tailscale Funnel. `test/web.test.ts`
+  checks all of this.
+- `scripts/deploy.sh` makes `APP_SECRET` once if it is empty, and never prints it. It encrypts
+  the saved Spotify login.
+- `fixtures/youtube`, `fixtures/twitch` and `fixtures/spotify` are saved API answers.
+  `FixtureWeb` serves them in tests and `npm run demo`; `web.turnOff(host)` makes a service fail.

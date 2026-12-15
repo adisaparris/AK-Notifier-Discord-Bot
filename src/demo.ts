@@ -30,6 +30,7 @@ import { FixtureWeb } from './providers/fixture-web.js';
 import { createSources } from './providers/index.js';
 import { NIGHT_SIGNAL, spotifyFixtures } from './providers/spotify/fixtures.js';
 import { LANTERN_FIELDS, twitchFixtures } from './providers/twitch/fixtures.js';
+import { RETURN_GRACE_MS } from './providers/twitch/index.js';
 import type { Provider } from './providers/types.js';
 import { youtubeFixtures } from './providers/youtube/fixtures.js';
 import { buildWeb } from './web/server.js';
@@ -418,7 +419,7 @@ export async function runDemo(
       '    ... 45 minutes later the stream ends, and 16 minutes after that it has not come back ...',
     );
     await settle(tw, 45);
-    const started = clock.now();
+    const wentOffline = clock.now();
     twitch.goOffline(LANTERN_FIELDS);
     await settle(tw, 17);
     const after = newMessages();
@@ -431,7 +432,7 @@ export async function runDemo(
       after.length === 0 &&
         edited?.editedAt !== undefined &&
         /ended/.test(edited.content),
-      `no new message: the alert was changed to say it ended (${Math.round((clock.now() - started) / MINUTE)} minutes later)`,
+      `no new message: the alert was changed to say it ended, once the stream had stayed off ${RETURN_GRACE_MS / MINUTE} minutes (checked ${Math.round((clock.now() - wentOffline) / MINUTE)} minutes after it stopped)`,
     );
 
     step(

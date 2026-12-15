@@ -6,7 +6,9 @@ import { runFakeCli } from '../src/cli/fake.js';
 import { openDatabase } from '../src/db/database.js';
 import { Store } from '../src/db/store.js';
 import { runDemo } from '../src/demo.js';
+import { loadConfig } from '../src/core/config.js';
 import { runDoctor } from '../src/doctor.js';
+import { checkSourceSettings } from '../src/doctor-sources.js';
 import { InlineRenderer } from '../src/render/inline.js';
 import { HEARTBEAT_KEY } from '../src/heartbeat.js';
 
@@ -34,7 +36,15 @@ describe('npm run demo', () => {
     await runDemo(write, { renderer: new InlineRenderer(), cardsOut });
     const output = lines.join('\n');
     expect(output).toContain('Demo finished: every check passed.');
-    expect(output.match(/✓/g)).toHaveLength(8);
+    expect(output.match(/✓/g)).toHaveLength(18);
+    // Phase 3's done-when checks, on fixtures.
+    expect(output).toContain(
+      '✓ the video: one message with its card, two pings',
+    );
+    expect(output).toContain('✓ RSS took over: the video still posted');
+    expect(output).toContain(
+      '✓ one DM to the owner when YouTube went down, one when it came back',
+    );
     expect(output).toContain(
       '[card: New episode: Saltwater Kings. S2 E8: The Lantern Fleet.',
     );
@@ -248,6 +258,103 @@ describe('npm run doctor', () => {
     expect(broken.lines.join('\n')).toMatch(
       /✗ Cards +could not draw a test card: no fonts/,
     );
+  });
+});
+
+describe('npm run doctor: the source keys', () => {
+  const KEYS = {
+    YOUTUBE_API_KEY: 'FAKE_youtube_key_never_print_0123',
+    TWITCH_CLIENT_ID: 'FAKE_twitch_id_never_print_0123',
+    TWITCH_CLIENT_SECRET: 'FAKE_twitch_secret_never_print_0123',
+    SPOTIFY_CLIENT_ID: 'FAKE_spotify_id_never_print_0123',
+    SPOTIFY_CLIENT_SECRET: 'FAKE_spotify_secret_never_print_0123',
+    PUBLIC_URL: 'https://ak.example.ts.net:8443',
+    OWNER_TAILSCALE_LOGIN: 'owner@example.com',
+    APP_SECRET: 'FAKE_app_secret_never_print_0123456789abcdef',
+  };
+
+  async function check(
+    env: Record<string, string>,
+    answer: (url: string) => { status: number; body?: unknown },
+  ) {
+    const urls: string[] = [];
+    const fakeFetch = (input: string | URL) => {
+      const url = input.toString();
+      urls.push(url);
+      const { status, body } = answer(url);
+      return Promise.resolve(
+        new Response(JSON.stringify(body ?? {}), { status }),
+      );
+    };
+    const lines: string[] = [];
+    await checkSourceSettings(
+      loadConfig({ DISCORD_MODE: 'offline', ...env }),
+      fakeFetch as unknown as typeof fetch,
+      (status, name, text) => lines.push(`${status} ${name}: ${text}`),
+    );
+    return { urls, output: lines.join('\n') };
+  }
+
+  it('says working for good keys, and never prints a key', async () => {
+    const { urls, output } = await check(KEYS, () => ({
+      status: 200,
+      body: { access_token: 'x', expires_in: 3600, items: [] },
+    }));
+    expect(output).toContain('ok YOUTUBE_API_KEY: working');
+    expect(output).toContain('ok TWITCH_CLIENT_ID: working, with the secret');
+    expect(output).toContain('ok SPOTIFY_CLIENT_ID: working, with the secret');
+    expect(output).toContain(
+      "Spotify's Redirect URI: https://ak.example.ts.net:8443/auth/spotify/callback",
+    );
+    expect(output).toContain('ok OWNER_TAILSCALE_LOGIN: set');
+    expect(output).toContain('ok APP_SECRET: set (not shown)');
+    for (const [name, value] of Object.entries(KEYS)) {
+      if (name === 'PUBLIC_URL') continue;
+      expect(output).not.toContain(value);
+    }
+    expect(urls.map((url) => new URL(url).host)).toEqual([
+      'youtube.googleapis.com',
+      'id.twitch.tv',
+      'accounts.spotify.com',
+    ]);
+  });
+
+  it('says rejected for bad keys, and when the YouTube quota is used up', async () => {
+    const { output } = await check(KEYS, (url) =>
+      url.includes('googleapis')
+        ? {
+            status: 400,
+            body: { error: { errors: [{ reason: 'keyInvalid' }] } },
+          }
+        : { status: 401, body: { error: 'invalid_client' } },
+    );
+    expect(output).toMatch(/fail YOUTUBE_API_KEY: rejected/);
+    expect(output).toMatch(/fail TWITCH_CLIENT_ID: rejected/);
+    expect(output).toMatch(/fail SPOTIFY_CLIENT_ID: rejected/);
+
+    const quota = await check(
+      { YOUTUBE_API_KEY: KEYS.YOUTUBE_API_KEY },
+      () => ({
+        status: 403,
+        body: { error: { errors: [{ reason: 'quotaExceeded' }] } },
+      }),
+    );
+    expect(quota.output).toMatch(/warn YOUTUBE_API_KEY: accepted, but/);
+  });
+
+  it('missing source keys are information, not failures', async () => {
+    const { urls, output } = await check({}, () => ({ status: 500 }));
+    expect(urls).toEqual([]);
+    expect(output).not.toMatch(/^fail/m);
+    expect(output).toMatch(/info YOUTUBE_API_KEY: not set/);
+    expect(output).toMatch(/warn APP_SECRET: missing/);
+
+    const half = await check(
+      { TWITCH_CLIENT_ID: 'x', PUBLIC_URL: KEYS.PUBLIC_URL },
+      () => ({ status: 500 }),
+    );
+    expect(half.output).toMatch(/fail TWITCH_CLIENT_SECRET: missing/);
+    expect(half.output).toMatch(/fail OWNER_TAILSCALE_LOGIN: missing/);
   });
 });
 

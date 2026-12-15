@@ -1,7 +1,8 @@
 # Setting up AK Notifier
 
-This covers everything up to Phase 1: the Discord bot and the server install.
-Later phases add their own steps here.
+This covers everything up to Phase 3: the Discord bot, the server install,
+and the keys for YouTube, Twitch and Spotify. Later phases add their own steps
+here.
 
 Keys and IDs go in `.env` on the server, and nowhere else. Never paste them
 into a chat, an issue or a commit. `scripts/doctor.sh` checks them without
@@ -62,8 +63,9 @@ In Discord, turn on **User Settings**, **Advanced**, **Developer Mode**. Then:
 ## 5. Install on the server
 
 The bot lives in `~/ak-notifier`, beside your other services. It runs in its
-own Docker container, limited to 1 CPU and 768 MB, with no open ports, and
-never touches Jellyfin.
+own Docker container, limited to 1 CPU and 768 MB, and never touches
+Jellyfin. From Phase 3 it has one port, 8420, open on `127.0.0.1` only, for the
+Spotify login page (section 8).
 
 ```bash
 cd ~
@@ -244,6 +246,168 @@ layout in every theme is in the gallery: on a computer with Node 24, run
    ```
 
 Cards are kept in `data/cards/` for three days, then deleted.
+
+## 8. Set up Phase 3
+
+Phase 3 adds YouTube, Twitch and Spotify podcasts. Each needs a key from its
+service, and Spotify also needs a private web page for its login. Do these
+in any order; a source without its key just says it isn't set up yet.
+
+Update first:
+
+```bash
+scripts/deploy.sh
+```
+
+It also makes `APP_SECRET` in `.env`, once, without showing it. That secret
+encrypts the saved Spotify login. Keep it: if it changes, connect Spotify
+again.
+
+### 8.1 YouTube
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) and
+   create a project named `AK Notifier`.
+2. In **APIs & Services**, **Library**, find **YouTube Data API v3** and
+   select **Enable**.
+3. In **APIs & Services**, **Credentials**, select **Create credentials**,
+   **API key**.
+4. Select the new key, and under **API restrictions** choose **Restrict key**
+   and tick **YouTube Data API v3** only. **Save**.
+5. Put the key in `.env` as `YOUTUBE_API_KEY`.
+
+It is free. The bot uses at most 8,000 of the 10,000 daily units for checks,
+and when the units run out it reads YouTube's RSS feeds until midnight
+Pacific, when they reset.
+
+### 8.2 Twitch
+
+1. Open the [Twitch Developer Console](https://dev.twitch.tv/console) and
+   select **Register Your Application**.
+2. **Name**: `AK Notifier` and a few random letters (names are unique across
+   Twitch). **OAuth Redirect URLs**: `http://localhost` (the bot never uses
+   it). **Category**: Application Integration. **Client Type**: Confidential.
+3. Select **Create**, then **Manage** on the new app.
+4. Copy the **Client ID** into `.env` as `TWITCH_CLIENT_ID`. Select
+   **New Secret** and put it in `.env` as `TWITCH_CLIENT_SECRET`.
+
+### 8.3 The private address for the Spotify login
+
+Spotify sends you back to the bot after you log in, and it only sends you to
+an HTTPS address. The bot's page stays private: `tailscale serve` gives it an
+HTTPS address that only your own Tailscale devices can open, and the bot
+checks it is you.
+
+1. In the [Tailscale admin console](https://login.tailscale.com/admin/dns),
+   on the **DNS** page, check **MagicDNS** is on, then turn on
+   **HTTPS Certificates**.
+2. On the server, see what `tailscale serve` already does:
+
+   ```bash
+   tailscale serve status
+   ```
+
+   Leave every entry it lists alone: Jellyfin may use one. The bot uses port
+   8443, which Caddy and Jellyfin don't.
+
+3. Point port 8443 at the bot:
+
+   ```bash
+   sudo tailscale serve --bg --https=8443 http://127.0.0.1:8420
+   ```
+
+   Run `tailscale serve status` again. It shows the new address, like
+   `https://homeserver.tail1234.ts.net:8443`. Never use `tailscale funnel`:
+   that would make the page public.
+
+4. In `.env`, set:
+
+   - `PUBLIC_URL`: that address, without a slash at the end.
+   - `OWNER_TAILSCALE_LOGIN`: your Tailscale login, as the admin console's
+     **Users** page shows it (an email address, or a name like
+     `you@github`). Every other login gets "Not allowed".
+
+### 8.4 Spotify
+
+Spotify only lets an app in Development mode run for an owner with
+**Spotify Premium**. That is enough here: the bot logs in as you alone.
+
+1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
+   and select **Create app**.
+2. **App name**: `AK Notifier`. **Redirect URI**: your `PUBLIC_URL` followed
+   by `/auth/spotify/callback`, for example
+   `https://homeserver.tail1234.ts.net:8443/auth/spotify/callback`. Select
+   **Add**. **Which API**: Web API. Accept the terms and **Save**.
+3. In the app's **Settings**, copy the **Client ID** into `.env` as
+   `SPOTIFY_CLIENT_ID`. Select **View client secret** and put it in `.env`
+   as `SPOTIFY_CLIENT_SECRET`.
+
+### 8.5 Let `/setup` create channels (optional)
+
+`/setup` can create `#youtube`, `#twitch` and `#podcasts` for you. That needs
+**Manage Channels**: in Discord, **Server Settings**, **Roles**,
+`AK Notifier`, turn on **Manage Channels**. Skip this to pick channels you
+made yourself.
+
+### 8.6 Deploy and check
+
+```bash
+scripts/deploy.sh
+```
+
+The doctor at the end checks each new key with its service, without printing
+it. Every line should start with ✓ (or `·` for a source you skipped).
+
+## 9. Check Phase 3
+
+1. **`/setup`** (only you can open it). Pick a channel for each kind of alert,
+   or select **Create**. Pick a theme and select **Send a sample card**.
+2. **Connect Spotify.** In `/setup`, select **Connect Spotify**, on a device
+   signed in to your Tailscale. Log in to Spotify and allow it. The page says
+   "Spotify is connected", and the bot DMs you the date to reconnect by.
+   It DMs you again 14 and 3 days before then.
+3. **Import podcasts.** In `/setup`, select **Import my podcasts**, and pick
+   shows or **Follow all**.
+4. **A real upload.** `/follow` a YouTube channel that uploads often, by its
+   link or `@handle`. The reply shows its latest video. When it next uploads,
+   the alert arrives in its channel within about 5 minutes. Shorts are
+   skipped unless you turn them on in `/edit`.
+5. **Two pings.** Ask a friend to `/follow` the same YouTube channel, in the
+   same Discord channel. Following pings you, so the next upload is one
+   message that pings you both. Anyone can also select **Ping me for this**
+   on an alert to join, or select it again to leave.
+6. **A real stream.** `/follow` a Twitch channel. When it goes live, the alert
+   arrives within about a minute. When the stream ends, the same message
+   changes to say how long it ran.
+7. **A real episode.** When a podcast you follow releases an episode, the
+   alert arrives within about 30 minutes, with the Spotify logo on the card.
+8. **RSS takes over.** In the Google Cloud Console, **APIs & Services**,
+   **Enabled APIs**, open YouTube Data API v3 and select **Disable API**.
+   Within a few minutes you get one DM saying YouTube turned down the API
+   key and the bot is using the RSS backup. Uploads keep arriving. Select **Enable API** again
+   afterwards. (With both the API and RSS down, you get one DM when YouTube
+   goes down and one when it comes back. You can't easily turn RSS off, so
+   `npm run demo` and the tests check that part.)
+9. **While I was offline.** Stop the bot for a night:
+
+   ```bash
+   docker compose stop bot
+   ```
+
+   Start it in the morning:
+
+   ```bash
+   docker compose start bot
+   ```
+
+   Alerts more than 12 hours old, from while it was off, come as one
+   "While I was offline" message per channel instead of one each.
+
+10. **`/following`, `/edit`, `/unfollow`, `/theme`.** Each answers only you.
+    `/edit` changes one follow; `/theme` changes the look for each kind of
+    alert, and shows each theme as a card.
+
+`/status` now has a **Services** section when a service is failing, and the
+Spotify reconnect date.
 
 ## Everyday use
 

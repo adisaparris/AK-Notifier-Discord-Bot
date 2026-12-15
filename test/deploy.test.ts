@@ -159,6 +159,30 @@ describe('scripts/deploy.sh', () => {
     expect(result.output).toContain('The bot is starting');
   });
 
+  it('makes APP_SECRET once, keeps it, and never prints it', () => {
+    const envFile = join(dir, 'repo', '.env');
+    const first = deploy({ env: `${FULL_ENV}APP_SECRET=\n` });
+    expect(first.code, first.output).toBe(0);
+    expect(first.output).toContain('Made APP_SECRET in .env (value not shown)');
+    const made = /^APP_SECRET=(.*)$/m.exec(readFileSync(envFile, 'utf8'))?.[1];
+    expect(made).toMatch(/^[0-9a-f]{64}$/);
+    expect(first.output).not.toContain(made);
+    expect(statSync(envFile).mode & 0o777).toBe(0o600);
+
+    const second = deploy();
+    expect(second.code, second.output).toBe(0);
+    expect(second.output).not.toContain('Made APP_SECRET');
+    expect(readFileSync(envFile, 'utf8')).toContain(`APP_SECRET=${made}`);
+    expect(readFileSync(envFile, 'utf8').match(/^APP_SECRET=/gm)).toHaveLength(
+      1,
+    );
+
+    // With no APP_SECRET line at all, one is added.
+    const added = deploy({ env: FULL_ENV });
+    expect(added.code, added.output).toBe(0);
+    expect(readFileSync(envFile, 'utf8')).toMatch(/^APP_SECRET=[0-9a-f]{64}$/m);
+  });
+
   it('accepts offline mode without Discord keys', () => {
     const result = deploy({ env: 'DISCORD_MODE=offline\n' });
     expect(result.code, result.output).toBe(0);
