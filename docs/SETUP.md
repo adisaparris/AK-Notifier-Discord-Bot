@@ -290,11 +290,16 @@ Pacific, when they reset.
 
 ### 8.2 Twitch
 
-1. Open the [Twitch Developer Console](https://dev.twitch.tv/console) and
-   select **Register Your Application**.
+Twitch only lets you register an app once your account's email is verified
+and **two-factor authentication** is on (Twitch, **Settings**, **Security
+and Privacy**).
+
+1. Open the [Twitch Developer Console](https://dev.twitch.tv/console), log
+   in, and on the **Applications** tab select **Register Your Application**.
 2. **Name**: `AK Notifier` and a few random letters (names are unique across
-   Twitch). **OAuth Redirect URLs**: `http://localhost` (the bot never uses
-   it). **Category**: Application Integration. **Client Type**: Confidential.
+   Twitch). **OAuth Redirect URLs**: `http://localhost`, then **Add** (the bot
+   never uses it). **Category**: Application Integration. If it asks for a
+   **Client Type**, choose Confidential. Tick **I'm not a robot**.
 3. Select **Create**, then **Manage** on the new app.
 4. Copy the **Client ID** into `.env` as `TWITCH_CLIENT_ID`. Select
    **New Secret** and put it in `.env` as `TWITCH_CLIENT_SECRET`.
@@ -356,15 +361,20 @@ checks it is you.
 Spotify only lets an app in Development mode run for an owner with
 **Spotify Premium**. That is enough here: the bot logs in as you alone.
 
-1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard)
-   and select **Create app**.
-2. **App name**: `AK Notifier`. **Redirect URI**: your `PUBLIC_URL` followed
-   by `/auth/spotify/callback`, for example
-   `https://homeserver.tail1234.ts.net:8443/auth/spotify/callback`. Select
-   **Add**. **Which API**: Web API. Accept the terms and **Save**.
-3. In the app's **Settings**, copy the **Client ID** into `.env` as
+1. Open the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard),
+   log in with the Spotify account that has Premium, and select
+   **Create app**.
+2. **App name**: `AK Notifier`. **App description**: `Podcast alerts for my
+Discord server`. **Redirect URI**: your `PUBLIC_URL` followed by
+   `/auth/spotify/callback`, for example
+   `https://homeserver.tail1234.ts.net:8443/auth/spotify/callback`, then
+   **Add**. It must match exactly. Accept the terms and **Save**.
+3. The app's page opens. Copy the **Client ID** into `.env` as
    `SPOTIFY_CLIENT_ID`. Select **View client secret** and put it in `.env`
    as `SPOTIFY_CLIENT_SECRET`.
+
+The app starts on Spotify's **Personal** tier, for your own use. That is all
+the bot needs; you don't have to add anyone in **User Management**.
 
 ### 8.5 Let `/setup` create channels (optional)
 
