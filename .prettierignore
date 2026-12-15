@@ -1,0 +1,9 @@
+# Supplied and approved: never reformat.
+brand/
+design/
+PLAN.md
+
+dist/
+coverage/
+package-lock.json
+test/supplied-assets.sha256

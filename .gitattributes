@@ -1,0 +1,4 @@
+# Supplied and approved files must stay byte-for-byte as delivered
+# (test/supplied-assets.test.ts checks their hashes).
+brand/** -text
+design/** -text
