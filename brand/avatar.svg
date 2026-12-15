@@ -1,0 +1,21 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<radialGradient id="s1" gradientUnits="userSpaceOnUse" cx="846" cy="322" r="620">
+<stop offset="0" stop-color="#3A2410"/>
+<stop offset="1" stop-color="#3A2410" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="s2">
+<stop offset="0" stop-color="#FFB65C" stop-opacity=".7"/>
+<stop offset="1" stop-color="#FFB65C" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<rect width="1024" height="1024" fill="#0B0B0E"/>
+<rect width="1024" height="1024" fill="url(#s1)"/>
+<g transform="translate(512 512) scale(0.87) translate(-572 -468)">
+<path d="M160.0 730.0 L282.0 330.0 L378.0 330.0 L500.0 730.0 L408.0 730.0 L386.6 660.0 L273.4 660.0 L252.0 730.0ZM330.0 474.3 L294.1 592.0 L365.9 592.0ZM524.0 330.0 L620.0 330.0 L620.0 481.2 L662.9 409.2 L784.9 409.2 L736.8 490.0 L846.0 730.0 L721.6 730.0 L659.7 594.0 L620.0 594.0 L620.0 730.0 L524.0 730.0Z" fill="#F4F1EA"/>
+<circle cx="846" cy="322" r="150" fill="url(#s2)"/>
+<circle cx="846" cy="322" r="58" fill="#FFB65C"/>
+<path d="M858.8 216.8 A106 106 0 0 1 951.2 309.3" fill="none" stroke="#FFB65C" stroke-width="32" stroke-linecap="round" opacity="1"/>
+<path d="M866.5 153.2 A170 170 0 0 1 1014.8 301.6" fill="none" stroke="#FFB65C" stroke-width="32" stroke-linecap="round" opacity="0.6"/>
+</g>
+</svg>
