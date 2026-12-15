@@ -21,6 +21,8 @@ export interface EngineOptions {
   jitter?: number;
   /** Draws alert cards. Without it, alerts are text only. */
   cards?: CardMaker;
+  /** The server's time zone (DEFAULT_TIME_ZONE), for date-only releases. */
+  timeZone?: string;
 }
 
 export interface Engine {
@@ -45,6 +47,7 @@ export function createEngine(options: EngineOptions): Engine {
     notices,
     dataDir: options.dataDir,
     ...(options.jitter === undefined ? {} : { jitter: options.jitter }),
+    ...(options.timeZone === undefined ? {} : { timeZone: options.timeZone }),
   });
   const worker = new DeliveryWorker({
     store: options.store,

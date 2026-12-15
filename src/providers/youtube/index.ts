@@ -442,6 +442,11 @@ export function createYouTubeProvider(options: YouTubeOptions = {}): Provider {
             sourceId: source.id,
             ok: true,
             items,
+            // Streams and premieres still waiting to start, for /upcoming.
+            upcoming: [...waiting.values()].flatMap((entry) => {
+              const video = details.get(entry.id);
+              return video ? scheduledItem(video) : [];
+            }),
             checkState: nextState,
             ...(title ? { title } : {}),
           });
@@ -521,6 +526,12 @@ export function createYouTubeProvider(options: YouTubeOptions = {}): Provider {
     intervalMs(sourceCount: number): number {
       // 8,000 of the 10,000 daily units for checks (PLAN.md section 5).
       return Math.max(5, sourceCount * 0.18) * MINUTE;
+    },
+
+    upcomingLine(event) {
+      return {
+        text: `${event.details.type === 'premiere' ? 'Premiere' : 'Live stream'}: ${event.title}`,
+      };
     },
 
     card(event: Event, source): CardData {
@@ -630,6 +641,30 @@ function videoItem(
       ...(art ? { art } : {}),
     },
   };
+}
+
+/** A stream or premiere that hasn't started, when it has a start time. */
+function scheduledItem(video: VideoResource): FoundItem[] {
+  const startsAt = Date.parse(
+    video.liveStreamingDetails?.scheduledStartTime ?? '',
+  );
+  if (Number.isNaN(startsAt)) return [];
+  const seconds = durationSeconds(video.contentDetails?.duration);
+  const art = bestThumbnail(video.snippet?.thumbnails);
+  return [
+    {
+      kind: 'upload',
+      externalId: video.id,
+      title: video.snippet?.title ?? video.id,
+      url: `https://www.youtube.com/watch?v=${video.id}`,
+      publishedAt: startsAt,
+      details: {
+        // A premiere is a video, so it already has a length.
+        type: seconds ? 'premiere' : 'live',
+        ...(art ? { art } : {}),
+      },
+    },
+  ];
 }
 
 function videoIdOf(item: PlaylistItemResource): string | undefined {

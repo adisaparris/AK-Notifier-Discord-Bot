@@ -160,4 +160,24 @@ export const MIGRATIONS: readonly string[] = [
     updated_at  INTEGER NOT NULL
   );
   `,
+
+  // Phase 4: releases whose time is known ahead (TV, anime, movies,
+  // premieres), for /upcoming and for posting at air time. Replaced on each
+  // check of the source; a row becomes an event when its time comes.
+  `
+  CREATE TABLE upcoming (
+    id           INTEGER PRIMARY KEY,
+    source_id    INTEGER NOT NULL REFERENCES sources (id) ON DELETE CASCADE,
+    kind         TEXT    NOT NULL,
+    external_id  TEXT    NOT NULL,
+    title        TEXT    NOT NULL,
+    url          TEXT,
+    airs_at      INTEGER NOT NULL,                -- when it goes out
+    release_date TEXT,                            -- known only by its date: YYYY-MM-DD, local
+    details      TEXT    NOT NULL DEFAULT '{}',
+    updated_at   INTEGER NOT NULL,
+    UNIQUE (source_id, kind, external_id)
+  );
+  CREATE INDEX upcoming_airs ON upcoming (airs_at);
+  `,
 ];

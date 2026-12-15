@@ -1,0 +1,115 @@
+{
+  "result": "ok",
+  "response": "collection",
+  "data": [
+    {
+      "id": "f1000000-0000-4000-8000-000000000112",
+      "type": "chapter",
+      "attributes": {
+        "volume": "12",
+        "chapter": "112",
+        "title": "A Lantern for the Drowned",
+        "translatedLanguage": "en",
+        "externalUrl": null,
+        "isUnavailable": false,
+        "publishAt": "2026-12-08T09:00:00+00:00",
+        "readableAt": "2026-12-08T09:00:00+00:00",
+        "createdAt": "2026-12-08T09:00:00+00:00",
+        "updatedAt": "2026-12-08T09:00:00+00:00",
+        "pages": 19,
+        "version": 1
+      },
+      "relationships": [
+        {
+          "id": "9a000000-0000-4000-8000-00000000000a",
+          "type": "scanlation_group",
+          "attributes": {
+            "name": "Lamplight Scans",
+            "altNames": [],
+            "locked": false,
+            "website": null,
+            "ircServer": null,
+            "ircChannel": null,
+            "discord": null,
+            "contactEmail": null,
+            "description": null,
+            "twitter": null,
+            "mangaUpdates": null,
+            "focusedLanguages": ["en"],
+            "official": false,
+            "verified": false,
+            "inactive": false,
+            "publishDelay": null,
+            "createdAt": "2024-03-01T00:00:00+00:00",
+            "updatedAt": "2024-03-01T00:00:00+00:00",
+            "version": 1
+          }
+        },
+        {
+          "id": "7d3f1c2a-5b6e-4f80-9a1b-2c3d4e5f6a7b",
+          "type": "manga"
+        },
+        {
+          "id": "b0000000-0000-4000-8000-000000000001",
+          "type": "user"
+        }
+      ]
+    },
+    {
+      "id": "f1000000-0000-4000-8000-000000000111",
+      "type": "chapter",
+      "attributes": {
+        "volume": "12",
+        "chapter": "111",
+        "title": "Wick and Flint",
+        "translatedLanguage": "en",
+        "externalUrl": null,
+        "isUnavailable": false,
+        "publishAt": "2026-12-01T09:00:00+00:00",
+        "readableAt": "2026-12-01T09:00:00+00:00",
+        "createdAt": "2026-12-01T09:00:00+00:00",
+        "updatedAt": "2026-12-01T09:00:00+00:00",
+        "pages": 19,
+        "version": 1
+      },
+      "relationships": [
+        {
+          "id": "9a000000-0000-4000-8000-00000000000a",
+          "type": "scanlation_group",
+          "attributes": {
+            "name": "Lamplight Scans",
+            "altNames": [],
+            "locked": false,
+            "website": null,
+            "ircServer": null,
+            "ircChannel": null,
+            "discord": null,
+            "contactEmail": null,
+            "description": null,
+            "twitter": null,
+            "mangaUpdates": null,
+            "focusedLanguages": ["en"],
+            "official": false,
+            "verified": false,
+            "inactive": false,
+            "publishDelay": null,
+            "createdAt": "2024-03-01T00:00:00+00:00",
+            "updatedAt": "2024-03-01T00:00:00+00:00",
+            "version": 1
+          }
+        },
+        {
+          "id": "7d3f1c2a-5b6e-4f80-9a1b-2c3d4e5f6a7b",
+          "type": "manga"
+        },
+        {
+          "id": "b0000000-0000-4000-8000-000000000001",
+          "type": "user"
+        }
+      ]
+    }
+  ],
+  "limit": 100,
+  "offset": 0,
+  "total": 2
+}

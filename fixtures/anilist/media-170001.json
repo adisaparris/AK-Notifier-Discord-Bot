@@ -1,0 +1,95 @@
+{
+  "id": 170001,
+  "idMal": 60001,
+  "siteUrl": "https://anilist.co/anime/170001",
+  "status": "RELEASING",
+  "episodes": 12,
+  "isAdult": false,
+  "seasonYear": 2026,
+  "title": {
+    "romaji": "Ryuusei no Haitatsunin",
+    "english": "Starfall Courier",
+    "native": "流星の配達人"
+  },
+  "coverImage": {
+    "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx170001.jpg",
+    "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx170001.jpg"
+  },
+  "bannerImage": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/170001.jpg",
+  "externalLinks": [
+    {
+      "url": "https://www.example.com/starfall-courier",
+      "site": "Official Site",
+      "type": "INFO",
+      "language": "Japanese"
+    },
+    {
+      "url": "https://www.example-stream.com/series/starfall-courier",
+      "site": "Streamline",
+      "type": "STREAMING",
+      "language": null
+    }
+  ],
+  "streamingEpisodes": [
+    {
+      "title": "Episode 10 - Lantern Mail",
+      "thumbnail": "https://img.example-stream.com/starfall-courier/10.jpg",
+      "url": "https://www.example-stream.com/watch/starfall-courier-10",
+      "site": "Streamline"
+    },
+    {
+      "title": "Episode 9 - The Comet Road",
+      "thumbnail": "https://img.example-stream.com/starfall-courier/9.jpg",
+      "url": "https://www.example-stream.com/watch/starfall-courier-9",
+      "site": "Streamline"
+    },
+    {
+      "title": "Episode 8 - Fragile Cargo",
+      "thumbnail": "https://img.example-stream.com/starfall-courier/8.jpg",
+      "url": "https://www.example-stream.com/watch/starfall-courier-8",
+      "site": "Streamline"
+    },
+    {
+      "title": "Episode 7 - Dead Letter Office",
+      "thumbnail": "https://img.example-stream.com/starfall-courier/7.jpg",
+      "url": "https://www.example-stream.com/watch/starfall-courier-7",
+      "site": "Streamline"
+    },
+    {
+      "title": "Episode 6 - Weightless Parcels",
+      "thumbnail": "https://img.example-stream.com/starfall-courier/6.jpg",
+      "url": "https://www.example-stream.com/watch/starfall-courier-6",
+      "site": "Streamline"
+    },
+    {
+      "title": "Episode 5 - The Night Route",
+      "thumbnail": "https://img.example-stream.com/starfall-courier/5.jpg",
+      "url": "https://www.example-stream.com/watch/starfall-courier-5",
+      "site": "Streamline"
+    },
+    {
+      "title": "Episode 4 - Signed for by Nobody",
+      "thumbnail": "https://img.example-stream.com/starfall-courier/4.jpg",
+      "url": "https://www.example-stream.com/watch/starfall-courier-4",
+      "site": "Streamline"
+    },
+    {
+      "title": "Episode 3 - Postmarked Mars",
+      "thumbnail": "https://img.example-stream.com/starfall-courier/3.jpg",
+      "url": "https://www.example-stream.com/watch/starfall-courier-3",
+      "site": "Streamline"
+    },
+    {
+      "title": "Episode 2 - Return to Sender",
+      "thumbnail": "https://img.example-stream.com/starfall-courier/2.jpg",
+      "url": "https://www.example-stream.com/watch/starfall-courier-2",
+      "site": "Streamline"
+    },
+    {
+      "title": "Episode 1 - The Sky Post",
+      "thumbnail": "https://img.example-stream.com/starfall-courier/1.jpg",
+      "url": "https://www.example-stream.com/watch/starfall-courier-1",
+      "site": "Streamline"
+    }
+  ]
+}

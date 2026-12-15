@@ -1,10 +1,15 @@
 import { utcDay } from '../core/clock.js';
 import type { Config } from '../core/config.js';
 import type { Store } from '../db/store.js';
+import { createAnimeProvider } from './anime/index.js';
 import { createFakeProvider } from './fake/index.js';
 import type { Fetch } from './http.js';
+import { createMangaProvider } from './manga/index.js';
+import { createMovieProvider } from './movies/index.js';
 import { SpotifyAuth } from './spotify/auth.js';
 import { createSpotifyProvider } from './spotify/index.js';
+import { TmdbClient } from './tmdb.js';
+import { createTvProvider } from './tv/index.js';
 import { createTwitchProvider } from './twitch/index.js';
 import type { Candidate, Provider } from './types.js';
 import { createYouTubeProvider } from './youtube/index.js';
@@ -27,6 +32,8 @@ export function createSources(
     | 'spotifyClientSecret'
     | 'appSecret'
     | 'publicUrl'
+    | 'tmdbApiKey'
+    | 'mangaLanguages'
   >,
   options: {
     store: Store;
@@ -34,6 +41,8 @@ export function createSources(
     /** Real fetch, or FixtureWeb's for the demo and tests. */
     fetch?: Fetch;
     fakeIntervalMs?: number;
+    /** Gap between requests to services with a rate limit. The demo and tests use 0. */
+    gapMs?: number;
   },
 ): Sources {
   const { store, now } = options;
@@ -52,6 +61,15 @@ export function createSources(
     ...shared,
   });
   const spotify = createSpotifyProvider({ auth, store, ...shared });
+  const tmdb = new TmdbClient({
+    key: config.tmdbApiKey,
+    ...(options.fetch ? { fetch: options.fetch } : {}),
+    countApiCall: shared.countApiCall,
+  });
+  const paced = {
+    ...shared,
+    ...(options.gapMs === undefined ? {} : { gapMs: options.gapMs }),
+  };
   return {
     providers: [
       createFakeProvider(
@@ -66,6 +84,10 @@ export function createSources(
         ...shared,
       }),
       spotify,
+      createTvProvider({ tmdb, ...paced }),
+      createAnimeProvider(paced),
+      createMovieProvider({ tmdb, now }),
+      createMangaProvider({ languages: config.mangaLanguages, ...paced }),
     ],
     spotify: { auth, savedShows: () => spotify.savedShows() },
   };

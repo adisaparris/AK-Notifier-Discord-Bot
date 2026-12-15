@@ -1,0 +1,226 @@
+{
+  "id": 81002,
+  "url": "https://www.tvmaze.com/shows/81002/the-glass-orchard",
+  "name": "The Glass Orchard",
+  "type": "Scripted",
+  "language": "English",
+  "genres": ["Drama"],
+  "status": "In Development",
+  "weight": 88,
+  "rating": {
+    "average": 8.1
+  },
+  "image": {
+    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/500/810025.jpg",
+    "original": "https://static.tvmaze.com/uploads/images/original_untouched/500/810025.jpg"
+  },
+  "summary": "<p>An invented show for AK Notifier’s saved responses.</p>",
+  "updated": 1765800000,
+  "_links": {
+    "self": {
+      "href": "https://api.tvmaze.com/shows/81002"
+    }
+  },
+  "runtime": null,
+  "averageRuntime": 51,
+  "premiered": "2026-12-18",
+  "ended": null,
+  "officialSite": null,
+  "schedule": {
+    "time": "",
+    "days": []
+  },
+  "network": null,
+  "webChannel": {
+    "id": 9101,
+    "name": "Streamline",
+    "country": null,
+    "officialSite": null
+  },
+  "dvdCountry": null,
+  "externals": {
+    "tvrage": null,
+    "thetvdb": 900002,
+    "imdb": "tt9900002"
+  },
+  "_embedded": {
+    "episodes": [
+      {
+        "id": 1600001,
+        "url": "https://www.tvmaze.com/episodes/1600001/the-glass-orchard-1x01",
+        "name": "Seedlings",
+        "season": 1,
+        "number": 1,
+        "type": "regular",
+        "airdate": "2026-12-18",
+        "airtime": "",
+        "airstamp": "2026-12-18T12:00:00+00:00",
+        "runtime": 55,
+        "rating": {
+          "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1600001"
+          }
+        }
+      },
+      {
+        "id": 1600002,
+        "url": "https://www.tvmaze.com/episodes/1600002/the-glass-orchard-1x02",
+        "name": "Graft",
+        "season": 1,
+        "number": 2,
+        "type": "regular",
+        "airdate": "2026-12-18",
+        "airtime": "",
+        "airstamp": "2026-12-18T12:00:00+00:00",
+        "runtime": 48,
+        "rating": {
+          "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1600002"
+          }
+        }
+      },
+      {
+        "id": 1600003,
+        "url": "https://www.tvmaze.com/episodes/1600003/the-glass-orchard-1x03",
+        "name": "The Pruning",
+        "season": 1,
+        "number": 3,
+        "type": "regular",
+        "airdate": "2026-12-18",
+        "airtime": "",
+        "airstamp": "2026-12-18T12:00:00+00:00",
+        "runtime": 51,
+        "rating": {
+          "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1600003"
+          }
+        }
+      },
+      {
+        "id": 1600004,
+        "url": "https://www.tvmaze.com/episodes/1600004/the-glass-orchard-1x04",
+        "name": "Glasshouse Rules",
+        "season": 1,
+        "number": 4,
+        "type": "regular",
+        "airdate": "2026-12-18",
+        "airtime": "",
+        "airstamp": "2026-12-18T12:00:00+00:00",
+        "runtime": 50,
+        "rating": {
+          "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1600004"
+          }
+        }
+      },
+      {
+        "id": 1600005,
+        "url": "https://www.tvmaze.com/episodes/1600005/the-glass-orchard-1x05",
+        "name": "Frost Warning",
+        "season": 1,
+        "number": 5,
+        "type": "regular",
+        "airdate": "2026-12-18",
+        "airtime": "",
+        "airstamp": "2026-12-18T12:00:00+00:00",
+        "runtime": 46,
+        "rating": {
+          "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1600005"
+          }
+        }
+      },
+      {
+        "id": 1600006,
+        "url": "https://www.tvmaze.com/episodes/1600006/the-glass-orchard-1x06",
+        "name": "Windfall",
+        "season": 1,
+        "number": 6,
+        "type": "regular",
+        "airdate": "2026-12-18",
+        "airtime": "",
+        "airstamp": "2026-12-18T12:00:00+00:00",
+        "runtime": 53,
+        "rating": {
+          "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1600006"
+          }
+        }
+      },
+      {
+        "id": 1600007,
+        "url": "https://www.tvmaze.com/episodes/1600007/the-glass-orchard-1x07",
+        "name": "The Harvest Moon",
+        "season": 1,
+        "number": 7,
+        "type": "regular",
+        "airdate": "2026-12-18",
+        "airtime": "",
+        "airstamp": "2026-12-18T12:00:00+00:00",
+        "runtime": 49,
+        "rating": {
+          "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1600007"
+          }
+        }
+      },
+      {
+        "id": 1600008,
+        "url": "https://www.tvmaze.com/episodes/1600008/the-glass-orchard-1x08",
+        "name": "Orchard Light",
+        "season": 1,
+        "number": 8,
+        "type": "regular",
+        "airdate": "2026-12-18",
+        "airtime": "",
+        "airstamp": "2026-12-18T12:00:00+00:00",
+        "runtime": 58,
+        "rating": {
+          "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1600008"
+          }
+        }
+      }
+    ]
+  }
+}

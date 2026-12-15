@@ -1,0 +1,52 @@
+{
+  "lamplight": {
+    "id": "9a000000-0000-4000-8000-00000000000a",
+    "type": "scanlation_group",
+    "attributes": {
+      "name": "Lamplight Scans",
+      "altNames": [],
+      "locked": false,
+      "website": null,
+      "ircServer": null,
+      "ircChannel": null,
+      "discord": null,
+      "contactEmail": null,
+      "description": null,
+      "twitter": null,
+      "mangaUpdates": null,
+      "focusedLanguages": ["en"],
+      "official": false,
+      "verified": false,
+      "inactive": false,
+      "publishDelay": null,
+      "createdAt": "2024-03-01T00:00:00+00:00",
+      "updatedAt": "2024-03-01T00:00:00+00:00",
+      "version": 1
+    }
+  },
+  "nightowl": {
+    "id": "9b000000-0000-4000-8000-00000000000b",
+    "type": "scanlation_group",
+    "attributes": {
+      "name": "Night Owl Translations",
+      "altNames": [],
+      "locked": false,
+      "website": null,
+      "ircServer": null,
+      "ircChannel": null,
+      "discord": null,
+      "contactEmail": null,
+      "description": null,
+      "twitter": null,
+      "mangaUpdates": null,
+      "focusedLanguages": ["en"],
+      "official": false,
+      "verified": false,
+      "inactive": false,
+      "publishDelay": null,
+      "createdAt": "2024-05-01T00:00:00+00:00",
+      "updatedAt": "2024-05-01T00:00:00+00:00",
+      "version": 1
+    }
+  }
+}

@@ -28,6 +28,13 @@ import {
   withToggles,
 } from '../core/follows.js';
 import { errorMessage } from '../core/logger.js';
+import { upcomingLines } from '../core/upcoming.js';
+import {
+  clockLabel,
+  parseClock,
+  rescheduleDrops,
+  serverDropTime,
+} from '../core/release.js';
 import type { FollowRow } from '../db/store.js';
 import { filtersFor, parseWords } from '../providers/filters.js';
 import type { Candidate, Provider } from '../providers/types.js';
@@ -38,7 +45,10 @@ import { channelProblem } from './channels.js';
 import { Pending } from './pending.js';
 import { hold, respond, say } from './respond.js';
 import { SetupMenus } from './setup.js';
+import { upcomingView } from './upcoming-view.js';
 import {
+  choiceOptions,
+  DEFAULT_CHOICE,
   DELAYS,
   editView,
   followedView,
@@ -124,6 +134,8 @@ export class Interactions {
         return this.setup.open(interaction);
       case 'theme':
         return this.setup.theme(interaction);
+      case 'upcoming':
+        return this.upcoming(interaction);
       default:
         return undefined;
     }
@@ -349,6 +361,20 @@ export class Interactions {
     );
   }
 
+  private async upcoming(
+    interaction: ChatInputCommandInteraction,
+  ): Promise<void> {
+    const { store, providers, config, clock } = this.deps;
+    await respond(
+      interaction,
+      upcomingView(
+        upcomingLines(store, providers, config.defaultTimeZone, clock.now()),
+        clock.now(),
+        config.defaultTimeZone,
+      ),
+    );
+  }
+
   private async edit(interaction: ChatInputCommandInteraction): Promise<void> {
     const follow = this.pickedFollow(interaction);
     if (!follow) return say(interaction, PICK_FROM_LIST, 'problem');
@@ -387,6 +413,7 @@ export class Interactions {
           unknown
         >,
         inheritedTheme: resolveTheme(store, null, provider.category),
+        serverDropTime: serverDropTime(store),
         subscribers: store
           .subscribers(follow.id)
           .filter((subscriber) => subscriber.mode === 'ping').length,
@@ -654,10 +681,12 @@ export class Interactions {
         store.updateFollow(followId, {
           filters: withToggles(provider, follow.filters, interaction.values),
         });
-        saved =
-          interaction.values.length === 0
-            ? 'Saved. With every kind turned off, nothing sends an alert.'
-            : 'Saved.';
+        saved = (provider.filterToggles ?? []).some(
+          (toggle) =>
+            !toggle.setting && interaction.values.includes(toggle.key),
+        )
+          ? 'Saved.'
+          : 'Saved. With every kind turned off, nothing sends an alert.';
         break;
       case 'minlen': {
         const minutes = Number(value);
@@ -683,10 +712,52 @@ export class Interactions {
             : `Alerts wait ${minutesLabel(minutes)} after a release.`;
         break;
       }
+      default:
+        if (what?.startsWith('choice-'))
+          saved = this.saveChoice(
+            follow,
+            provider,
+            what.slice('choice-'.length),
+            value,
+          );
     }
     await this.showEdit(interaction, store.getFollow(followId) ?? follow, {
       ...(saved ? { saved } : {}),
     });
+  }
+
+  /** A one-of-a-list filter from /edit. Returns what to say, or undefined if nothing changed. */
+  private saveChoice(
+    follow: FollowRow,
+    provider: Provider,
+    key: string,
+    value: string,
+  ): string | undefined {
+    const { store, config, clock } = this.deps;
+    const choice = provider.filterChoices?.find((each) => each.key === key);
+    if (!choice) return undefined;
+    const option = choiceOptions(choice, serverDropTime(store)).find(
+      (each) => each.value === value,
+    );
+    if (!option) return undefined;
+    const ownValue = value === DEFAULT_CHOICE ? undefined : value;
+    store.updateFollow(follow.id, {
+      filters: withFilters(provider, follow.filters, { [key]: ownValue }),
+    });
+    if (!('dropTime' in choice)) return `${option.label}.`;
+    // Releases already saved move to the new time.
+    rescheduleDrops(
+      store,
+      this.deps.providers,
+      config.defaultTimeZone,
+      clock.now(),
+      follow.sourceId,
+    );
+    const minutes =
+      ownValue === undefined
+        ? serverDropTime(store)
+        : (parseClock(ownValue) ?? serverDropTime(store));
+    return `Releases listed with only a date post at ${clockLabel(minutes)} (${config.defaultTimeZone} time)${ownValue === undefined ? ', the server’s time' : ''}.`;
   }
 
   private async channelSelect(

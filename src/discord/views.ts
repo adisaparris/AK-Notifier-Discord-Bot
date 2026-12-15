@@ -15,13 +15,14 @@ import {
 import { actionId } from '../core/actions.js';
 import { plainText, truncate } from '../core/alert.js';
 import { DAY } from '../core/clock.js';
+import { clockLabel, formatClock } from '../core/release.js';
 import type {
   EventRow,
   FollowRow,
   FollowSummary,
   SourceRow,
 } from '../db/store.js';
-import type { Candidate, Provider } from '../providers/types.js';
+import type { Candidate, FilterChoice, Provider } from '../providers/types.js';
 import { THEMES, type ThemeId } from '../render/themes.js';
 
 // The private menus (PLAN.md section 3): /follow's matches and reply, the
@@ -34,7 +35,7 @@ const RED = 0xe5484d;
 /** Discord's limits for select menus and buttons. */
 const LABEL_LIMIT = 100;
 
-export const t = (time: number, style: 'R' | 'f' | 'D' = 'R'): string =>
+export const t = (time: number, style: 'R' | 'f' | 'D' | 't' = 'R'): string =>
   `<t:${Math.floor(time / 1000)}:${style}>`;
 
 const text = (content: string) => new TextDisplayBuilder().setContent(content);
@@ -309,6 +310,8 @@ export interface EditInfo {
   filters: Record<string, unknown>;
   /** The theme the follow gets when it has none of its own. */
   inheritedTheme: ThemeId;
+  /** The server's drop time, in minutes after midnight. */
+  serverDropTime: number;
   subscribers: number;
   now: number;
   /** Asking "really remove?" */
@@ -387,7 +390,9 @@ export function editView(info: EditInfo): ContainerBuilder {
           .setOptions(
             toggles.map((toggle) => {
               const option = new StringSelectMenuOptionBuilder()
-                .setLabel(`Alerts for: ${toggle.label}`)
+                .setLabel(
+                  toggle.setting ? toggle.label : `Alerts for: ${toggle.label}`,
+                )
                 .setValue(toggle.key)
                 .setDefault(filters[toggle.key] === true);
               if (toggle.description)
@@ -421,6 +426,31 @@ export function editView(info: EditInfo): ContainerBuilder {
     );
   }
 
+  for (const choice of provider.filterChoices ?? []) {
+    const current = filters[choice.key];
+    container.addActionRowComponents(
+      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId(`ed:choice-${choice.key}:${id}`)
+          .setOptions(
+            choiceOptions(choice, info.serverDropTime).map((option) => {
+              const built = new StringSelectMenuOptionBuilder()
+                .setLabel(truncate(option.label, LABEL_LIMIT))
+                .setValue(option.value)
+                .setDefault(
+                  option.value === DEFAULT_CHOICE
+                    ? current === undefined
+                    : current === option.value,
+                );
+              if (option.description)
+                built.setDescription(truncate(option.description, LABEL_LIMIT));
+              return built;
+            }),
+          ),
+      ),
+    );
+  }
+
   container.addActionRowComponents(
     new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
       new StringSelectMenuBuilder().setCustomId(`ed:delay:${id}`).setOptions(
@@ -442,11 +472,42 @@ export function editView(info: EditInfo): ContainerBuilder {
   );
 
   buttons(container, [
-    button(`ed:words:${id}`, 'Title words…'),
+    // Only sources whose filters have title words.
+    ...('include' in filters ? [button(`ed:words:${id}`, 'Title words…')] : []),
     button(`ed:pause:${id}`, paused ? 'Resume' : 'Pause a week'),
     button(`ed:remove:${id}`, 'Remove…', ButtonStyle.Danger),
   ]);
   return container;
+}
+
+/** The value of a drop-time menu's "server default" choice. */
+export const DEFAULT_CHOICE = 'default';
+
+/** The hours a drop-time menu offers: 00:00 to 23:00. */
+const DROP_HOURS = Array.from({ length: 24 }, (_, hour) => hour * 60);
+
+/** What a one-of-a-list filter's menu offers, labels included. */
+export function choiceOptions(
+  choice: FilterChoice,
+  serverDropTime: number,
+): { value: string; label: string; description?: string }[] {
+  if ('dropTime' in choice)
+    return [
+      {
+        value: DEFAULT_CHOICE,
+        label: `${choice.label} the server time (${clockLabel(serverDropTime)})`,
+        description:
+          'For a release listed with a date but no time. /setup sets it.',
+      },
+      ...DROP_HOURS.map((minutes) => ({
+        value: formatClock(minutes),
+        label: `${choice.label} ${clockLabel(minutes)}`,
+      })),
+    ];
+  return choice.options.map((option) => ({
+    value: option.value,
+    label: `${choice.label}: ${option.label}`,
+  }));
 }
 
 /** A theme menu; with `inherit`, its first choice is "no theme of its own". */

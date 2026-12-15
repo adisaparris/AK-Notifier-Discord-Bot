@@ -6,7 +6,7 @@ import { VERSION } from '../version.js';
 export type Fetch = typeof fetch;
 
 export const HTTP_TIMEOUT_MS = 15_000;
-const USER_AGENT = `AK-Notifier/${VERSION} (self-hosted Discord bot)`;
+export const USER_AGENT = `AK-Notifier/${VERSION} (self-hosted Discord bot)`;
 
 export class HttpError extends Error {
   /** 0 when the service could not be reached at all. */

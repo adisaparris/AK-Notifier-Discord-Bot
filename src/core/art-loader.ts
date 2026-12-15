@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { USER_AGENT } from '../providers/http.js';
 
 // Fetches a card's artwork. Sources give a web address; the test source
 // gives "fixture:<file>", a picture in fixtures/art/, so the demo, the tests
@@ -44,9 +45,11 @@ export function createArtLoader(
     if (address.protocol !== 'https:' && address.protocol !== 'http:')
       throw new Error('The artwork address is not a web address.');
 
+    // Named, as image hosts such as MangaDex's ask: covers are downloaded
+    // here and drawn into the card, never hotlinked.
     const response = await get(address, {
       signal: AbortSignal.timeout(timeoutMs),
-      headers: { accept: 'image/*' },
+      headers: { accept: 'image/*', 'user-agent': USER_AGENT },
     });
     if (!response.ok)
       throw new Error(`The artwork could not be fetched (${response.status}).`);

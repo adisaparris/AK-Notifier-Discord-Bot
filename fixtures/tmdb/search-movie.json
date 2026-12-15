@@ -1,0 +1,23 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/lighthouse-keepers.jpg",
+      "id": 500001,
+      "original_language": "en",
+      "original_title": "The Lighthouse Keepers",
+      "overview": "An invented movie for AK Notifier’s saved responses.",
+      "popularity": 41.2,
+      "poster_path": "/lighthouse-keepers-poster.jpg",
+      "release_date": "2026-12-18",
+      "title": "The Lighthouse Keepers",
+      "video": false,
+      "vote_average": 0,
+      "vote_count": 0,
+      "genre_ids": [18]
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 1
+}

@@ -13,15 +13,16 @@ import {
   TextDisplayBuilder,
 } from 'discord.js';
 import { plainText, truncate } from '../core/alert.js';
+import { clockLabel, formatClock } from '../core/release.js';
 import type { Category } from '../providers/types.js';
 import { THEMES, type ThemeId } from '../render/themes.js';
-import { CATEGORY_NAMES } from './commands.js';
+import { ALERT_CATEGORIES, CATEGORY_NAMES } from './commands.js';
 import { AMBER, t, themeSelect } from './views.js';
 
 // /setup and /theme (owner only). Components V2, like the other menus.
 
 /** The categories that have sources so far, in the order /setup shows them. */
-export const SETUP_CATEGORIES = ['youtube', 'twitch', 'podcasts'] as const;
+export const SETUP_CATEGORIES = ALERT_CATEGORIES;
 export type SetupCategory = (typeof SETUP_CATEGORIES)[number];
 
 /** The channel names "Create channels" uses. */
@@ -29,6 +30,10 @@ export const CHANNEL_NAMES: Record<SetupCategory, string> = {
   youtube: 'youtube',
   twitch: 'twitch',
   podcasts: 'podcasts',
+  shows: 'tv',
+  anime: 'anime',
+  movies: 'movies',
+  manga: 'manga',
 };
 
 export type SpotifyState =
@@ -44,6 +49,10 @@ export type SpotifyState =
 export interface SetupInfo {
   channels: Partial<Record<SetupCategory, string>>;
   defaultTheme: ThemeId;
+  /** The server's drop time, in minutes after midnight. */
+  dropTime: number;
+  /** DEFAULT_TIME_ZONE, which the drop time is in. */
+  timeZone: string;
   spotify: SpotifyState;
   /** What just happened, shown at the top. */
   saved?: string;
@@ -60,7 +69,7 @@ export function setupView(info: SetupInfo): ContainerBuilder {
 
   container.addTextDisplayComponents(
     text(
-      `## Setup\nWhere each kind of alert goes, the default look, and Spotify.` +
+      `## Setup\nWhere each kind of alert goes, the drop time, the default look, and Spotify.` +
         (info.saved ? `\n✅ ${info.saved}` : ''),
     ),
   );
@@ -99,6 +108,25 @@ export function setupView(info: SetupInfo): ContainerBuilder {
         )
         .setStyle(ButtonStyle.Secondary)
         .setDisabled(missing.length === 0),
+    ),
+  );
+
+  separator();
+  container.addTextDisplayComponents(
+    text(
+      `### Drop time\nTV episodes and movies listed with a date but no time post at **${clockLabel(info.dropTime)}** (${plainText(info.timeZone)} time). /edit sets another time for one show.`,
+    ),
+  );
+  container.addActionRowComponents(
+    new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+      new StringSelectMenuBuilder().setCustomId('su:droptime').setOptions(
+        Array.from({ length: 24 }, (_, hour) => hour * 60).map((minutes) =>
+          new StringSelectMenuOptionBuilder()
+            .setLabel(`Drop time: ${clockLabel(minutes)}`)
+            .setValue(formatClock(minutes))
+            .setDefault(minutes === info.dropTime),
+        ),
+      ),
     ),
   );
 

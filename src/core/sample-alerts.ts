@@ -1,9 +1,11 @@
 import type { CardData, Category } from '../providers/types.js';
 
 // The sample alerts /setup and /theme show: the approved designs' content
-// (design/cards/), with art from fixtures/art/ so no network is needed.
+// (design/cards/), with art from fixtures/art/ so no network is needed. The
+// kinds of alert added later use the sample shows in fixtures/.
 
-export type SampleCategory = 'youtube' | 'twitch' | 'podcasts';
+export type SampleCategory =
+  'youtube' | 'twitch' | 'podcasts' | 'shows' | 'anime' | 'movies' | 'manga';
 
 export const SAMPLE_ALERTS: Record<SampleCategory, CardData> = {
   youtube: {
@@ -31,14 +33,48 @@ export const SAMPLE_ALERTS: Record<SampleCategory, CardData> = {
     linkLabel: 'Listen on Spotify',
     spotify: true,
   },
+  shows: {
+    label: 'New episode',
+    name: 'Saltwater Kings',
+    title: 'S2 E7: The Drowned Bell',
+    facts: [],
+    art: 'fixture:scene.jpg',
+    linkLabel: 'Official site',
+  },
+  anime: {
+    label: 'New episode',
+    name: 'Starfall Courier',
+    title: 'Episode 11',
+    facts: ['11 of 12', 'Streamline'],
+    art: 'fixture:anime-banner.jpg',
+    linkLabel: 'Watch on Streamline',
+  },
+  movies: {
+    label: 'In theaters',
+    name: 'The Lighthouse Keepers',
+    title: 'In US theaters today',
+    facts: ['PG-13', '2 h 4 min'],
+    art: 'fixture:movie.jpg',
+    linkLabel: 'Official site',
+  },
+  manga: {
+    label: 'New chapter',
+    name: 'Iron Lantern',
+    title: 'A Lantern for the Drowned',
+    facts: ['Chapter 112', 'Vol. 12', 'Lamplight Scans'],
+    art: 'fixture:manga-cover.jpg',
+    linkLabel: 'Read on MangaDex',
+  },
 };
+
+const isSample = (category: Category | undefined): category is SampleCategory =>
+  category !== undefined && category in SAMPLE_ALERTS;
 
 /** The sample for a category, or the video sample for the server default. */
 export function sampleFor(category: Category | undefined): {
   category: SampleCategory;
   data: CardData;
 } {
-  const which: SampleCategory =
-    category === 'twitch' || category === 'podcasts' ? category : 'youtube';
+  const which: SampleCategory = isSample(category) ? category : 'youtube';
   return { category: which, data: SAMPLE_ALERTS[which] };
 }

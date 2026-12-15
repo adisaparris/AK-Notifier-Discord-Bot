@@ -73,8 +73,10 @@ export function createPhase3(
       spotifyClientSecret: 'fixture-secret',
       appSecret: APP_SECRET,
       publicUrl: PUBLIC_URL,
+      tmdbApiKey: 'fixture-tmdb-key',
+      mangaLanguages: ['en'],
     },
-    { store, now: () => clock.now(), fetch: web.fetch },
+    { store, now: () => clock.now(), fetch: web.fetch, gapMs: 0 },
   );
   const engine = createEngine({
     store,

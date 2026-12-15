@@ -6,15 +6,30 @@ import {
 } from 'discord.js';
 import type { Category } from '../providers/types.js';
 
-// The commands of PLAN.md section 3 that exist so far. /upcoming arrives with
-// TV and anime (Phase 4), and /me with personal settings (Phase 6).
+// The commands of PLAN.md section 3 that exist so far. /me arrives with
+// personal settings (Phase 6).
 
 /** The "type" choices for /follow, by source ID. */
 export const FOLLOW_TYPES: { value: string; name: string }[] = [
   { value: 'youtube', name: 'YouTube channel' },
   { value: 'twitch', name: 'Twitch channel' },
   { value: 'spotify', name: 'Podcast (Spotify)' },
+  { value: 'tv', name: 'TV show' },
+  { value: 'anime', name: 'Anime' },
+  { value: 'movie', name: 'Movie' },
+  { value: 'manga', name: 'Manga' },
 ];
+
+/** The kinds of alert that have sources, in the order /setup and /theme list them. */
+export const ALERT_CATEGORIES = [
+  'youtube',
+  'twitch',
+  'podcasts',
+  'shows',
+  'anime',
+  'movies',
+  'manga',
+] as const satisfies readonly Category[];
 
 export const CATEGORY_NAMES: Record<Category, string> = {
   podcasts: 'Podcasts',
@@ -124,12 +139,17 @@ export const themeCommand = new SlashCommandBuilder()
       .setName('category')
       .setDescription('Set the theme for one kind of alert instead')
       .addChoices(
-        ...(['podcasts', 'youtube', 'twitch'] as const).map((category) => ({
+        ...ALERT_CATEGORIES.map((category) => ({
           value: category,
           name: CATEGORY_NAMES[category],
         })),
       ),
   );
+
+export const upcomingCommand = new SlashCommandBuilder()
+  .setName('upcoming')
+  .setDescription('The next 7 days of episodes, movies and scheduled streams')
+  .setContexts(InteractionContextType.Guild);
 
 export const commands = [
   setupCommand,
@@ -138,6 +158,7 @@ export const commands = [
   followingCommand,
   editCommand,
   themeCommand,
+  upcomingCommand,
   testCommand,
   statusCommand,
 ];

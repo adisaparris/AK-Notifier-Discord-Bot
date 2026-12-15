@@ -63,6 +63,24 @@ export function twitchFixtures(web: FixtureWeb): {
         ),
       });
     }
+    if (url.pathname === '/helix/schedule') {
+      const id = params.get('broadcaster_id') ?? '';
+      if (!/^\d+$/.test(id)) return json({}, 400);
+      let schedule: {
+        data: { segments: { end_time: string | null; start_time: string }[] };
+      };
+      try {
+        schedule = loadJson('twitch', `schedule-${id}.json`);
+      } catch {
+        return json(loadJson('twitch', 'error-no-schedule.json'), 404);
+      }
+      // Segments that end after start_time, as Twitch does.
+      const from = Date.parse(params.get('start_time') ?? '') || 0;
+      const segments = schedule.data.segments.filter(
+        (segment) => Date.parse(segment.end_time ?? segment.start_time) > from,
+      );
+      return json({ ...schedule, data: { ...schedule.data, segments } });
+    }
     if (url.pathname === '/helix/search/channels') {
       const query = (params.get('query') ?? '').toLowerCase();
       const found = loadJson<{ data: ChannelSearchResult[] }>(

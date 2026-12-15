@@ -444,6 +444,85 @@ it. Every line should start with ✓ (or `·` for a source you skipped).
 `/status` now has a **Services** section when a service is failing, and the
 Spotify reconnect date.
 
+## 10. Set up Phase 4
+
+Phase 4 adds TV (from TVmaze), anime (AniList), movies (TMDB) and manga
+(MangaDex), and the `/upcoming` command. Only TMDB needs a key. Without it,
+movies say they aren't set up, and TV uses TVmaze's artwork.
+
+### 10.1 TMDB
+
+Use a computer for this: TMDB's sign-up pages don't work well on a phone.
+
+1. Make a free account at [themoviedb.org](https://www.themoviedb.org/signup)
+   and confirm your email.
+2. Open your account's **Settings**, then **API**, and request an API key.
+   Choose **Developer**, accept the terms, and fill in the form:
+   **Type of Use** Personal, **Application Name** `AK Notifier`,
+   **Application URL** `http://localhost`, and a line saying it posts
+   release alerts in a private Discord server.
+3. Back on the **API** page, copy the **API Read Access Token** (the long
+   one) into `.env` as `TMDB_API_KEY`. The shorter **API Key** works too.
+
+### 10.2 Manga languages (optional)
+
+`MANGA_LANGUAGES` is `en` to begin with: only English chapters send alerts.
+To add more, list MangaDex's language codes, separated by commas, such as
+`en,es-la,pt-br`.
+
+### 10.3 Let `/setup` create the new channels (optional)
+
+`/setup` now offers `#tv`, `#anime`, `#movies` and `#manga` as well. With
+**Manage Channels** on (section 8.5), **Create** makes the ones not set yet.
+
+### 10.4 Deploy and check
+
+```bash
+scripts/deploy.sh
+```
+
+It adds `TMDB_API_KEY` and `MANGA_LANGUAGES` to the end of `.env`, each with
+its note, if they aren't there yet. Fill in the key, then run it again:
+
+```bash
+scripts/deploy.sh
+```
+
+The doctor should say `✓ TMDB_API_KEY working`.
+
+## 11. Check Phase 4
+
+1. **`/setup`.** Pick a channel for TV, anime, movies and manga, or select
+   **Create**. Under **Drop time**, check the time: TV episodes and movies
+   that are listed with a date but no time post then (8:00 AM to begin
+   with). `/edit` sets another time for one show.
+2. **Follow a show.** `/follow` a TV show that airs this week, by its
+   tvmaze.com link or by name with **type** set to **TV show**. Nothing old
+   posts. When the episode airs, its alert arrives within 2 minutes of the
+   listed time.
+3. **`/upcoming`.** Anyone can use it. It lists the next 7 days: episodes,
+   movies, and the scheduled YouTube and Twitch streams of what's followed.
+   Days follow `DEFAULT_TIME_ZONE`; Discord shows each time in your own.
+4. **Anime.** `/follow` an airing anime by its anilist.co link or by name.
+   Its alerts arrive at broadcast time; in `/edit`, choose the title
+   language (English, romaji or Japanese) and a delay, such as 30 minutes
+   for the stream to go up. The button opens the stream when AniList lists
+   one.
+5. **A movie.** `/follow` a movie by its themoviedb.org link or by name. It
+   posts on its US release date at the drop time. In `/edit`, **In
+   theaters** and **Digital release** are separate switches.
+6. **Manga.** `/follow` a manga by its mangadex.org link or by name. A new
+   chapter sends one alert, however many groups upload it. The button goes
+   to the official release when there is one, and to MangaDex otherwise,
+   with the group named on the card.
+7. **Spoiler-safe.** In `/edit` for a TV show, turn on **Spoiler-safe**: its
+   alerts and `/upcoming` leave out episode titles, and the card shows the
+   show's artwork instead of a scene from the episode.
+
+TVmaze updates its answers about once an hour, so a schedule change made in
+the last hour can still be missed. If AniList or MangaDex is down, episodes
+already listed still post on time from the saved schedule.
+
 ## Everyday use
 
 These commands run from `~/ak-notifier`.

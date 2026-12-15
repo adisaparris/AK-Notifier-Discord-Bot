@@ -136,6 +136,23 @@ export function cardFor(
   };
 }
 
+/**
+ * Several releases in one alert, such as a season out at once: the List
+ * card, as in the approved "Season 2 is out" design.
+ */
+export function listCardFor(data: CardData, choices: CardChoices): ListCard {
+  const rows = data.list ?? [];
+  return {
+    label: data.label,
+    heading: data.name,
+    facts: data.facts.slice(0, 3),
+    what: `${data.label}: ${data.name}, ${data.title}. ${rows
+      .map((row) => row.title)
+      .join('; ')}`,
+    items: rows.map((row) => ({ ...row, category: choices.category })),
+  };
+}
+
 /** Alt text has room for this many characters on Discord. */
 const ALT_LIMIT = 1024;
 /** Cards are kept this long: far past the last retry of their alert. */
@@ -180,6 +197,7 @@ export class CardMaker {
     data: CardData,
     choices: CardChoices,
   ): Promise<AttachedCard | undefined> {
+    if (data.list) return this.makeList(listCardFor(data, choices), choices);
     return this.cached({ version: 1, data, choices }, async () =>
       cardFor(data, choices, await this.art(data.art)),
     );

@@ -8,6 +8,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createArtLoader } from './core/art-loader.js';
+import { runReleaseDemo } from './demo-releases.js';
 import { CardMaker, resolveTheme, SETTINGS } from './core/cards.js';
 import { HOUR, MINUTE, ManualClock, SECOND } from './core/clock.js';
 import { SendError } from './core/deliveries.js';
@@ -93,12 +94,15 @@ export async function runDemo(
       spotifyClientSecret: 'fixture-secret',
       appSecret: 'demo-app-secret-0123456789abcdef0123',
       publicUrl: PUBLIC_URL,
+      tmdbApiKey: 'fixture-tmdb-key',
+      mangaLanguages: ['en'],
     },
     {
       store,
       now: () => clock.now(),
       fetch: web.fetch,
       fakeIntervalMs: 10 * SECOND,
+      gapMs: 0,
     },
   );
   const { providers } = sources;
@@ -558,6 +562,9 @@ export async function runDemo(
           : `${Math.round(performance.now() - started)} ms`;
       write(`    ${THEMES[theme].name}: ${time}, saved as ${saved}`);
     }
+
+    write('\nTV, anime, movies and manga, on a clock of their own:');
+    await runReleaseDemo(write, { renderer, cardsOut, expect, firstStep: 16 });
 
     write('\nDemo finished: every check passed.');
   } finally {

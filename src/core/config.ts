@@ -48,6 +48,32 @@ const schema = z.object({
       .min(32, 'must be at least 32 characters (scripts/deploy.sh makes one)')
       .optional(),
   ),
+  // Phase 4: TV, anime, movies and manga. Only movies need a key.
+  TMDB_API_KEY: optionalText,
+  MANGA_LANGUAGES: z
+    .string()
+    .trim()
+    .default('en')
+    .transform((value) =>
+      value
+        .split(',')
+        // MangaDex's codes are lower case: en, pt-br, es-la.
+        .map((code) => code.trim().toLowerCase())
+        .filter((code) => code !== ''),
+    )
+    .pipe(
+      z
+        .array(
+          z
+            .string()
+            .regex(
+              /^[a-z]{2}(?:-[a-z]{2})?$/i,
+              'must be language codes such as en, or en,es-la',
+            ),
+        )
+        .max(10)
+        .transform((codes) => (codes.length ? codes : ['en'])),
+    ),
   WEB_HOST: z.string().trim().default('127.0.0.1'),
   WEB_PORT: z.coerce.number().int().min(1).max(65535).default(8420),
 });
@@ -74,6 +100,9 @@ export interface Config {
   publicUrl: string | undefined;
   ownerTailscaleLogin: string | undefined;
   appSecret: string | undefined;
+  tmdbApiKey: string | undefined;
+  /** Chapter languages MangaDex alerts are for, such as ["en"]. */
+  mangaLanguages: string[];
   webHost: string;
   webPort: number;
 }
@@ -123,6 +152,8 @@ export function loadConfig(
     publicUrl: values.PUBLIC_URL,
     ownerTailscaleLogin: values.OWNER_TAILSCALE_LOGIN,
     appSecret: values.APP_SECRET,
+    tmdbApiKey: values.TMDB_API_KEY,
+    mangaLanguages: values.MANGA_LANGUAGES,
     webHost: values.WEB_HOST,
     webPort: values.WEB_PORT,
   };

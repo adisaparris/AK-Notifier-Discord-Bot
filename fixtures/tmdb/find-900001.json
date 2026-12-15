@@ -1,0 +1,18 @@
+{
+  "movie_results": [],
+  "person_results": [],
+  "tv_episode_results": [],
+  "tv_season_results": [],
+  "tv_results": [
+    {
+      "id": 300001,
+      "name": "Saltwater Kings",
+      "original_name": "Saltwater Kings",
+      "backdrop_path": "/saltwater-kings.jpg",
+      "poster_path": "/saltwater-kings-poster.jpg",
+      "first_air_date": "2025-09-02",
+      "media_type": "tv",
+      "origin_country": ["US"]
+    }
+  ]
+}

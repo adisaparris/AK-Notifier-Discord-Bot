@@ -1,10 +1,11 @@
 import type { Config } from './core/config.js';
 import { HttpError, query, requestJson, type Fetch } from './providers/http.js';
 import { ACCOUNTS, CALLBACK_PATH } from './providers/spotify/auth.js';
+import { TmdbClient, TmdbKeyRejected } from './providers/tmdb.js';
 import { TOKEN_URL } from './providers/twitch/index.js';
 import { API_BASE, classify } from './providers/youtube/api.js';
 
-// The doctor's checks of the Phase 3 settings. Each key is tried with the
+// The doctor's checks of the source settings. Each key is tried with the
 // cheapest call its service has, and only "working", "missing" or "rejected"
 // is printed, never the key. A missing source key is not a failure: that
 // source just says it isn't set up.
@@ -26,7 +27,44 @@ export async function checkSourceSettings(
   await checkYouTube(config, doFetch, report);
   await checkTwitch(config, doFetch, report);
   await checkSpotifyApp(config, doFetch, report);
+  await checkTmdb(config, doFetch, report);
+  report(
+    'ok',
+    'MANGA_LANGUAGES',
+    `${config.mangaLanguages.join(', ')}: manga chapters in ${config.mangaLanguages.length === 1 ? 'this language' : 'these languages'} send alerts`,
+  );
   checkWebSettings(config, report);
+}
+
+async function checkTmdb(
+  config: Config,
+  doFetch: Fetch,
+  report: Report,
+): Promise<void> {
+  if (!config.tmdbApiKey) {
+    report(
+      'info',
+      'TMDB_API_KEY',
+      'not set: movies can’t be followed yet, and TV uses TVmaze’s artwork (docs/SETUP.md, section 10)',
+    );
+    return;
+  }
+  try {
+    // The configuration call needs a key and nothing else.
+    await new TmdbClient({ key: config.tmdbApiKey, fetch: doFetch }).get(
+      '/configuration',
+    );
+    report('ok', 'TMDB_API_KEY', 'working');
+  } catch (error) {
+    if (error instanceof TmdbKeyRejected)
+      report(
+        'fail',
+        'TMDB_API_KEY',
+        'rejected: copy the API Read Access Token from themoviedb.org (Settings, API) again',
+      );
+    else
+      report('fail', 'TMDB_API_KEY', `could not check: ${problemText(error)}`);
+  }
 }
 
 async function checkYouTube(

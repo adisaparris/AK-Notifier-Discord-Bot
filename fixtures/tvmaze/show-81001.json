@@ -1,0 +1,470 @@
+{
+  "id": 81001,
+  "url": "https://www.tvmaze.com/shows/81001/saltwater-kings",
+  "name": "Saltwater Kings",
+  "type": "Scripted",
+  "language": "English",
+  "genres": ["Drama"],
+  "status": "Running",
+  "weight": 88,
+  "rating": {
+    "average": 8.1
+  },
+  "image": {
+    "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/500/810015.jpg",
+    "original": "https://static.tvmaze.com/uploads/images/original_untouched/500/810015.jpg"
+  },
+  "summary": "<p>An invented show for AK Notifier’s saved responses.</p>",
+  "updated": 1765800000,
+  "_links": {
+    "self": {
+      "href": "https://api.tvmaze.com/shows/81001"
+    }
+  },
+  "runtime": 52,
+  "averageRuntime": 52,
+  "premiered": "2025-09-02",
+  "ended": null,
+  "officialSite": "https://www.example.com/saltwater-kings",
+  "schedule": {
+    "time": "20:00",
+    "days": ["Tuesday"]
+  },
+  "network": {
+    "id": 9001,
+    "name": "Harbor Network",
+    "country": {
+      "name": "United States",
+      "code": "US",
+      "timezone": "America/New_York"
+    },
+    "officialSite": null
+  },
+  "webChannel": null,
+  "dvdCountry": null,
+  "externals": {
+    "tvrage": null,
+    "thetvdb": 900001,
+    "imdb": "tt9900001"
+  },
+  "_embedded": {
+    "episodes": [
+      {
+        "id": 1500001,
+        "url": "https://www.tvmaze.com/episodes/1500001/saltwater-kings-2x01",
+        "name": "The Long Tide",
+        "season": 2,
+        "number": 1,
+        "type": "regular",
+        "airdate": "2026-09-08",
+        "airtime": "20:00",
+        "airstamp": "2026-09-09T01:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500001.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500001.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500001"
+          }
+        }
+      },
+      {
+        "id": 1500002,
+        "url": "https://www.tvmaze.com/episodes/1500002/saltwater-kings-2x02",
+        "name": "Salt and Iron",
+        "season": 2,
+        "number": 2,
+        "type": "regular",
+        "airdate": "2026-09-15",
+        "airtime": "20:00",
+        "airstamp": "2026-09-16T01:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500002.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500002.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500002"
+          }
+        }
+      },
+      {
+        "id": 1500003,
+        "url": "https://www.tvmaze.com/episodes/1500003/saltwater-kings-2x03",
+        "name": "A Harbour of Bones",
+        "season": 2,
+        "number": 3,
+        "type": "regular",
+        "airdate": "2026-09-22",
+        "airtime": "20:00",
+        "airstamp": "2026-09-23T01:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500003.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500003.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500003"
+          }
+        }
+      },
+      {
+        "id": 1500004,
+        "url": "https://www.tvmaze.com/episodes/1500004/saltwater-kings-2x04",
+        "name": "The Lantern Keeper",
+        "season": 2,
+        "number": 4,
+        "type": "regular",
+        "airdate": "2026-09-29",
+        "airtime": "20:00",
+        "airstamp": "2026-09-30T01:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500004.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500004.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500004"
+          }
+        }
+      },
+      {
+        "id": 1500005,
+        "url": "https://www.tvmaze.com/episodes/1500005/saltwater-kings-2x05",
+        "name": "Low Water",
+        "season": 2,
+        "number": 5,
+        "type": "regular",
+        "airdate": "2026-10-06",
+        "airtime": "20:00",
+        "airstamp": "2026-10-07T01:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500005.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500005.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500005"
+          }
+        }
+      },
+      {
+        "id": 1500006,
+        "url": "https://www.tvmaze.com/episodes/1500006/saltwater-kings-2x06",
+        "name": "Breakwater",
+        "season": 2,
+        "number": 6,
+        "type": "regular",
+        "airdate": "2026-10-13",
+        "airtime": "20:00",
+        "airstamp": "2026-10-14T01:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500006.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500006.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500006"
+          }
+        }
+      },
+      {
+        "id": 1500007,
+        "url": "https://www.tvmaze.com/episodes/1500007/saltwater-kings-2x07",
+        "name": "The Drowned Bell",
+        "season": 2,
+        "number": 7,
+        "type": "regular",
+        "airdate": "2026-10-20",
+        "airtime": "20:00",
+        "airstamp": "2026-10-21T01:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500007.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500007.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500007"
+          }
+        }
+      },
+      {
+        "id": 1500008,
+        "url": "https://www.tvmaze.com/episodes/1500008/saltwater-kings-2x08",
+        "name": "Fog Signals",
+        "season": 2,
+        "number": 8,
+        "type": "regular",
+        "airdate": "2026-10-27",
+        "airtime": "20:00",
+        "airstamp": "2026-10-28T01:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500008.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500008.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500008"
+          }
+        }
+      },
+      {
+        "id": 1500009,
+        "url": "https://www.tvmaze.com/episodes/1500009/saltwater-kings-2x09",
+        "name": "The Tithe Boat",
+        "season": 2,
+        "number": 9,
+        "type": "regular",
+        "airdate": "2026-11-03",
+        "airtime": "20:00",
+        "airstamp": "2026-11-04T02:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500009.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500009.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500009"
+          }
+        }
+      },
+      {
+        "id": 1500010,
+        "url": "https://www.tvmaze.com/episodes/1500010/saltwater-kings-2x10",
+        "name": "Undertow",
+        "season": 2,
+        "number": 10,
+        "type": "regular",
+        "airdate": "2026-11-10",
+        "airtime": "20:00",
+        "airstamp": "2026-11-11T02:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500010.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500010.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500010"
+          }
+        }
+      },
+      {
+        "id": 1500011,
+        "url": "https://www.tvmaze.com/episodes/1500011/saltwater-kings-2x11",
+        "name": "Gull Island",
+        "season": 2,
+        "number": 11,
+        "type": "regular",
+        "airdate": "2026-11-17",
+        "airtime": "20:00",
+        "airstamp": "2026-11-18T02:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500011.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500011.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500011"
+          }
+        }
+      },
+      {
+        "id": 1500012,
+        "url": "https://www.tvmaze.com/episodes/1500012/saltwater-kings-2x12",
+        "name": "The Rope Walk",
+        "season": 2,
+        "number": 12,
+        "type": "regular",
+        "airdate": "2026-11-24",
+        "airtime": "20:00",
+        "airstamp": "2026-11-25T02:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500012.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500012.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500012"
+          }
+        }
+      },
+      {
+        "id": 1500013,
+        "url": "https://www.tvmaze.com/episodes/1500013/saltwater-kings-2x13",
+        "name": "Night Ferry",
+        "season": 2,
+        "number": 13,
+        "type": "regular",
+        "airdate": "2026-12-01",
+        "airtime": "20:00",
+        "airstamp": "2026-12-02T02:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500013.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500013.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500013"
+          }
+        }
+      },
+      {
+        "id": 1500014,
+        "url": "https://www.tvmaze.com/episodes/1500014/saltwater-kings-2x14",
+        "name": "Ballast",
+        "season": 2,
+        "number": 14,
+        "type": "regular",
+        "airdate": "2026-12-08",
+        "airtime": "20:00",
+        "airstamp": "2026-12-09T02:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": {
+          "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/600/1500014.jpg",
+          "original": "https://static.tvmaze.com/uploads/images/original_untouched/600/1500014.jpg"
+        },
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500014"
+          }
+        }
+      },
+      {
+        "id": 1500015,
+        "url": "https://www.tvmaze.com/episodes/1500015/saltwater-kings-2x15",
+        "name": "The Kings' Crossing",
+        "season": 2,
+        "number": 15,
+        "type": "regular",
+        "airdate": "2026-12-15",
+        "airtime": "20:00",
+        "airstamp": "2026-12-16T02:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500015"
+          }
+        }
+      },
+      {
+        "id": 1500100,
+        "url": "https://www.tvmaze.com/episodes/1500100/saltwater-kings-s02-special-behind-the-tide",
+        "name": "Behind the Tide",
+        "season": 2,
+        "number": null,
+        "type": "significant_special",
+        "airdate": "2026-12-20",
+        "airtime": "19:00",
+        "airstamp": "2026-12-21T01:00:00+00:00",
+        "runtime": 30,
+        "rating": {
+          "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500100"
+          }
+        }
+      },
+      {
+        "id": 1500016,
+        "url": "https://www.tvmaze.com/episodes/1500016/saltwater-kings-2x16",
+        "name": "High Water",
+        "season": 2,
+        "number": 16,
+        "type": "regular",
+        "airdate": "2026-12-22",
+        "airtime": "20:00",
+        "airstamp": "2026-12-23T02:00:00+00:00",
+        "runtime": 52,
+        "rating": {
+          "average": null
+        },
+        "image": null,
+        "summary": null,
+        "_links": {
+          "self": {
+            "href": "https://api.tvmaze.com/episodes/1500016"
+          }
+        }
+      }
+    ]
+  }
+}

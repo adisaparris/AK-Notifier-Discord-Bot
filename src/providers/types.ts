@@ -39,6 +39,12 @@ export interface FoundItem {
   title: string;
   url?: string;
   publishedAt: number;
+  /**
+   * A release known only by its date ("YYYY-MM-DD" in the server's time
+   * zone), such as a streaming show with no air time, or a movie. It goes
+   * out at the drop time, and publishedAt is ignored.
+   */
+  releaseDate?: string;
   details?: Record<string, unknown>;
   /**
    * This item changes the message of an earlier one instead of posting its
@@ -56,6 +62,13 @@ export type SourceResult =
       title?: string;
       link?: string;
       art?: string;
+      /**
+       * Scheduled items for /upcoming, from a source that polls, such as a
+       * premiere's start time. Replaces what was saved; leave it out to keep
+       * it. A source whose mode is 'schedule' doesn't need this: its items
+       * with a time still ahead are saved as upcoming instead of posting.
+       */
+      upcoming?: FoundItem[];
     }
   | {
       sourceId: number;
@@ -127,6 +140,11 @@ export interface CardData {
   text?: string;
   /** Its row in a digest's List card. Defaults to the title and first fact. */
   row?: { title: string; detail?: string };
+  /**
+   * Several releases in one alert, such as a season's episodes out at once:
+   * the card is a List with these rows, under `name` as the heading.
+   */
+  list?: { title: string; detail?: string; art?: string }[];
 }
 
 /** A yes/no filter, shown as one choice in a multi-select. */
@@ -134,13 +152,33 @@ export interface FilterToggle {
   key: string;
   label: string;
   description?: string;
+  /** A setting rather than a kind of alert, such as spoiler-safe: shown as its label alone. */
+  setting?: true;
 }
+
+/**
+ * A filter with one value from a short list, shown as its own menu in /edit.
+ * `dropTime` lists the hours of the day after "the server's default".
+ */
+export type FilterChoice =
+  | {
+      key: string;
+      label: string;
+      options: { value: string; label: string }[];
+    }
+  | { key: string; label: string; dropTime: true };
 
 export interface Provider {
   id: string;
   label: string;
   category: Category;
-  /** schedule = air time is known ahead */
+  /**
+   * schedule: air times are known ahead. Items whose time is still ahead are
+   * saved for /upcoming, the source is checked again at that time in case it
+   * moved, and if the service is down then, the saved schedule posts anyway.
+   * A follow's `dropTime` filter ("HH:MM") sets when its date-only releases
+   * go out.
+   */
   mode: 'poll' | 'schedule';
   /**
    * Drives the Discord form and the dashboard form. Parsing {} gives the
@@ -149,6 +187,8 @@ export interface Provider {
   filters: z.ZodType;
   /** The yes/no filters, in the order /edit shows them. */
   filterToggles?: FilterToggle[];
+  /** The one-of-a-list filters, each its own menu in /edit. */
+  filterChoices?: FilterChoice[];
   /** Whether "minimum length" means something for this source. */
   hasMinLength?: boolean;
   /**
@@ -167,5 +207,17 @@ export interface Provider {
   resolve(input: string): Promise<Candidate[]>;
   check(sources: Source[], ctx: Ctx): Promise<CheckResult>;
   intervalMs(sourceCount: number): number;
-  card(event: Event, source: { title: string }): CardData;
+  /** The alert for an event. `filters` are the follow's, when there is one. */
+  card(event: Event, source: { title: string }, filters?: unknown): CardData;
+  /**
+   * How /upcoming lists a saved release: the name to show (the source's
+   * title when left out) and what is coming, such as "S2 E15: The Kings'
+   * Crossing". `filters`: those of each follow that gets it, so one
+   * spoiler-safe follow hides episode titles. Without it, the title.
+   */
+  upcomingLine?(
+    event: Event,
+    source: { title: string },
+    filters: readonly unknown[],
+  ): { name?: string; text: string };
 }

@@ -2,16 +2,30 @@ import type { SourceRow, Store } from '../db/store.js';
 import type {
   CheckResult,
   Ctx,
+  FoundItem,
   Provider,
   SourceResult,
 } from '../providers/types.js';
-import { type Clock, utcDay } from './clock.js';
+import { type Clock, DAY, MINUTE, utcDay } from './clock.js';
 import { errorMessage, type Logger } from './logger.js';
 import type { Notices } from './notices.js';
+import { isDate, releaseAt } from './release.js';
 import { queueDeliveries } from './rules.js';
 
 /** Failed checks in a row before a source counts as unhealthy (PLAN.md section 4). */
 export const FAILURES_BEFORE_UNHEALTHY = 5;
+
+/**
+ * A scheduled release whose re-check fails is retried this soon, and posted
+ * from the saved schedule once it is this late (PLAN.md section 11: "Saved
+ * schedules still post on time").
+ */
+export const SCHEDULE_GRACE_MS = MINUTE;
+/**
+ * A scheduled release the service lists more than this long after its date
+ * is recorded without an alert.
+ */
+export const LISTED_LATE_LIMIT_MS = 7 * DAY;
 
 /** Where a service's outage is tracked, in the settings table. */
 export const serviceKey = (provider: string) => `service:${provider}`;
@@ -33,6 +47,8 @@ export interface SchedulerOptions {
   dataDir: string;
   /** 0 to 1: how much to spread check times so sources don't all fire at once. */
   jitter?: number;
+  /** The server's time zone, for releases known only by their date. Defaults to UTC. */
+  timeZone?: string;
 }
 
 /**
@@ -41,6 +57,10 @@ export interface SchedulerOptions {
  *
  * - The first check of a source records what already exists and posts nothing.
  * - Events are unique per source, kind and item, so a repeat is ignored.
+ * - A source with a schedule (TV, anime, movies) saves releases still ahead
+ *   as upcoming, and is checked again when the first of them is due. A
+ *   release that moved is then still ahead and doesn't post; one that is
+ *   due posts. If that check fails, a minute later the saved schedule posts.
  * - After 5 failed checks in a row the owner gets one DM, and one more when
  *   the source works again. When the whole service fails (YouTube's API and
  *   its RSS backup both down, say), that is one DM for the service, not one
@@ -230,10 +250,24 @@ export class Scheduler {
     const now = clock.now();
 
     if (!result.ok) {
-      const nextCheckAt =
+      let nextCheckAt =
         now +
         Math.max(this.spread(interval, provider), result.retryAfterMs ?? 0);
+      let posted = 0;
       const streak = store.transaction(() => {
+        if (provider.mode === 'schedule' && source.seededAt !== null) {
+          posted = this.postFromSchedule(source, provider, result, now);
+          const next = store.upcomingOf(source.id)[0];
+          if (next) {
+            nextCheckAt = Math.min(
+              nextCheckAt,
+              Math.max(
+                next.airsAt,
+                now + Math.max(SCHEDULE_GRACE_MS, result.retryAfterMs ?? 0),
+              ),
+            );
+          }
+        }
         if (result.checkState !== undefined)
           store.saveCheckState(source.id, result.checkState);
         const { failureCount, wasHealthy } = store.recordCheckFailure(
@@ -265,17 +299,48 @@ export class Scheduler {
         failuresInARow: streak,
         error: result.error,
       });
+      if (posted > 0)
+        log.info('Posted from the saved schedule', {
+          source: source.title,
+          deliveries: posted,
+        });
       return streak;
     }
 
     const seed = source.seededAt === null;
-    const items = [...result.items].sort(
-      (a, b) => a.publishedAt - b.publishedAt,
-    );
+    const schedule = provider.mode === 'schedule';
+    const timed = result.items
+      .map((item) => ({ item, at: this.releaseAt(source.id, item, provider) }))
+      .sort((a, b) => a.at - b.at);
+    // A scheduled release still ahead waits; a poll source's items are out.
+    const due = schedule ? timed.filter(({ at }) => at <= now) : timed;
+    const ahead = schedule
+      ? timed.filter(({ at }) => at > now)
+      : result.upcoming?.map((item) => ({
+          item,
+          at: this.releaseAt(source.id, item, provider),
+        }));
+    // A scheduled release that was neither saved as upcoming nor out at the
+    // last check was listed after its date: the service added it late.
+    const saved = schedule
+      ? new Set(
+          store
+            .upcomingOf(source.id)
+            .map((row) => `${row.kind}\n${row.externalId}`),
+        )
+      : undefined;
+    const listedLate = (item: FoundItem, at: number): boolean =>
+      saved !== undefined &&
+      source.lastSuccessAt !== null &&
+      at < source.lastSuccessAt &&
+      !saved.has(`${item.kind}\n${item.externalId}`);
     const outcome = store.transaction(() => {
       let created = 0;
       let queued = 0;
-      for (const item of items) {
+      for (const { item, at } of due) {
+        const late = !seed && listedLate(item, at);
+        // Listed more than a week late: recorded, not announced.
+        const quiet = late && at < now - LISTED_LATE_LIMIT_MS;
         const event = store.insertEvent(
           {
             sourceId: source.id,
@@ -283,24 +348,47 @@ export class Scheduler {
             externalId: item.externalId,
             title: item.title,
             url: item.url ?? null,
-            publishedAt: item.publishedAt,
-            details: item.details ?? {},
-            baseline: seed,
+            publishedAt: at,
+            details: withReleaseDate(item),
+            baseline: seed || quiet,
           },
           now,
         );
         if (!event) continue;
         created++;
-        if (!seed) {
+        if (!seed && !quiet) {
           queued += queueDeliveries(store, event, now, {
             provider,
+            timeZone: this.timeZone,
+            // Not missed during an outage, so not "While I was offline".
+            ...(late ? { listedLate: true } : {}),
             ...(item.updates ? { updates: item.updates } : {}),
           });
         }
       }
+      if (ahead) {
+        store.replaceUpcoming(
+          source.id,
+          ahead.map(({ item, at }) => ({
+            kind: item.kind,
+            externalId: item.externalId,
+            title: item.title,
+            url: item.url ?? null,
+            airsAt: at,
+            releaseDate: isDate(item.releaseDate) ? item.releaseDate : null,
+            details: withReleaseDate(item),
+          })),
+          now,
+        );
+      }
+      let nextCheckAt = now + this.spread(interval, provider);
+      // Check again when the next release is due, in case it moved.
+      const nextRelease = schedule ? ahead?.[0]?.at : undefined;
+      if (nextRelease !== undefined)
+        nextCheckAt = Math.min(nextCheckAt, nextRelease);
       const { recovered } = store.recordCheckSuccess(source.id, {
         now,
-        nextCheckAt: now + this.spread(interval, provider),
+        nextCheckAt,
         checkState: result.checkState,
         ...(result.title ? { title: result.title } : {}),
         ...(result.link ? { link: result.link } : {}),
@@ -333,6 +421,61 @@ export class Scheduler {
     return 0;
   }
 
+  /**
+   * The check at air time failed: post what the saved schedule says is out,
+   * once it is a minute late (one retry first), or right away when the
+   * service asked us to wait longer than that.
+   */
+  private postFromSchedule(
+    source: SourceRow,
+    provider: Provider,
+    result: Extract<SourceResult, { ok: false }>,
+    now: number,
+  ): number {
+    const { store } = this.options;
+    const late =
+      (result.retryAfterMs ?? 0) > SCHEDULE_GRACE_MS ? 0 : SCHEDULE_GRACE_MS;
+    let queued = 0;
+    for (const row of store.upcomingOf(source.id)) {
+      if (row.airsAt > now - late) continue;
+      store.deleteUpcoming(row.id);
+      const event = store.insertEvent(
+        {
+          sourceId: source.id,
+          kind: row.kind,
+          externalId: row.externalId,
+          title: row.title,
+          url: row.url,
+          publishedAt: row.airsAt,
+          details: { ...row.details, fromSchedule: true },
+          baseline: false,
+        },
+        now,
+      );
+      if (event)
+        queued += queueDeliveries(store, event, now, {
+          provider,
+          timeZone: this.timeZone,
+        });
+    }
+    return queued;
+  }
+
+  private get timeZone(): string {
+    return this.options.timeZone ?? 'UTC';
+  }
+
+  private releaseAt(sourceId: number, item: FoundItem, provider: Provider) {
+    return releaseAt(
+      this.options.store,
+      provider,
+      sourceId,
+      item,
+      this.timeZone,
+      this.options.clock.now(),
+    );
+  }
+
   private context(provider: Provider): Ctx {
     const { store, clock, dataDir } = this.options;
     return {
@@ -348,4 +491,11 @@ export class Scheduler {
     const jitter = this.options.jitter ?? provider.jitter ?? 0.1;
     return Math.round(interval * (1 - jitter / 2 + Math.random() * jitter));
   }
+}
+
+/** The item's details, with its release date when it has only a date. */
+function withReleaseDate(item: FoundItem): Record<string, unknown> {
+  return isDate(item.releaseDate)
+    ? { ...item.details, releaseDate: item.releaseDate }
+    : (item.details ?? {});
 }

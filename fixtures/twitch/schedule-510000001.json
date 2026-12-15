@@ -1,0 +1,47 @@
+{
+  "data": {
+    "segments": [
+      {
+        "id": "eyJzZWdtZW50SUQiOiJsZi1uaWdodC1zaGlmdCIsImlzb1llYXIiOjIwMjYsImlzb1dlZWsiOjUxfQ==",
+        "start_time": "2026-12-16T01:00:00Z",
+        "end_time": "2026-12-16T04:00:00Z",
+        "title": "Night shift at the lighthouse",
+        "canceled_until": null,
+        "category": { "id": "509658", "name": "Just Chatting" },
+        "is_recurring": true
+      },
+      {
+        "id": "eyJzZWdtZW50SUQiOiJsZi1idWlsZC1kYXkiLCJpc29ZZWFyIjoyMDI2LCJpc29XZWVrIjo1MX0=",
+        "start_time": "2026-12-17T19:00:00Z",
+        "end_time": "2026-12-17T22:00:00Z",
+        "title": "Build day: the lamp room",
+        "canceled_until": "2026-12-17T22:00:00Z",
+        "category": { "id": "509670", "name": "Science & Technology" },
+        "is_recurring": true
+      },
+      {
+        "id": "eyJzZWdtZW50SUQiOiJsZi1uaWdodC1zaGlmdCIsImlzb1llYXIiOjIwMjYsImlzb1dlZWsiOjUxLCJkYXkiOjV9",
+        "start_time": "2026-12-19T01:00:00Z",
+        "end_time": "2026-12-19T04:00:00Z",
+        "title": "Night shift at the lighthouse",
+        "canceled_until": null,
+        "category": { "id": "509658", "name": "Just Chatting" },
+        "is_recurring": true
+      },
+      {
+        "id": "eyJzZWdtZW50SUQiOiJsZi1ob2xpZGF5IiwiaXNvWWVhciI6MjAyNiwiaXNvV2VlayI6NTN9",
+        "start_time": "2026-12-30T01:00:00Z",
+        "end_time": null,
+        "title": "End of year lighthouse tour",
+        "canceled_until": null,
+        "category": null,
+        "is_recurring": false
+      }
+    ],
+    "broadcaster_id": "510000001",
+    "broadcaster_name": "Lantern Fields",
+    "broadcaster_login": "lanternfields",
+    "vacation": null
+  },
+  "pagination": {}
+}

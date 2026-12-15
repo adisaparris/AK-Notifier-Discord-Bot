@@ -19,6 +19,14 @@ import {
 } from '../core/cards.js';
 import { categoryChannel, followItem, SETTING } from '../core/follows.js';
 import { errorMessage } from '../core/logger.js';
+import {
+  clockLabel,
+  DROP_TIME_SETTING,
+  formatClock,
+  parseClock,
+  rescheduleDrops,
+  serverDropTime,
+} from '../core/release.js';
 import { sampleFor } from '../core/sample-alerts.js';
 import type { Candidate, Category } from '../providers/types.js';
 import { isThemeId, THEMES, type ThemeId } from '../render/themes.js';
@@ -72,6 +80,8 @@ export class SetupMenus {
       setupView({
         channels,
         defaultTheme: serverTheme(store),
+        dropTime: serverDropTime(store),
+        timeZone: this.deps.config.defaultTimeZone,
         spotify: this.spotifyState(),
         ...(saved ? { saved } : {}),
       }),
@@ -141,6 +151,18 @@ export class SetupMenus {
       return this.open(
         interaction,
         `The default theme is ${THEMES[value].name} now.`,
+      );
+    }
+    if (area === 'su' && what === 'droptime') {
+      const minutes = parseClock(value);
+      if (minutes === undefined) return this.open(interaction);
+      const { store, providers, config, clock } = this.deps;
+      store.setSetting(DROP_TIME_SETTING, formatClock(minutes));
+      // Releases already saved move to the new time.
+      rescheduleDrops(store, providers, config.defaultTimeZone, clock.now());
+      return this.open(
+        interaction,
+        `Releases with only a date post at ${clockLabel(minutes)} now, unless a show has its own time in /edit.`,
       );
     }
     if (area === 'su' && what === 'importpick' && arg)

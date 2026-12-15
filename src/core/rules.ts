@@ -4,6 +4,7 @@ import type { Provider } from '../providers/types.js';
 import { HOUR, MINUTE } from './clock.js';
 import { channelDestination, dmDestination } from './message.js';
 import { newNonce } from './notices.js';
+import { dropTimeFor, isDate, zonedTime } from './release.js';
 
 /**
  * After an outage, items that came out longer ago than this go into one
@@ -27,6 +28,8 @@ export function isStale(publishedAt: number, now: number): boolean {
  *
  * - A follow whose filters turn the event down gets a skipped delivery with
  *   the reason, for the activity log, and nothing is posted.
+ * - A release known only by its date goes out at each follow's drop time,
+ *   plus its delay.
  * - An item that updates an earlier one (a stream ending) edits the messages
  *   sent for that one instead of posting.
  *
@@ -40,17 +43,35 @@ export function queueDeliveries(
   options: {
     provider?: Provider;
     updates?: { kind: string; externalId: string };
+    /** The server's time zone, for releases known only by their date. */
+    timeZone?: string;
+    /**
+     * The service listed this after its date. It wasn't missed during an
+     * outage, so it posts as an ordinary alert, not in a digest.
+     */
+    listedLate?: boolean;
   } = {},
 ): number {
   if (options.updates) return queueEdits(store, event, options.updates, now);
 
   const { provider } = options;
+  const releaseDate = isDate(event.details.releaseDate)
+    ? event.details.releaseDate
+    : undefined;
   let queued = 0;
-  const stale = isStale(event.publishedAt, now);
+  const stale = !options.listedLate && isStale(event.publishedAt, now);
   for (const follow of store.activeFollows(event.sourceId, now)) {
+    const out =
+      releaseDate === undefined
+        ? event.publishedAt
+        : zonedTime(
+            releaseDate,
+            dropTimeFor(store, provider, follow),
+            options.timeZone ?? 'UTC',
+          );
     const dueAt = stale
       ? now + DIGEST_GATHER_MS
-      : Math.max(now, event.publishedAt + follow.delayMinutes * MINUTE);
+      : Math.max(now, out + follow.delayMinutes * MINUTE);
     const skipped = provider?.accepts?.(
       event,
       filtersFor(provider, follow.filters),

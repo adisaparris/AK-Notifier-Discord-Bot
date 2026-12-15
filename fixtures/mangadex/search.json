@@ -1,0 +1,56 @@
+{
+  "result": "ok",
+  "response": "collection",
+  "data": [
+    {
+      "id": "7d3f1c2a-5b6e-4f80-9a1b-2c3d4e5f6a7b",
+      "type": "manga",
+      "attributes": {
+        "title": {
+          "en": "Iron Lantern"
+        },
+        "altTitles": [
+          {
+            "ja": "鉄の灯"
+          },
+          {
+            "ja-ro": "Tetsu no Akari"
+          }
+        ],
+        "description": {
+          "en": "An invented manga for AK Notifier’s saved responses."
+        },
+        "isLocked": false,
+        "links": {
+          "al": "170101",
+          "mu": "ironlantern",
+          "mal": "160101"
+        },
+        "originalLanguage": "ja",
+        "lastVolume": "",
+        "lastChapter": "",
+        "publicationDemographic": "shounen",
+        "status": "ongoing",
+        "year": 2024,
+        "contentRating": "safe",
+        "tags": [],
+        "state": "published",
+        "chapterNumbersResetOnNewVolume": false,
+        "createdAt": "2024-03-01T10:00:00+00:00",
+        "updatedAt": "2026-12-08T09:00:00+00:00",
+        "version": 12,
+        "availableTranslatedLanguages": ["en"],
+        "latestUploadedChapter": "f1000000-0000-4000-8000-000000000112"
+      },
+      "relationships": [
+        {
+          "id": "a0000000-0000-4000-8000-000000000001",
+          "type": "author"
+        }
+      ]
+    }
+  ],
+  "limit": 5,
+  "offset": 0,
+  "total": 1
+}

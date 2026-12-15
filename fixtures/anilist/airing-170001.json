@@ -1,0 +1,74 @@
+[
+  {
+    "id": 4100001,
+    "airingAt": 1791385200,
+    "episode": 1,
+    "mediaId": 170001
+  },
+  {
+    "id": 4100002,
+    "airingAt": 1791990000,
+    "episode": 2,
+    "mediaId": 170001
+  },
+  {
+    "id": 4100003,
+    "airingAt": 1792594800,
+    "episode": 3,
+    "mediaId": 170001
+  },
+  {
+    "id": 4100004,
+    "airingAt": 1793199600,
+    "episode": 4,
+    "mediaId": 170001
+  },
+  {
+    "id": 4100005,
+    "airingAt": 1793804400,
+    "episode": 5,
+    "mediaId": 170001
+  },
+  {
+    "id": 4100006,
+    "airingAt": 1794409200,
+    "episode": 6,
+    "mediaId": 170001
+  },
+  {
+    "id": 4100007,
+    "airingAt": 1795014000,
+    "episode": 7,
+    "mediaId": 170001
+  },
+  {
+    "id": 4100008,
+    "airingAt": 1795618800,
+    "episode": 8,
+    "mediaId": 170001
+  },
+  {
+    "id": 4100009,
+    "airingAt": 1796223600,
+    "episode": 9,
+    "mediaId": 170001
+  },
+  {
+    "id": 4100010,
+    "airingAt": 1796828400,
+    "episode": 10,
+    "mediaId": 170001
+  },
+  {
+    "id": 4100011,
+    "airingAt": 1797433200,
+    "episode": 11,
+    "mediaId": 170001
+  },
+  {
+    "id": 4100012,
+    "airingAt": 1798038000,
+    "episode": 12,
+    "mediaId": 170001
+  }
+]

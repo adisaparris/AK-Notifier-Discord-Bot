@@ -1,0 +1,18 @@
+{
+  "movie_results": [],
+  "person_results": [],
+  "tv_episode_results": [],
+  "tv_season_results": [],
+  "tv_results": [
+    {
+      "id": 300002,
+      "name": "The Glass Orchard",
+      "original_name": "The Glass Orchard",
+      "backdrop_path": "/glass-orchard.jpg",
+      "poster_path": null,
+      "first_air_date": "2026-12-18",
+      "media_type": "tv",
+      "origin_country": ["US"]
+    }
+  ]
+}

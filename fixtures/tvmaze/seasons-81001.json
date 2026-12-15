@@ -1,0 +1,46 @@
+[
+  {
+    "id": 120001,
+    "url": "https://www.tvmaze.com/seasons/120001/saltwater-kings-season-1",
+    "number": 1,
+    "name": "",
+    "episodeOrder": 10,
+    "premiereDate": "2025-09-02",
+    "endDate": "2025-11-04",
+    "network": {
+      "id": 9001,
+      "name": "Harbor Network",
+      "country": {
+        "name": "United States",
+        "code": "US",
+        "timezone": "America/New_York"
+      },
+      "officialSite": null
+    },
+    "webChannel": null,
+    "image": null,
+    "summary": null
+  },
+  {
+    "id": 120002,
+    "url": "https://www.tvmaze.com/seasons/120002/saltwater-kings-season-2",
+    "number": 2,
+    "name": "",
+    "episodeOrder": 16,
+    "premiereDate": "2026-09-08",
+    "endDate": "2026-12-22",
+    "network": {
+      "id": 9001,
+      "name": "Harbor Network",
+      "country": {
+        "name": "United States",
+        "code": "US",
+        "timezone": "America/New_York"
+      },
+      "officialSite": null
+    },
+    "webChannel": null,
+    "image": null,
+    "summary": null
+  }
+]

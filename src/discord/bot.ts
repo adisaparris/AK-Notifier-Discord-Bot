@@ -11,6 +11,7 @@ import {
 import { buildAlertMessage } from '../core/alert.js';
 import { resolveTheme, soundEffectsOn } from '../core/cards.js';
 import { errorMessage } from '../core/logger.js';
+import { filtersFor } from '../providers/filters.js';
 import { buildStatusReport } from '../core/status.js';
 import { commands } from './commands.js';
 import type { BotDeps } from './deps.js';
@@ -171,7 +172,11 @@ export async function handleTest(
     .subscribers(follow.id)
     .filter((subscriber) => subscriber.mode === 'ping')
     .map((subscriber) => subscriber.userId);
-  const data = provider.card(event, source);
+  const data = provider.card(
+    event,
+    source,
+    filtersFor(provider, follow.filters),
+  );
   const alert = buildAlertMessage(data, pings);
   if (!deps.cards) {
     const message = toDiscordMessage(alert);

@@ -54,5 +54,17 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
   `.env` (with their notes, never changing a line already there), and re-runs itself when
   `git pull` changed it, because bash keeps running the old copy. So a new setting needs only
   a line in `.env.example`.
-- `fixtures/youtube`, `fixtures/twitch` and `fixtures/spotify` are saved API answers.
-  `FixtureWeb` serves them in tests and `npm run demo`; `web.turnOff(host)` makes a service fail.
+- `fixtures/youtube`, `fixtures/twitch`, `fixtures/spotify`, `fixtures/tvmaze`, `fixtures/tmdb`,
+  `fixtures/anilist` and `fixtures/mangadex` are saved API answers. `FixtureWeb` serves them in
+  tests and `npm run demo`; `web.turnOff(host)` makes a service fail. The TV, anime, movie and
+  manga half of the demo (`src/demo-releases.ts`) runs on its own clock from 15 December 2026,
+  so the saved schedules line up.
+- TV, anime and movies are `schedule` sources: a check saves what is ahead in the `upcoming`
+  table, and the source is checked again at each air time before anything posts. A release with
+  only a date goes out at the drop time (`/setup`, or per follow in `/edit`), in
+  `DEFAULT_TIME_ZONE`. `/upcoming` reads that table and never calls a service.
+- MangaDex turns hotlinked images away: covers are downloaded when the card is drawn, never given
+  to Discord as a link. Every MangaDex request sends our User-Agent and no Via header. Alerts
+  credit the group, and MangaDex unless the button already does.
+- TMDB's logo and notice ("This product uses the TMDB API but is not endorsed or certified by
+  TMDB."), and TVmaze's CC BY-SA credit, go on the dashboard's About page in Phase 6.

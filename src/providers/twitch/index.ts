@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DAY, MINUTE } from '../../core/clock.js';
+import { DAY, HOUR, MINUTE } from '../../core/clock.js';
 import { checkWords, wordFilters } from '../filters.js';
 import { type Fetch, HttpError, query, requestJson } from '../http.js';
 import type {
@@ -21,12 +21,21 @@ import type {
 //
 // Twitch leaves out streams it restricts from discovery, so those channels
 // never show as live to an app token (dev.twitch.tv, checked December 2026).
+//
+// Each channel's stream schedule (GET /helix/schedule, one channel a request)
+// is read every 6 hours for /upcoming. It never sends an alert by itself.
 
 export const TWITCH_ID = 'twitch';
 export const TOKEN_URL = 'https://id.twitch.tv/oauth2/token';
 export const HELIX = 'https://api.twitch.tv/helix';
 /** A stream back within this long is the same stream. */
 export const RETURN_GRACE_MS = 15 * MINUTE;
+/** How often a channel's stream schedule is read. */
+export const SCHEDULE_REFRESH_MS = 6 * HOUR;
+/** Most schedules read in one check, so a big batch spreads its reads out. */
+export const SCHEDULES_PER_CHECK = 10;
+/** How far ahead scheduled streams are kept: /upcoming shows 7 days. */
+const SCHEDULE_AHEAD_MS = 8 * DAY;
 
 export const twitchFilters = wordFilters.extend({
   live: z.boolean().default(true).catch(true),
@@ -76,10 +85,30 @@ interface Session {
   changes: number;
 }
 
+export interface ScheduleSegment {
+  id: string;
+  start_time: string;
+  end_time: string | null;
+  title: string;
+  canceled_until: string | null;
+  category: { id: string; name: string } | null;
+  is_recurring: boolean;
+}
+
+/** A stream on a channel's schedule, as saved between checks. */
+interface Planned {
+  id: string;
+  startsAt: number;
+  title: string;
+  category?: string;
+}
+
 interface ChannelState {
   login?: string;
   usersCheckedAt?: number;
   session?: Session;
+  scheduleCheckedAt?: number;
+  schedule?: Planned[];
 }
 
 export interface TwitchOptions {
@@ -311,6 +340,49 @@ export function createTwitchProvider(options: TwitchOptions = {}): Provider {
         };
       }
 
+      // Stream schedules, a few channels a check, oldest read first. A
+      // failure keeps the schedule already saved and tries again later.
+      const stale = sources
+        .filter(
+          (source) =>
+            (states.get(source.id)?.scheduleCheckedAt ?? 0) <=
+            time - SCHEDULE_REFRESH_MS,
+        )
+        .sort(
+          (a, b) =>
+            (states.get(a.id)?.scheduleCheckedAt ?? 0) -
+            (states.get(b.id)?.scheduleCheckedAt ?? 0),
+        )
+        .slice(0, SCHEDULES_PER_CHECK);
+      for (const source of stale) {
+        const state = states.get(source.id);
+        if (!state) continue;
+        try {
+          const reply = await helix<{
+            data?: { segments?: ScheduleSegment[] | null };
+          }>(
+            'schedule',
+            {
+              broadcaster_id: source.externalId,
+              start_time: new Date(time).toISOString(),
+              first: 25,
+            },
+            ctx.countApiCall,
+          );
+          state.schedule = planned(reply.data?.segments ?? [], time);
+          state.scheduleCheckedAt = time;
+        } catch (error) {
+          // 404: the channel has no schedule, or nothing on it.
+          if (error instanceof HttpError && error.status === 404) {
+            state.schedule = [];
+            state.scheduleCheckedAt = time;
+            continue;
+          }
+          if (error instanceof HttpError && error.status === 429) break;
+          state.scheduleCheckedAt = time - SCHEDULE_REFRESH_MS + HOUR;
+        }
+      }
+
       const live = new Map(streams.map((stream) => [stream.user_id, stream]));
       const results = sources.map((source): SourceResult => {
         const state = states.get(source.id) ?? {};
@@ -407,18 +479,39 @@ export function createTwitchProvider(options: TwitchOptions = {}): Provider {
           session = undefined;
         }
 
+        const schedule = (state.schedule ?? []).filter(
+          (entry) => entry.startsAt > time,
+        );
         const nextState: ChannelState = {
           ...(state.login ? { login: state.login } : {}),
           ...(state.usersCheckedAt
             ? { usersCheckedAt: state.usersCheckedAt }
             : {}),
           ...(session ? { session } : {}),
+          ...(state.scheduleCheckedAt
+            ? { scheduleCheckedAt: state.scheduleCheckedAt }
+            : {}),
+          ...(schedule.length > 0 ? { schedule } : {}),
         };
         const title = user?.display_name ?? stream?.user_name;
         return {
           sourceId: source.id,
           ok: true,
           items,
+          // Live now: its next scheduled stream is probably this one.
+          upcoming: schedule
+            .filter((entry) => !(stream && entry.startsAt < time + HOUR))
+            .map((entry) => ({
+              kind: 'scheduled',
+              externalId: entry.id,
+              title: entry.title || `${source.title} is streaming`,
+              url: `https://www.twitch.tv/${login}`,
+              publishedAt: entry.startsAt,
+              details: {
+                login,
+                ...(entry.category ? { game: entry.category } : {}),
+              },
+            })),
           checkState: nextState,
           ...(title ? { title } : {}),
           link: `https://www.twitch.tv/${login}`,
@@ -429,6 +522,14 @@ export function createTwitchProvider(options: TwitchOptions = {}): Provider {
     },
 
     intervalMs: () => MINUTE,
+
+    upcomingLine(event) {
+      const game =
+        typeof event.details.game === 'string' ? event.details.game : '';
+      return {
+        text: `Stream: ${event.title}${game ? ` (${game})` : ''}`,
+      };
+    },
 
     card(event: Event, source): CardData {
       const game =
@@ -508,6 +609,25 @@ export function streamLength(ms: number): string {
   const minutes = Math.round(ms / MINUTE);
   const hours = Math.floor(minutes / 60);
   return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+}
+
+/** The streams on a schedule in the next 8 days, leaving out canceled ones. */
+function planned(segments: readonly ScheduleSegment[], now: number): Planned[] {
+  const found: Planned[] = [];
+  for (const segment of segments) {
+    const startsAt = Date.parse(segment.start_time);
+    if (!Number.isFinite(startsAt) || segment.canceled_until) continue;
+    if (startsAt <= now || startsAt > now + SCHEDULE_AHEAD_MS) continue;
+    found.push({
+      id: segment.id.slice(0, 200),
+      startsAt,
+      title: (segment.title || '').slice(0, 140),
+      ...(segment.category?.name
+        ? { category: segment.category.name.slice(0, 100) }
+        : {}),
+    });
+  }
+  return found.sort((a, b) => a.startsAt - b.startsAt).slice(0, 20);
 }
 
 function readState(value: unknown): ChannelState {

@@ -131,6 +131,7 @@ describe('menus stay inside Discord’s limits', () => {
         provider: youtube,
         filters: youtube.filters.parse({}) as Record<string, unknown>,
         inheritedTheme: 'cinematic',
+        serverDropTime: 480,
         subscribers: 2,
         now: NOW,
       }),
@@ -213,6 +214,8 @@ describe('menus stay inside Discord’s limits', () => {
       setupView({
         channels: { youtube: CHANNEL },
         defaultTheme: 'neon',
+        dropTime: 8 * 60,
+        timeZone: 'America/Chicago',
         spotify: {
           state: 'connected',
           account: 'Owner',
@@ -225,7 +228,12 @@ describe('menus stay inside Discord’s limits', () => {
       'su:channel:youtube',
       'su:channel:twitch',
       'su:channel:podcasts',
+      'su:channel:shows',
+      'su:channel:anime',
+      'su:channel:movies',
+      'su:channel:manga',
       'su:create',
+      'su:droptime',
       'su:theme',
       'su:sample',
       'su:import',
@@ -257,6 +265,7 @@ describe('menus stay inside Discord’s limits', () => {
       'following',
       'edit',
       'theme',
+      'upcoming',
       'test',
       'status',
     ]);

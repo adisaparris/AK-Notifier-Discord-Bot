@@ -1,4 +1,5 @@
 import type { DeliveryRow, EventRow, Store } from '../db/store.js';
+import { filtersFor } from '../providers/filters.js';
 import type { CardData, Category, Provider } from '../providers/types.js';
 import { actionId } from './actions.js';
 import {
@@ -51,7 +52,11 @@ export async function composeMessage(
   } else {
     pings = toChannel ? pingedUsers(store, follow.id) : [];
   }
-  const data = provider.card(event, source);
+  const data = provider.card(
+    event,
+    source,
+    filtersFor(provider, follow.filters),
+  );
   const message = buildAlertMessage(
     data,
     pings,
@@ -134,7 +139,11 @@ async function composeDigest(
     const found = lookUp(store, providers, member);
     if ('skip' in found) continue;
     entries.push({
-      data: found.provider.card(found.event, found.source),
+      data: found.provider.card(
+        found.event,
+        found.source,
+        filtersFor(found.provider, found.follow.filters),
+      ),
       category: found.provider.category,
     });
     if (toChannel)

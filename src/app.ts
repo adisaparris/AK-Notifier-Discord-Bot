@@ -90,6 +90,7 @@ export async function startApp(
     dataDir: config.dataDir,
     afterSend: simulatedCrash(log),
     cards,
+    timeZone: config.defaultTimeZone,
   });
 
   if (client) {

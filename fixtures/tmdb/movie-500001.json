@@ -1,0 +1,76 @@
+{
+  "adult": false,
+  "backdrop_path": "/lighthouse-keepers.jpg",
+  "belongs_to_collection": null,
+  "budget": 0,
+  "genres": [
+    {
+      "id": 18,
+      "name": "Drama"
+    }
+  ],
+  "homepage": "",
+  "id": 500001,
+  "imdb_id": "tt9900101",
+  "origin_country": ["US"],
+  "original_language": "en",
+  "original_title": "The Lighthouse Keepers",
+  "overview": "An invented movie for AK Notifier’s saved responses.",
+  "popularity": 41.2,
+  "poster_path": "/lighthouse-keepers-poster.jpg",
+  "release_date": "2026-12-18",
+  "revenue": 0,
+  "runtime": 124,
+  "status": "Post Production",
+  "tagline": "Someone has to keep the light.",
+  "title": "The Lighthouse Keepers",
+  "video": false,
+  "vote_average": 0,
+  "vote_count": 0,
+  "release_dates": {
+    "results": [
+      {
+        "iso_3166_1": "GB",
+        "release_dates": [
+          {
+            "certification": "12A",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "",
+            "release_date": "2026-12-26T00:00:00.000Z",
+            "type": 3
+          }
+        ]
+      },
+      {
+        "iso_3166_1": "US",
+        "release_dates": [
+          {
+            "certification": "",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "Harbor Film Festival",
+            "release_date": "2026-10-09T00:00:00.000Z",
+            "type": 1
+          },
+          {
+            "certification": "PG-13",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "",
+            "release_date": "2026-12-18T00:00:00.000Z",
+            "type": 3
+          },
+          {
+            "certification": "PG-13",
+            "descriptors": [],
+            "iso_639_1": "",
+            "note": "Streamline",
+            "release_date": "2027-01-29T00:00:00.000Z",
+            "type": 4
+          }
+        ]
+      }
+    ]
+  }
+}

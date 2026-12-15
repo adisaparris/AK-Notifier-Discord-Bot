@@ -112,6 +112,30 @@ export interface FollowSummary {
   subscribers: number;
 }
 
+/** A release whose time is known ahead. */
+export interface UpcomingRow {
+  id: number;
+  sourceId: number;
+  kind: string;
+  externalId: string;
+  title: string;
+  url: string | null;
+  /** When it goes out. */
+  airsAt: number;
+  /** Known only by its date ("YYYY-MM-DD"): airsAt is the drop time that day. */
+  releaseDate: string | null;
+  details: Record<string, unknown>;
+  updatedAt: number;
+}
+
+/** An upcoming release with what /upcoming shows beside it. */
+export interface UpcomingEntry extends UpcomingRow {
+  provider: string;
+  sourceTitle: string;
+  /** The channels that follow it. */
+  channelIds: string[];
+}
+
 export interface ConnectionRow {
   service: string;
   account: string | null;
@@ -881,6 +905,100 @@ export class Store {
     this.run('DELETE FROM settings WHERE key = ?', key);
   }
 
+  // ---- upcoming releases ---------------------------------------------------
+
+  /** Replaces a source's saved upcoming releases. */
+  replaceUpcoming(
+    sourceId: number,
+    items: {
+      kind: string;
+      externalId: string;
+      title: string;
+      url?: string | null;
+      airsAt: number;
+      releaseDate?: string | null;
+      details?: Record<string, unknown>;
+    }[],
+    now: number,
+  ): void {
+    this.run('DELETE FROM upcoming WHERE source_id = ?', sourceId);
+    for (const item of items) {
+      this.run(
+        `INSERT INTO upcoming (source_id, kind, external_id, title, url, airs_at, release_date, details, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (source_id, kind, external_id) DO UPDATE SET
+           title = excluded.title, url = excluded.url, airs_at = excluded.airs_at,
+           release_date = excluded.release_date, details = excluded.details,
+           updated_at = excluded.updated_at`,
+        sourceId,
+        item.kind,
+        item.externalId,
+        item.title,
+        item.url ?? null,
+        item.airsAt,
+        item.releaseDate ?? null,
+        JSON.stringify(item.details ?? {}),
+        now,
+      );
+    }
+  }
+
+  /** A source's saved upcoming releases, soonest first. */
+  upcomingOf(sourceId: number): UpcomingRow[] {
+    return this.all(
+      'SELECT * FROM upcoming WHERE source_id = ? ORDER BY airs_at, id',
+      sourceId,
+    ).map(toUpcoming);
+  }
+
+  deleteUpcoming(id: number): void {
+    this.run('DELETE FROM upcoming WHERE id = ?', id);
+  }
+
+  /** Saved releases known only by their date, of one source or all, with their source's provider. */
+  datedUpcoming(sourceId?: number): (UpcomingRow & { provider: string })[] {
+    return this.all(
+      `SELECT u.*, s.provider AS provider FROM upcoming u
+       JOIN sources s ON s.id = u.source_id
+       WHERE u.release_date IS NOT NULL AND (? IS NULL OR u.source_id = ?)
+       ORDER BY u.id`,
+      sourceId ?? null,
+      sourceId ?? null,
+    ).map((row) => ({ ...toUpcoming(row), provider: str(row.provider) }));
+  }
+
+  /** Moves a saved release, and has its source checked by then at the latest. */
+  moveUpcoming(id: number, airsAt: number): void {
+    this.run('UPDATE upcoming SET airs_at = ? WHERE id = ?', airsAt, id);
+    this.run(
+      `UPDATE sources SET next_check_at = MIN(next_check_at, ?)
+       WHERE id = (SELECT source_id FROM upcoming WHERE id = ?)`,
+      airsAt,
+      id,
+    );
+  }
+
+  /** Releases of followed sources going out in [from, to), soonest first. */
+  upcomingBetween(from: number, to: number, limit = 200): UpcomingEntry[] {
+    return this.all(
+      `SELECT u.*, s.provider AS provider, s.title AS source_title,
+         (SELECT group_concat(f.channel_id) FROM follows f WHERE f.source_id = s.id) AS channel_ids
+       FROM upcoming u JOIN sources s ON s.id = u.source_id
+       WHERE u.airs_at >= ? AND u.airs_at < ?
+         AND EXISTS (SELECT 1 FROM follows f WHERE f.source_id = s.id)
+       ORDER BY u.airs_at, s.title, u.id
+       LIMIT ?`,
+      from,
+      to,
+      limit,
+    ).map((row) => ({
+      ...toUpcoming(row),
+      provider: str(row.provider),
+      sourceTitle: str(row.source_title),
+      channelIds: optStr(row.channel_ids)?.split(',') ?? [],
+    }));
+  }
+
   // ---- connections ---------------------------------------------------------
 
   getConnection(service: string): ConnectionRow | undefined {
@@ -1043,6 +1161,21 @@ function toEvent(row: Row): EventRow {
     details: json<Record<string, unknown>>(row.details, {}),
     baseline: num(row.baseline) === 1,
     createdAt: num(row.created_at),
+  };
+}
+
+function toUpcoming(row: Row): UpcomingRow {
+  return {
+    id: num(row.id),
+    sourceId: num(row.source_id),
+    kind: str(row.kind),
+    externalId: str(row.external_id),
+    title: str(row.title),
+    url: optStr(row.url),
+    airsAt: num(row.airs_at),
+    releaseDate: optStr(row.release_date),
+    details: json<Record<string, unknown>>(row.details, {}),
+    updatedAt: num(row.updated_at),
   };
 }
 

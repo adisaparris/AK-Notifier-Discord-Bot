@@ -40,7 +40,15 @@ describe('npm run demo', () => {
       await runDemo(write, { renderer: new InlineRenderer(), cardsOut });
       const output = lines.join('\n');
       expect(output).toContain('Demo finished: every check passed.');
-      expect(output.match(/✓/g)).toHaveLength(18);
+      expect(output.match(/✓/g)).toHaveLength(27);
+      // Phase 4's done-when checks, on fixtures.
+      for (const check of [
+        '✓ posted within 2 minutes of its listed air time',
+        '✓ nothing posts at the old time',
+        '✓ one alert for the 8 episodes, at the 8:00 AM drop time, with a List card',
+        '✓ one alert for chapter 113',
+      ])
+        expect(output).toContain(check);
       // Phase 3's done-when checks, on fixtures.
       expect(output).toContain(
         '✓ the video: one message with its card, two pings',
@@ -276,6 +284,7 @@ describe('npm run doctor: the source keys', () => {
     PUBLIC_URL: 'https://ak.example.ts.net:8443',
     OWNER_TAILSCALE_LOGIN: 'owner@example.com',
     APP_SECRET: 'FAKE_app_secret_never_print_0123456789abcdef',
+    TMDB_API_KEY: 'FAKE_tmdb_key_never_print_0123',
   };
 
   async function check(
@@ -308,6 +317,8 @@ describe('npm run doctor: the source keys', () => {
     expect(output).toContain('ok YOUTUBE_API_KEY: working');
     expect(output).toContain('ok TWITCH_CLIENT_ID: working, with the secret');
     expect(output).toContain('ok SPOTIFY_CLIENT_ID: working, with the secret');
+    expect(output).toContain('ok TMDB_API_KEY: working');
+    expect(output).toContain('ok MANGA_LANGUAGES: en');
     expect(output).toContain(
       "Spotify's Redirect URI: https://ak.example.ts.net:8443/auth/spotify/callback",
     );
@@ -321,6 +332,7 @@ describe('npm run doctor: the source keys', () => {
       'youtube.googleapis.com',
       'id.twitch.tv',
       'accounts.spotify.com',
+      'api.themoviedb.org',
     ]);
   });
 
@@ -336,6 +348,7 @@ describe('npm run doctor: the source keys', () => {
     expect(output).toMatch(/fail YOUTUBE_API_KEY: rejected/);
     expect(output).toMatch(/fail TWITCH_CLIENT_ID: rejected/);
     expect(output).toMatch(/fail SPOTIFY_CLIENT_ID: rejected/);
+    expect(output).toMatch(/fail TMDB_API_KEY: rejected/);
 
     const quota = await check(
       { YOUTUBE_API_KEY: KEYS.YOUTUBE_API_KEY },
@@ -352,6 +365,7 @@ describe('npm run doctor: the source keys', () => {
     expect(urls).toEqual([]);
     expect(output).not.toMatch(/^fail/m);
     expect(output).toMatch(/info YOUTUBE_API_KEY: not set/);
+    expect(output).toMatch(/info TMDB_API_KEY: not set: movies/);
     expect(output).toMatch(/warn APP_SECRET: missing/);
 
     const half = await check(
