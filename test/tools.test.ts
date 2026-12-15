@@ -30,25 +30,30 @@ function collect() {
 }
 
 describe('npm run demo', () => {
-  it('runs the whole engine offline and every step passes', async () => {
-    const { lines, write } = collect();
-    const cardsOut = join(dataDir, 'cards-out');
-    await runDemo(write, { renderer: new InlineRenderer(), cardsOut });
-    const output = lines.join('\n');
-    expect(output).toContain('Demo finished: every check passed.');
-    expect(output.match(/✓/g)).toHaveLength(18);
-    // Phase 3's done-when checks, on fixtures.
-    expect(output).toContain(
-      '✓ the video: one message with its card, two pings',
-    );
-    expect(output).toContain('✓ RSS took over: the video still posted');
-    expect(output).toContain(
-      '✓ one DM to the owner when YouTube went down, one when it came back',
-    );
-    expect(output).toContain(
-      '[card: New episode: Saltwater Kings. S2 E8: The Lantern Fleet.',
-    );
-  });
+  // It draws about 20 cards: about 4 s here, and slower on CI's machines.
+  it(
+    'runs the whole engine offline and every step passes',
+    { timeout: 60_000 },
+    async () => {
+      const { lines, write } = collect();
+      const cardsOut = join(dataDir, 'cards-out');
+      await runDemo(write, { renderer: new InlineRenderer(), cardsOut });
+      const output = lines.join('\n');
+      expect(output).toContain('Demo finished: every check passed.');
+      expect(output.match(/✓/g)).toHaveLength(18);
+      // Phase 3's done-when checks, on fixtures.
+      expect(output).toContain(
+        '✓ the video: one message with its card, two pings',
+      );
+      expect(output).toContain('✓ RSS took over: the video still posted');
+      expect(output).toContain(
+        '✓ one DM to the owner when YouTube went down, one when it came back',
+      );
+      expect(output).toContain(
+        '[card: New episode: Saltwater Kings. S2 E8: The Lantern Fleet.',
+      );
+    },
+  );
 });
 
 /** Stands in for the render worker, which only exists once built. */
