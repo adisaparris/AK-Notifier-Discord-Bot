@@ -259,6 +259,9 @@ export function createMovieProvider(options: MovieOptions): Provider {
           ? { link: homepage ?? event.url ?? '' }
           : {}),
         linkLabel: homepage ? 'Official site' : 'TMDB',
+        ...(runtime > 0
+          ? { vars: { duration: hoursAndMinutes(runtime) } }
+          : {}),
         text: digital
           ? `${source.title} is out on digital today${note ? ` (${note})` : ''}`
           : `${source.title} is in theaters today`,

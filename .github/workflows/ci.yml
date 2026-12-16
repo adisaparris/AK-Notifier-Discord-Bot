@@ -47,7 +47,8 @@ jobs:
           mkdir -p data
           docker run -d --name ak-ci --user "$(id -u):$(id -g)" \
             --cpus 1 --memory 768m --read-only --tmpfs /tmp \
-            -e DISCORD_MODE=offline -v "$PWD/data:/data" ak-notifier:ci
+            -e DISCORD_MODE=offline -e OWNER_TAILSCALE_LOGIN=ci@example.com \
+            -v "$PWD/data:/data" ak-notifier:ci
           for _ in $(seq 1 30); do
             status=$(docker inspect --format '{{.State.Health.Status}}' ak-ci)
             [ "$status" = healthy ] && break
@@ -55,6 +56,21 @@ jobs:
           done
           docker logs ak-ci
           [ "$status" = healthy ]
+
+      - name: The dashboard is served, to the owner only
+        run: |
+          docker exec ak-ci node --input-type=module -e "
+            const base = 'http://127.0.0.1:8420';
+            const owner = { 'tailscale-user-login': 'ci@example.com' };
+            const page = await fetch(base + '/follows', { headers: owner });
+            const html = await page.text();
+            if (page.status !== 200 || !html.includes('id=\"root\"')) throw new Error('No dashboard page');
+            const script = html.match(/\/assets\/[\w.-]+\.js/)?.[0];
+            if (!script || (await fetch(base + script, { headers: owner })).status !== 200) throw new Error('No script');
+            if ((await fetch(base + '/api/session', { headers: owner })).status !== 200) throw new Error('No API');
+            if ((await fetch(base + '/')).status !== 403) throw new Error('Opened without the owner login');
+            console.log('Dashboard served, and refused without the owner login');
+          "
 
       - name: Draw cards in the container, on one CPU
         run: |

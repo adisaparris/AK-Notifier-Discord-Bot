@@ -148,6 +148,25 @@ export interface CardData {
   spotify?: boolean;
   /** The text line. Defaults to "<name>: <title>". Keep it under 100 characters. */
   text?: string;
+  /**
+   * Values for a follow's text template (core/templates.ts), such as
+   * { season: '2', episode: '7' }. {name}, {title}, {label} and {time} come
+   * from the rest of the alert.
+   */
+  vars?: {
+    season?: string;
+    episode?: string;
+    chapter?: string;
+    duration?: string;
+    price?: string;
+    discount?: string;
+  };
+  /**
+   * A credit a service's terms require on the text line, such as
+   * "· IsThereAnyDeal". A text template can't drop it: it is added when
+   * the template leaves it out.
+   */
+  credit?: string;
   /** Its row in a digest's List card. Defaults to the title and first fact. */
   row?: { title: string; detail?: string };
   /**

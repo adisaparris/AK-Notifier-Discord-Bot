@@ -15,7 +15,7 @@ import {
 import { actionId } from '../core/actions.js';
 import { plainText, truncate } from '../core/alert.js';
 import { DAY } from '../core/clock.js';
-import { clockLabel, formatClock } from '../core/release.js';
+import { clockLabel, formatClock, minutesLabel } from '../core/release.js';
 import type {
   EventRow,
   FollowRow,
@@ -28,7 +28,7 @@ import {
   type PageWatch,
 } from '../providers/sites/page.js';
 import type { Candidate, FilterChoice, Provider } from '../providers/types.js';
-import { THEMES, type ThemeId } from '../render/themes.js';
+import { THEMES } from '../render/themes.js';
 
 // The private menus (PLAN.md section 3): /follow's matches and reply, the
 // More menu, /edit and /following. All Components V2, which suits menus;
@@ -298,14 +298,11 @@ export function moreView(info: MoreInfo): ContainerBuilder {
 // ---- /edit ----------------------------------------------------------------
 
 export const DELAYS = [0, 5, 15, 30, 60, 120, 360] as const;
+/** The delivery menu's digest choices, after the delays. */
+export const DIGEST_MODES = ['daily', 'weekly'] as const;
 export const MIN_LENGTHS = [0, 1, 2, 5, 10, 20, 30, 60] as const;
 
-export function minutesLabel(minutes: number): string {
-  if (minutes === 0) return 'No delay';
-  if (minutes < 60) return `${minutes} minutes`;
-  const hours = minutes / 60;
-  return hours === 1 ? '1 hour' : `${hours} hours`;
-}
+export { minutesLabel };
 
 export interface EditInfo {
   follow: FollowRow;
@@ -313,8 +310,10 @@ export interface EditInfo {
   provider: Provider;
   /** The follow's filters with the defaults filled in. */
   filters: Record<string, unknown>;
-  /** The theme the follow gets when it has none of its own. */
-  inheritedTheme: ThemeId;
+  /** The name of the theme the follow gets when it has none of its own. */
+  inheritedTheme: string;
+  /** Every theme there is, built-in and custom. */
+  themes: readonly ThemeOption[];
   /** The server's drop time, in minutes after midnight. */
   serverDropTime: number;
   subscribers: number;
@@ -346,6 +345,10 @@ export function editView(info: EditInfo): ContainerBuilder {
   if (exclude.length > 0)
     summary.push(`Never titles with: ${plainText(exclude.join(', '))}`);
   if (info.watch) summary.push(...watchLines(info.watch));
+  if (follow.deliveryMode !== 'instant')
+    summary.push(`📬 Alerts wait for the ${follow.deliveryMode} digest.`);
+  if (follow.textTemplate)
+    summary.push(`Text line: ${plainText(truncate(follow.textTemplate, 120))}`);
   if (info.saved) summary.push(`✅ ${info.saved}`);
   summary.push('-# Changes apply to everyone who follows it in that channel.');
 
@@ -379,8 +382,8 @@ export function editView(info: EditInfo): ContainerBuilder {
 
   container.addActionRowComponents(
     new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-      themeSelect(`ed:theme:${id}`, follow.theme as ThemeId | null, {
-        label: `Theme: default (${THEMES[info.inheritedTheme].name})`,
+      themeSelect(`ed:theme:${id}`, follow.theme, info.themes, {
+        label: `Theme: default (${info.inheritedTheme})`,
         description: 'The category’s theme, or the server’s',
       }),
     ),
@@ -482,10 +485,11 @@ export function editView(info: EditInfo): ContainerBuilder {
     );
   }
 
+  const instant = follow.deliveryMode === 'instant';
   container.addActionRowComponents(
     new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
       new StringSelectMenuBuilder().setCustomId(`ed:delay:${id}`).setOptions(
-        [
+        ...[
           ...DELAYS,
           ...(DELAYS.includes(follow.delayMinutes as 0)
             ? []
@@ -496,21 +500,36 @@ export function editView(info: EditInfo): ContainerBuilder {
               minutes === 0 ? 'Send at once' : `Wait ${minutesLabel(minutes)}`,
             )
             .setValue(String(minutes))
-            .setDefault(follow.delayMinutes === minutes),
+            .setDefault(instant && follow.delayMinutes === minutes),
+        ),
+        ...DIGEST_MODES.map((mode) =>
+          new StringSelectMenuOptionBuilder()
+            .setLabel(`In the ${mode} digest`)
+            .setDescription(
+              mode === 'daily'
+                ? 'One message a day for everything held'
+                : 'One message a week for everything held',
+            )
+            .setValue(mode)
+            .setDefault(follow.deliveryMode === mode),
         ),
       ),
     ),
   );
 
-  buttons(container, [
+  const actions = [
     // Only sources whose filters have title words.
     ...('include' in filters ? [button(`ed:words:${id}`, 'Title words…')] : []),
     ...(provider.filterForms ?? []).map((form) =>
       button(`ed:form-${form.key}:${id}`, form.button),
     ),
+    button(`ed:look:${id}`, 'Look and text line…'),
     button(`ed:pause:${id}`, paused ? 'Resume' : 'Pause a week'),
     button(`ed:remove:${id}`, 'Remove…', ButtonStyle.Danger),
-  ]);
+  ];
+  // Five buttons to a row.
+  for (let start = 0; start < actions.length; start += 5)
+    buttons(container, actions.slice(start, start + 5));
   return container;
 }
 
@@ -544,25 +563,39 @@ export function choiceOptions(
   }));
 }
 
+/** A theme in a menu: a built-in one or a custom one from the dashboard. */
+export interface ThemeOption {
+  id: string;
+  name: string;
+}
+
+/** The built-in themes, for menus with no custom themes to offer. */
+export const BUILT_IN_THEME_OPTIONS: ThemeOption[] = Object.values(THEMES).map(
+  (theme) => ({ id: theme.id, name: theme.name }),
+);
+
 /** A theme menu; with `inherit`, its first choice is "no theme of its own". */
 export function themeSelect(
   customId: string,
-  current: ThemeId | null,
+  current: string | null,
+  themes: readonly ThemeOption[],
   inherit?: { label: string; description: string },
 ): StringSelectMenuBuilder {
+  // A menu holds 25 choices at most.
+  const listed = themes.slice(0, inherit ? 24 : 25);
   return new StringSelectMenuBuilder().setCustomId(customId).setOptions(
     ...(inherit
       ? [
           new StringSelectMenuOptionBuilder()
-            .setLabel(inherit.label)
+            .setLabel(truncate(inherit.label, LABEL_LIMIT))
             .setDescription(inherit.description)
             .setValue('default')
             .setDefault(current === null),
         ]
       : []),
-    ...Object.values(THEMES).map((theme) =>
+    ...listed.map((theme) =>
       new StringSelectMenuOptionBuilder()
-        .setLabel(`Theme: ${theme.name}`)
+        .setLabel(truncate(`Theme: ${theme.name}`, LABEL_LIMIT))
         .setValue(theme.id)
         .setDefault(current === theme.id),
     ),

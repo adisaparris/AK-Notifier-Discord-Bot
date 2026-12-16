@@ -29,8 +29,10 @@ import {
 } from '../core/release.js';
 import { sampleFor } from '../core/sample-alerts.js';
 import type { Candidate, Category } from '../providers/types.js';
-import { isThemeId, THEMES, type ThemeId } from '../render/themes.js';
+import { THEMES, type ThemeId } from '../render/themes.js';
 import { CATEGORY_NAMES } from './commands.js';
+import { themeNameOf } from '../core/custom-themes.js';
+import { pickedTheme, themeOption, themeOptions } from './theme-options.js';
 import type { BotDeps } from './deps.js';
 import { channelProblem } from './channels.js';
 import { Pending } from './pending.js';
@@ -79,7 +81,8 @@ export class SetupMenus {
       interaction,
       setupView({
         channels,
-        defaultTheme: serverTheme(store),
+        defaultTheme: themeOption(serverTheme(store)),
+        themes: themeOptions(store),
         dropTime: serverDropTime(store),
         timeZone: this.deps.config.defaultTimeZone,
         spotify: this.spotifyState(),
@@ -146,11 +149,15 @@ export class SetupMenus {
       return say(interaction, ONLY_OWNER, 'problem');
     const [area, what, arg] = interaction.customId.split(':');
     const value = interaction.values[0] ?? '';
-    if (area === 'su' && what === 'theme' && isThemeId(value)) {
+    const picked =
+      area === 'su' && what === 'theme'
+        ? pickedTheme(this.deps.store, value)
+        : undefined;
+    if (picked) {
       this.deps.store.setSetting(SETTINGS.defaultTheme, value);
       return this.open(
         interaction,
-        `The default theme is ${THEMES[value].name} now.`,
+        `The default theme is ${plainText(themeNameOf(picked))} now.`,
       );
     }
     if (area === 'su' && what === 'droptime') {
@@ -244,7 +251,7 @@ export class SetupMenus {
     const file = cardAttachment(card, cards.dir);
     await interaction.editReply({
       content: file
-        ? `A sample ${CATEGORY_NAMES[category]} alert in the ${THEMES[theme].name} theme. Real alerts look like this, with the text line above the card on the lock screen.`
+        ? `A sample ${CATEGORY_NAMES[category]} alert in the ${plainText(themeNameOf(theme))} theme. Real alerts look like this, with the text line above the card on the lock screen.`
         : 'The sample card could not be drawn. /status and the logs say why.',
       files: file ? [file] : [],
       allowedMentions: { parse: [] },
@@ -284,15 +291,16 @@ export class SetupMenus {
     for (const theme of Object.keys(THEMES) as ThemeId[]) {
       if (attached.includes(themeFile(theme))) files[theme] = themeFile(theme);
     }
+    const own = pickedTheme(store, chosen ?? '');
     return {
       category,
-      current:
-        chosen && isThemeId(chosen)
-          ? chosen
-          : category
-            ? null
-            : serverTheme(store),
-      serverDefault: serverTheme(store),
+      current: own
+        ? themeOption(own)
+        : category
+          ? null
+          : themeOption(serverTheme(store)),
+      serverDefault: themeOption(serverTheme(store)),
+      themes: themeOptions(store),
       soundEffects: soundEffectsOn(store),
       files,
       ...(saved ? { saved } : {}),
@@ -328,17 +336,17 @@ export class SetupMenus {
     const { store } = this.deps;
     const category = isSetupCategory(scope) ? scope : undefined;
     let saved: string;
+    const picked = pickedTheme(store, value);
     if (category) {
-      if (isThemeId(value))
-        store.setSetting(SETTINGS.categoryTheme(category), value);
+      if (picked) store.setSetting(SETTINGS.categoryTheme(category), value);
       else store.deleteSetting(SETTINGS.categoryTheme(category));
-      saved = isThemeId(value)
-        ? `${CATEGORY_NAMES[category]} alerts use ${THEMES[value].name} now.`
+      saved = picked
+        ? `${CATEGORY_NAMES[category]} alerts use ${plainText(themeNameOf(picked))} now.`
         : `${CATEGORY_NAMES[category]} alerts use the server default now.`;
     } else {
-      if (!isThemeId(value)) return;
+      if (!picked) return;
       store.setSetting(SETTINGS.defaultTheme, value);
-      saved = `The default theme is ${THEMES[value].name} now.`;
+      saved = `The default theme is ${plainText(themeNameOf(picked))} now.`;
     }
     await respond(
       interaction,

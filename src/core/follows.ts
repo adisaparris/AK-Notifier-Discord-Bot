@@ -22,6 +22,14 @@ export function followLimit(store: Store): number {
   return Number.isInteger(saved) && saved > 0 ? saved : DEFAULT_FOLLOW_LIMIT;
 }
 
+/** This person's limit: their own (Settings, People), or the server's. */
+export function followLimitFor(store: Store, userId: string): number {
+  const own = store.getUser(userId)?.followLimit;
+  return own !== undefined && own !== null && own > 0
+    ? own
+    : followLimit(store);
+}
+
 /** The channel /setup picked for a category, if any. */
 export function categoryChannel(
   store: Store,
@@ -148,7 +156,7 @@ function overLimit(
   ownerId: string,
 ): string | undefined {
   if (userId === ownerId) return undefined;
-  const limit = followLimit(store);
+  const limit = followLimitFor(store, userId);
   if (store.subscriptionCount(userId) < limit) return undefined;
   return `You already follow ${limit} things, the most one person can here. Unfollow something first with /unfollow.`;
 }

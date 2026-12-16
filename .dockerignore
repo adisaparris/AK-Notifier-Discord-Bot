@@ -1,9 +1,12 @@
-# Only package files, tsconfig, src/, assets/ and fixtures/ go into the image.
+# Only package files, tsconfig, src/, dashboard/, the avatar, assets/ and
+# fixtures/ go into the build.
 *
 !package.json
 !package-lock.json
 !tsconfig.json
 !tsconfig.build.json
 !src/
+!dashboard/
+!brand/avatar.svg
 !assets/
 !fixtures/

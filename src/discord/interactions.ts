@@ -40,7 +40,8 @@ import { filtersFor, parseWords } from '../providers/filters.js';
 import { PAGE_ID } from '../providers/sites/index.js';
 import { parseWatchId } from '../providers/sites/page.js';
 import type { Candidate, FilterForm, Provider } from '../providers/types.js';
-import { isThemeId } from '../render/themes.js';
+import { themeNameOf } from '../core/custom-themes.js';
+import { pickedTheme, themeOptions } from './theme-options.js';
 import { FOLLOW_TYPES } from './commands.js';
 import type { BotDeps } from './deps.js';
 import { channelProblem } from './channels.js';
@@ -48,6 +49,15 @@ import { Pending } from './pending.js';
 import { hold, respond, say } from './respond.js';
 import { SetupMenus } from './setup.js';
 import { PageWatches } from './watches.js';
+import { type LookDefaults, lookModal, parseLook } from './look-view.js';
+import { MeMenus } from './me.js';
+import {
+  buttonsFor,
+  cardSizeFor,
+  digestTimes,
+  templateFor,
+  WEEKDAYS,
+} from '../core/settings.js';
 import { upcomingView } from './upcoming-view.js';
 import {
   choiceOptions,
@@ -85,11 +95,13 @@ export class Interactions {
   private readonly searches: Pending<Search>;
   private readonly setup: SetupMenus;
   private readonly watches: PageWatches;
+  private readonly me: MeMenus;
 
   constructor(deps: BotDeps) {
     this.deps = deps;
     this.searches = new Pending(() => deps.clock.now());
     this.setup = new SetupMenus(deps);
+    this.me = new MeMenus(deps);
     this.watches = new PageWatches(
       deps,
       (interaction, provider, candidate, channelId) =>
@@ -145,6 +157,8 @@ export class Interactions {
         return this.setup.theme(interaction);
       case 'upcoming':
         return this.upcoming(interaction);
+      case 'me':
+        return this.me.open(interaction);
       default:
         return undefined;
     }
@@ -423,7 +437,10 @@ export class Interactions {
           string,
           unknown
         >,
-        inheritedTheme: resolveTheme(store, null, provider.category),
+        inheritedTheme: themeNameOf(
+          resolveTheme(store, null, provider.category),
+        ),
+        themes: themeOptions(store),
         ...(provider.id === PAGE_ID
           ? { watch: parseWatchId(source.externalId) }
           : {}),
@@ -487,6 +504,7 @@ export class Interactions {
     if (area === 'ed') return this.editButton(interaction, what, Number(arg));
     if (area === 'su' || area === 'th') return this.setup.button(interaction);
     if (area === 'pw' || area === 'wr') return this.watches.button(interaction);
+    if (area === 'me') return this.me.button(interaction);
   }
 
   /** The buttons under alerts, and the same actions in the More menu. */
@@ -588,6 +606,15 @@ export class Interactions {
         );
       case 'words':
         return interaction.showModal(this.wordsModal(follow));
+      case 'look': {
+        const provider = this.provider(
+          store.getSource(follow.sourceId)?.provider,
+        );
+        if (!provider) return this.showEdit(interaction, follow);
+        return interaction.showModal(
+          lookModal(follow, title, this.inheritedLook(provider)),
+        );
+      }
       default: {
         if (!what?.startsWith('form-')) return undefined;
         const provider = this.provider(
@@ -672,6 +699,7 @@ export class Interactions {
     if (area === 'fw' && arg) return this.followSelect(interaction, what, arg);
     if (area === 'ed') return this.editSelect(interaction, what, Number(arg));
     if (area === 'su' || area === 'th') return this.setup.select(interaction);
+    if (area === 'me') return this.me.select(interaction);
   }
 
   private async followSelect(
@@ -730,7 +758,8 @@ export class Interactions {
 
     switch (what) {
       case 'theme': {
-        const theme = value === 'default' || !isThemeId(value) ? null : value;
+        const theme =
+          value !== 'default' && pickedTheme(store, value) ? value : null;
         store.updateFollow(followId, { theme });
         saved = theme ? 'Theme saved.' : 'Uses the default theme now.';
         break;
@@ -761,9 +790,24 @@ export class Interactions {
         break;
       }
       case 'delay': {
+        if (value === 'daily' || value === 'weekly') {
+          store.updateFollow(followId, {
+            deliveryMode: value,
+            delayMinutes: 0,
+          });
+          const times = digestTimes(store);
+          saved =
+            value === 'daily'
+              ? `Alerts wait for the daily digest at ${clockLabel(times.daily)} (${config.defaultTimeZone} time).`
+              : `Alerts wait for the weekly digest, ${WEEKDAYS[times.weeklyDay]} at ${clockLabel(times.weekly)} (${config.defaultTimeZone} time).`;
+          break;
+        }
         const minutes = Number(value);
         if (!(DELAYS as readonly number[]).includes(minutes)) break;
-        store.updateFollow(followId, { delayMinutes: minutes });
+        store.updateFollow(followId, {
+          delayMinutes: minutes,
+          deliveryMode: 'instant',
+        });
         saved =
           minutes === 0
             ? 'Alerts go out at once.'
@@ -889,6 +933,9 @@ export class Interactions {
   private async modal(interaction: ModalSubmitInteraction): Promise<void> {
     const [area, what, arg] = interaction.customId.split(':');
     if (area === 'pw') return this.watches.modal(interaction);
+    if (area === 'me') return this.me.modal(interaction);
+    if (area === 'ed' && what === 'looksave')
+      return this.lookSave(interaction, Number(arg));
     if (area === 'ed' && what?.startsWith('formsave-'))
       return this.formSave(
         interaction,
@@ -943,6 +990,46 @@ export class Interactions {
     });
     await this.showEdit(interaction, store.getFollow(follow.id) ?? follow, {
       saved: result.saved,
+    });
+  }
+
+  /** What a follow's look inherits: its category's settings, then the server's. */
+  private inheritedLook(provider: Provider): LookDefaults {
+    const { store } = this.deps;
+    return {
+      template: templateFor(store, undefined, provider.category).value,
+      cardSize: cardSizeFor(store, undefined, provider.category).value,
+      buttons: buttonsFor(store, undefined).value,
+    };
+  }
+
+  private async lookSave(
+    interaction: ModalSubmitInteraction,
+    followId: number,
+  ): Promise<void> {
+    const { store, config } = this.deps;
+    const follow = store.getFollow(followId);
+    if (!follow) return say(interaction, 'That follow was removed.', 'problem');
+    if (!canManage(follow, interaction.user.id, config.ownerId))
+      return this.showEdit(interaction, follow);
+    const provider = this.provider(store.getSource(follow.sourceId)?.provider);
+    if (!provider) return this.showEdit(interaction, follow);
+    const change = parseLook(
+      {
+        template: interaction.fields.getTextInputValue('template'),
+        size: interaction.fields.getStringSelectValues('size'),
+        buttons: interaction.fields.getStringSelectValues('buttons'),
+        accent: interaction.fields.getTextInputValue('accent'),
+      },
+      this.inheritedLook(provider),
+    );
+    if (!change.ok)
+      return this.showEdit(interaction, follow, {
+        saved: `Not saved: ${change.problem}`,
+      });
+    store.updateFollow(follow.id, change.patch);
+    await this.showEdit(interaction, store.getFollow(follow.id) ?? follow, {
+      saved: 'Look saved. /test shows it.',
     });
   }
 

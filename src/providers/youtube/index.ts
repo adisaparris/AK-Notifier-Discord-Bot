@@ -565,6 +565,7 @@ export function createYouTubeProvider(options: YouTubeOptions = {}): Provider {
         ...(art ? { art } : {}),
         text: texts[type],
         row: { title: event.title, ...(length ? { detail: length } : {}) },
+        ...(length && type !== 'live' ? { vars: { duration: length } } : {}),
       };
     },
   };

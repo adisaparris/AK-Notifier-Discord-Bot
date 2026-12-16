@@ -15,7 +15,8 @@ import { altText } from '../render/alt.js';
 import type { Card } from '../render/card.js';
 import type { Renderer } from '../render/pool.js';
 import type { Layout, ThemeId } from '../render/themes.js';
-import { isThemeId } from '../render/themes.js';
+import sharp from 'sharp';
+import { findTheme, themeOfChoice, type ThemeChoice } from './custom-themes.js';
 import type { ArtLoader } from './art-loader.js';
 import { HOUR } from './clock.js';
 import { errorMessage, type Logger } from './logger.js';
@@ -47,26 +48,42 @@ export const SETTINGS = {
   soundEffects: 'manga_sound_effects',
 } as const;
 
-/** The follow's own theme, then the category's, then the server default. */
+/**
+ * The follow's own theme, then the category's, then the server default
+ * (PLAN.md section 6, "Which theme wins"). A theme that was deleted is
+ * skipped.
+ */
 export function resolveTheme(
   store: Store,
   followTheme: string | null,
   category: Category,
-): ThemeId {
-  for (const candidate of [
-    followTheme,
-    store.getSetting(SETTINGS.categoryTheme(category)),
-    store.getSetting(SETTINGS.defaultTheme),
-  ]) {
-    if (candidate && isThemeId(candidate)) return candidate;
+): ThemeChoice {
+  return resolveThemeLayer(store, followTheme, category).value;
+}
+
+/** resolveTheme, and which setting it came from. */
+export function resolveThemeLayer(
+  store: Store,
+  followTheme: string | null,
+  category: Category,
+): { value: ThemeChoice; from: 'follow' | 'category' | 'server' | 'default' } {
+  const layers = [
+    ['follow', followTheme],
+    ['category', store.getSetting(SETTINGS.categoryTheme(category))],
+    ['server', store.getSetting(SETTINGS.defaultTheme)],
+  ] as const;
+  for (const [from, id] of layers) {
+    const theme = findTheme(store, id);
+    if (theme) return { value: theme, from };
   }
-  return DEFAULT_THEME;
+  return { value: DEFAULT_THEME, from: 'default' };
 }
 
 /** The server's default theme, ignoring follow and category. */
-export function serverTheme(store: Store): ThemeId {
-  const saved = store.getSetting(SETTINGS.defaultTheme);
-  return saved && isThemeId(saved) ? saved : DEFAULT_THEME;
+export function serverTheme(store: Store): ThemeChoice {
+  return (
+    findTheme(store, store.getSetting(SETTINGS.defaultTheme)) ?? DEFAULT_THEME
+  );
 }
 
 export function soundEffectsOn(store: Store): boolean {
@@ -99,8 +116,18 @@ export interface ListCard {
 
 export interface CardChoices {
   category: Category;
-  theme: ThemeId;
+  theme: ThemeChoice;
   soundEffects: boolean;
+  /** 'small' draws the same card at 40% (PLAN.md section 7, card size). */
+  size?: 'full' | 'small';
+}
+
+/** A small card's size: the full card at 40%. */
+export const SMALL_CARD = { width: 480, height: 252 } as const;
+
+/** The layout a category's alerts use in a theme. */
+export function layoutFor(theme: ThemeChoice, category: Category): Layout {
+  return themeOfChoice(theme).layouts?.[category] ?? LAYOUT_FOR[category];
 }
 
 /** The card for an alert. Backdrop shows the show's name big and the episode under it. */
@@ -109,7 +136,12 @@ export function cardFor(
   choices: CardChoices,
   art?: Buffer,
 ): Card {
-  const layout = data.plain ? 'plain' : LAYOUT_FOR[choices.category];
+  // Spotify's covers are never cropped: podcasts always use Cover.
+  const layout = data.plain
+    ? 'plain'
+    : data.spotify
+      ? 'cover'
+      : layoutFor(choices.theme, choices.category);
   const words =
     layout === 'backdrop'
       ? { heading: data.name, subtitle: data.title }
@@ -198,8 +230,15 @@ export class CardMaker {
     choices: CardChoices,
   ): Promise<AttachedCard | undefined> {
     if (data.list) return this.makeList(listCardFor(data, choices), choices);
-    return this.cached({ version: 1, data, choices }, async () =>
-      cardFor(data, choices, await this.art(data.plain ? undefined : data.art)),
+    return this.cached(
+      { version: 1, data, choices },
+      async () =>
+        cardFor(
+          data,
+          choices,
+          await this.art(data.plain ? undefined : data.art),
+        ),
+      choices.size,
     );
   }
 
@@ -208,32 +247,37 @@ export class CardMaker {
     list: ListCard,
     choices: CardChoices,
   ): Promise<AttachedCard | undefined> {
-    return this.cached({ version: 1, list, choices }, async () => ({
-      layout: 'list',
-      theme: choices.theme,
-      category: choices.category,
-      label: list.label,
-      heading: list.heading,
-      facts: list.facts ?? [],
-      what: list.what,
-      items: await Promise.all(
-        list.items.slice(0, LIST_ROWS).map(async (item) => {
-          const art = await this.art(item.art);
-          return {
-            title: item.title,
-            category: item.category,
-            ...(item.detail ? { detail: item.detail } : {}),
-            ...(art ? { art } : {}),
-          };
-        }),
-      ),
-      more: Math.max(0, list.items.length - LIST_ROWS) + (list.more ?? 0),
-    }));
+    return this.cached(
+      { version: 1, list, choices },
+      async () => ({
+        layout: 'list',
+        theme: choices.theme,
+        category: choices.category,
+        label: list.label,
+        heading: list.heading,
+        facts: list.facts ?? [],
+        what: list.what,
+        items: await Promise.all(
+          list.items.slice(0, LIST_ROWS).map(async (item) => {
+            const art = await this.art(item.art);
+            return {
+              title: item.title,
+              category: item.category,
+              ...(item.detail ? { detail: item.detail } : {}),
+              ...(art ? { art } : {}),
+            };
+          }),
+        ),
+        more: Math.max(0, list.items.length - LIST_ROWS) + (list.more ?? 0),
+      }),
+      choices.size,
+    );
   }
 
   private cached(
     what: unknown,
     build: () => Promise<Card>,
+    size: CardChoices['size'],
   ): Promise<AttachedCard | undefined> {
     const key = createHash('sha256')
       .update(JSON.stringify(what))
@@ -241,7 +285,9 @@ export class CardMaker {
       .slice(0, 32);
     const pending = this.making.get(key);
     if (pending) return pending;
-    const made = this.draw(key, build).finally(() => this.making.delete(key));
+    const made = this.draw(key, build, size).finally(() =>
+      this.making.delete(key),
+    );
     this.making.set(key, made);
     return made;
   }
@@ -280,6 +326,7 @@ export class CardMaker {
   private async draw(
     key: string,
     build: () => Promise<Card>,
+    size: CardChoices['size'],
   ): Promise<AttachedCard | undefined> {
     this.prune();
     const file = `${key}.png`;
@@ -288,7 +335,12 @@ export class CardMaker {
     if (existsSync(this.path(file))) return { file, alt };
     try {
       const started = this.now();
-      const { png } = await this.renderer.render(card);
+      let { png } = await this.renderer.render(card);
+      if (size === 'small')
+        png = await sharp(png)
+          .resize(SMALL_CARD.width, SMALL_CARD.height, { kernel: 'lanczos3' })
+          .png({ compressionLevel: 6 })
+          .toBuffer();
       mkdirSync(this.dir, { recursive: true });
       writeFileSync(`${this.path(file)}.tmp`, png);
       renameSync(`${this.path(file)}.tmp`, this.path(file));

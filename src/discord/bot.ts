@@ -8,10 +8,8 @@ import {
   type Interaction,
   MessageFlags,
 } from 'discord.js';
-import { buildAlertMessage } from '../core/alert.js';
-import { resolveTheme, soundEffectsOn } from '../core/cards.js';
+import { renderAlert } from '../core/compose.js';
 import { errorMessage } from '../core/logger.js';
-import { filtersFor } from '../providers/filters.js';
 import { buildStatusReport } from '../core/status.js';
 import { commands } from './commands.js';
 import type { BotDeps } from './deps.js';
@@ -172,39 +170,34 @@ export async function handleTest(
     .subscribers(follow.id)
     .filter((subscriber) => subscriber.mode === 'ping')
     .map((subscriber) => subscriber.userId);
-  const data = provider.card(
-    event,
-    source,
-    filtersFor(provider, follow.filters),
-  );
-  const alert = buildAlertMessage(data, pings);
-  if (!deps.cards) {
-    const message = toDiscordMessage(alert);
-    await interaction.reply({
-      content: message.content ?? '',
-      components: message.components ?? [],
-      // A private preview: nobody is pinged, whatever it says.
-      allowedMentions: { parse: [] },
-      flags: MessageFlags.Ephemeral | MessageFlags.SuppressEmbeds,
-    });
-    return;
-  }
-
   // Drawing the card can take longer than Discord waits for an answer.
-  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-  const card = await deps.cards.make(data, {
-    category: provider.category,
-    theme: resolveTheme(deps.store, follow.theme, provider.category),
-    soundEffects: soundEffectsOn(deps.store),
+  if (deps.cards)
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  const { message: alert } = await renderAlert(deps.store, {
+    provider,
+    source,
+    event,
+    follow,
+    pings,
+    cards: deps.cards,
   });
   const message = toDiscordMessage(alert);
-  const file = cardAttachment(card, deps.cards.dir);
-  await interaction.editReply({
+  const file = deps.cards
+    ? cardAttachment(alert.card, deps.cards.dir)
+    : undefined;
+  const answer = {
     content: message.content ?? '',
     components: message.components ?? [],
     files: file ? [file] : [],
+    // A private preview: nobody is pinged, whatever it says.
     allowedMentions: { parse: [] },
-  });
+  };
+  if (deps.cards) await interaction.editReply(answer);
+  else
+    await interaction.reply({
+      ...answer,
+      flags: MessageFlags.Ephemeral | MessageFlags.SuppressEmbeds,
+    });
 }
 
 /** What went wrong at login, in words that say what to do. Never includes the token. */

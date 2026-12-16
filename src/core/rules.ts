@@ -4,7 +4,15 @@ import type { Provider } from '../providers/types.js';
 import { HOUR, MINUTE } from './clock.js';
 import { channelDestination, dmDestination } from './message.js';
 import { newNonce } from './notices.js';
-import { dropTimeFor, isDate, zonedTime } from './release.js';
+import {
+  clockLabel,
+  dropTimeFor,
+  isDate,
+  minutesLabel,
+  timeLabel,
+  zonedTime,
+} from './release.js';
+import { nextDigestAt } from './settings.js';
 
 /**
  * After an outage, items that came out longer ago than this go into one
@@ -26,8 +34,10 @@ export function isStale(publishedAt: number, now: number): boolean {
  * one message per channel (however many people follow it there), plus a DM
  * for anyone who chose DMs.
  *
- * - A follow whose filters turn the event down gets a skipped delivery with
- *   the reason, for the activity log, and nothing is posted.
+ * - A follow whose filters turn the event down, or that is paused, gets a
+ *   skipped delivery with the reason, for Activity, and nothing is posted.
+ * - A follow in a daily or weekly digest holds the alert for the next one.
+ * - Every alert that waits says why, for Activity.
  * - A release known only by its date goes out at each follow's drop time,
  *   plus its delay.
  * - An item that updates an earlier one (a stream ending) edits the messages
@@ -59,19 +69,53 @@ export function queueDeliveries(
     ? event.details.releaseDate
     : undefined;
   let queued = 0;
+  const zone = options.timeZone ?? 'UTC';
   const stale = !options.listedLate && isStale(event.publishedAt, now);
-  for (const follow of store.activeFollows(event.sourceId, now)) {
-    const out =
+  for (const follow of store.followsOf(event.sourceId)) {
+    if (follow.pausedUntil !== null && follow.pausedUntil > now) {
+      store.insertAlertDelivery(
+        {
+          eventId: event.id,
+          followId: follow.id,
+          destination: channelDestination(follow.channelId),
+          dueAt: now,
+          nonce: newNonce(),
+          skipped: `Not sent: the follow is paused until ${timeLabel(follow.pausedUntil, zone)}`,
+        },
+        now,
+      );
+      continue;
+    }
+    const dropTime =
       releaseDate === undefined
+        ? undefined
+        : dropTimeFor(store, provider, follow);
+    const out =
+      releaseDate === undefined || dropTime === undefined
         ? event.publishedAt
-        : zonedTime(
-            releaseDate,
-            dropTimeFor(store, provider, follow),
-            options.timeZone ?? 'UTC',
-          );
-    const dueAt = stale
-      ? now + DIGEST_GATHER_MS
-      : Math.max(now, out + follow.delayMinutes * MINUTE);
+        : zonedTime(releaseDate, dropTime, zone);
+    const ready = Math.max(now, out + follow.delayMinutes * MINUTE);
+    let dueAt: number;
+    let note: string | undefined;
+    const hold =
+      follow.deliveryMode === 'instant' ? undefined : follow.deliveryMode;
+    if (hold) {
+      dueAt = nextDigestAt(store, hold, ready, zone);
+      note = `Held for the ${hold} digest, ${timeLabel(dueAt, zone)}`;
+    } else if (stale) {
+      dueAt = now + DIGEST_GATHER_MS;
+      note =
+        'Came out while the bot was offline: waiting to join a "While I was offline" digest';
+    } else {
+      dueAt = ready;
+      if (dueAt > now)
+        note =
+          follow.delayMinutes > 0
+            ? `Held: this follow waits ${minutesLabel(follow.delayMinutes)} after a release`
+            : dropTime !== undefined
+              ? `Held for the drop time, ${clockLabel(dropTime)} (${zone})`
+              : `Held until it comes out, ${timeLabel(dueAt, zone)}`;
+    }
     const skipped = provider?.accepts?.(
       event,
       filtersFor(provider, follow.filters),
@@ -105,6 +149,8 @@ export function queueDeliveries(
           destination,
           dueAt,
           nonce: newNonce(),
+          ...(hold ? { hold } : {}),
+          ...(note ? { note } : {}),
         },
         now,
       );

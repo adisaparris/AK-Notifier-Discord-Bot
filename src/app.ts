@@ -22,6 +22,10 @@ import { VERSION } from './version.js';
 import { HEARTBEAT_KEY } from './heartbeat.js';
 import { START_PATH, startWeb } from './web/server.js';
 import type { FastifyInstance } from 'fastify';
+import { fileURLToPath } from 'node:url';
+import { applyPendingRestore } from './db/backup.js';
+import { discordDirectory } from './discord/directory.js';
+import { newNonce } from './core/notices.js';
 
 export interface App {
   engine: Engine;
@@ -45,6 +49,12 @@ export async function startApp(
   const { log } = options;
   const clock = options.clock ?? systemClock;
   const startedAt = clock.now();
+  // A restore uploaded from the dashboard is swapped in before anything opens it.
+  const replaced = applyPendingRestore(config.databasePath, startedAt);
+  if (replaced)
+    log.warn('Restored the database from a backup; the old one is kept', {
+      kept: replaced,
+    });
   const store = new Store(openDatabase(config.databasePath));
   const sources = createSources(config, {
     store,
@@ -125,15 +135,37 @@ export async function startApp(
     now: () => clock.now(),
     version: VERSION,
     timeZone: config.defaultTimeZone,
+    appDir: fileURLToPath(new URL('./dashboard/', import.meta.url)),
+    dashboard: {
+      store,
+      providers,
+      now: () => clock.now(),
+      timeZone: config.defaultTimeZone,
+      ownerId: config.ownerId,
+      version: VERSION,
+      startedAt,
+      log: log.child('dashboard'),
+      databasePath: config.databasePath,
+      dataDir: config.dataDir,
+      cards,
+      send: async (destination, message) => {
+        await sender.send(destination, message, newNonce());
+      },
+      directory: client ? discordDirectory(client, config.guildId) : undefined,
+      spotify: sources.spotify,
+      checkNow: (sourceId) => engine.scheduler.checkNow(sourceId),
+      // Docker starts the bot again after it stops cleanly.
+      restart: () => process.kill(process.pid, 'SIGTERM'),
+    },
     onSpotifyConnected: (account, expiresAt) =>
       engine.notices.notifyOwner(
         `spotify-connected:${clock.now()}`,
         `✅ Spotify is connected as ${account}. Reconnect by <t:${Math.floor(expiresAt / 1000)}:D>; I'll remind you before then. /follow finds podcasts now, and /setup can import your saved ones.`,
       ),
   }).catch((error: unknown): FastifyInstance | undefined => {
-    // The bot works without it; only the Spotify login needs it.
+    // The bot works without it; the dashboard and Spotify login need it.
     log.error(
-      'The web server could not start, so Spotify login is unavailable',
+      'The web server could not start, so the dashboard and Spotify login are unavailable',
       {
         error: errorMessage(error),
       },

@@ -601,6 +601,67 @@ The doctor should say `✓ ITAD_API_KEY working`.
 The bot respects a site's `robots.txt` for watched pages: if the site asks
 bots to stay away, the page can't be watched.
 
+## 14. Set up Phase 6
+
+Phase 6 adds the dashboard, text lines, digests, quiet hours, `/me` and
+custom themes. It needs no new keys. The dashboard is the private address
+from section 8.3, so check that entry is still there and nothing else
+changed:
+
+```bash
+tailscale serve status
+```
+
+It still lists port 8443 pointing at `http://127.0.0.1:8420`, beside the
+entries that were there before (leave those alone). If 8443 is gone, add it
+again with step 4 of section 8.3. Then update:
+
+```bash
+scripts/deploy.sh
+```
+
+Open `PUBLIC_URL` (like `https://homeserver.tail1234.ts.net:8443`) in a
+browser on one of your Tailscale devices. On a phone, **Add to Home Screen**
+gives it an icon of its own.
+
+## 15. Check Phase 6
+
+1. **It opens on your phone, away from home.** Turn Wi-Fi off, so the phone
+   is on mobile data, with the Tailscale app on. Open `PUBLIC_URL`: the
+   dashboard opens on **Home**.
+2. **It doesn't open outside your Tailscale network.** Turn the Tailscale
+   app off (or try a computer that isn't in your tailnet) and open the same
+   address: the browser can't reach it. A device in your tailnet signed in
+   as someone else gets "Not for you".
+3. **The preview is the post.** Open **Follows**, pick a follow, and change
+   its theme, card size or label colour. The preview redraws beside it.
+   Select **Send test**: the DM you get has the same picture as the preview.
+   **Save**, and the next alert posts that way. Each setting says whether
+   it is inherited (from its kind of alert, or the server) or changed, with
+   **Reset**.
+4. **Text lines.** In the editor's **Text line**, type `{title} is out {nope}`
+   and save: it is refused with "{nope} isn’t a variable", and a list of the
+   ones there are. The chips under it insert them.
+5. **Every alert says what happened to it.** Open **Activity**. Each alert
+   says sent, filtered, held, in a digest or failed, and why: for example
+   "Filtered out: Shorts are turned off" or "Held: quiet hours until 8:00
+   AM". **Resend** posts one again.
+6. **Quiet hours.** In Discord, run `/me`, select **Time zone and quiet
+   hours…** and set hours around now, then pick a follow in the list below
+   and select **DM me**. Its next alert is held (Activity says until when), and you
+   get one DM summary when quiet hours end. In a shared channel, the alert
+   still posts, without pinging you.
+7. **Digests.** In `/edit` (or the follow editor's **Delivery**), choose
+   **In the daily digest**. Alerts wait, and post together at the digest
+   time in **Settings** (6:00 PM to start).
+8. **Your own theme.** In **Themes**, select **Duplicate** on any theme,
+   change its colours, fonts, corners or grain, and watch the preview. Save
+   it, then pick it for a follow, a kind of alert, or your DMs in `/me`.
+9. **Backup.** In **Settings**, select **Download a backup** and keep the
+   file. **Restore** puts a backup back: it keeps the current database
+   beside it, then restarts the bot.
+10. **About** shows the TMDB, TVmaze, IsThereAnyDeal and GamerPower credits.
+
 ## Everyday use
 
 These commands run from `~/ak-notifier`.
@@ -613,11 +674,14 @@ These commands run from `~/ak-notifier`.
 | Stop the bot              | `docker compose stop bot`    |
 | Start it again            | `docker compose start bot`   |
 
-The database is `data/ak-notifier.db`. Nightly backups arrive in Phase 7.
+The database is `data/ak-notifier.db`. The dashboard's **Settings** makes a
+backup of it any time; nightly backups arrive in Phase 7.
 
 ## Trying it without Discord
 
 Set `DISCORD_MODE=offline` in `.env` and run `scripts/deploy.sh`. Nothing
 goes to Discord. Messages are written to `data/offline-discord.json`
 instead, and `scripts/fake.sh` works the same way. On a computer with Node 24,
-`npm run demo` runs the whole engine on saved samples, with no keys.
+`npm run demo` runs the whole engine on saved samples, with no keys, and
+`npm run demo:dashboard` opens the dashboard on them at
+`http://127.0.0.1:8421`.

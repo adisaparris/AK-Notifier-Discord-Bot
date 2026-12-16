@@ -550,6 +550,7 @@ export function createTwitchProvider(options: TwitchOptions = {}): Provider {
           facts: [`Ran ${length}`, ...(game ? [game] : [])],
           linkLabel: 'Videos',
           text: `${source.title} ended after ${length}: ${event.title}`,
+          vars: { duration: length },
           row: { title: event.title, detail: length },
         };
       }

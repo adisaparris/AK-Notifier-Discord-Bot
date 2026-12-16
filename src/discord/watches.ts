@@ -7,6 +7,7 @@ import { plainText, truncate } from '../core/alert.js';
 import { followItem } from '../core/follows.js';
 import { errorMessage } from '../core/logger.js';
 import { Notices } from '../core/notices.js';
+import { pageWatchPolicy } from '../core/settings.js';
 import { PAGE_ID, type PagePreview } from '../providers/sites/index.js';
 import {
   type PageWatch,
@@ -24,7 +25,9 @@ import { watchModal, watchView } from './watch-view.js';
 
 // Watching a page (PLAN.md section 5): the form, the preview of the text it
 // matched, and the owner's approval of watches from friends. The owner's
-// own watches start at once.
+// own watches start at once. Who may add one is a server setting (section
+// 7): friends with the owner's approval (the default), everyone, or only
+// the owner.
 
 interface Draft {
   watch: PageWatch;
@@ -43,6 +46,8 @@ export type FollowFn = (
 
 const EXPIRED = 'This menu has expired. Run /follow again.';
 const ONLY_OWNER = 'Only the owner can approve page watches.';
+const ONLY_OWNER_WATCHES =
+  'In this server only the owner can watch web pages. Ask them, or follow the site’s feed instead.';
 
 export class PageWatches {
   private readonly deps: BotDeps;
@@ -62,12 +67,29 @@ export class PageWatches {
     return provider.id === PAGE_ID || candidate.provider === PAGE_ID;
   }
 
+  /** Whether a friend's watch waits for the owner (the dashboard's Settings). */
+  private needsApproval(userId: string): boolean {
+    return (
+      userId !== this.deps.config.ownerId &&
+      pageWatchPolicy(this.deps.store) === 'approval'
+    );
+  }
+
+  private refused(userId: string): boolean {
+    return (
+      userId !== this.deps.config.ownerId &&
+      pageWatchPolicy(this.deps.store) === 'owner'
+    );
+  }
+
   /** Shows the page's text as the watch would see it, with the form's button. */
   async offer(
     interaction: RepliableInteraction,
     candidate: Candidate,
     channelId: string,
   ): Promise<void> {
+    if (this.refused(interaction.user.id))
+      return say(interaction, ONLY_OWNER_WATCHES, 'problem');
     const draft: Draft = {
       watch: parseWatchId(candidate.externalId),
       title: candidate.title,
@@ -140,7 +162,7 @@ export class PageWatches {
         title: draft.title,
         ...(draft.intro ? { intro: draft.intro } : {}),
         preview,
-        needsApproval: interaction.user.id !== this.deps.config.ownerId,
+        needsApproval: this.needsApproval(interaction.user.id),
       }),
     );
   }
@@ -151,7 +173,7 @@ export class PageWatches {
     token: string,
     draft: Draft,
   ): Promise<void> {
-    const { store, config, clock } = this.deps;
+    const { store, clock } = this.deps;
     const page = this.deps.providers.find((each) => each.id === PAGE_ID);
     if (!page) return say(interaction, EXPIRED, 'problem');
     this.drafts.delete(token);
@@ -160,7 +182,9 @@ export class PageWatches {
       title: draft.title,
       link: draft.watch.url,
     };
-    if (interaction.user.id === config.ownerId) {
+    if (this.refused(interaction.user.id))
+      return say(interaction, ONLY_OWNER_WATCHES, 'problem');
+    if (!this.needsApproval(interaction.user.id)) {
       await hold(interaction, 'update');
       return this.follow(interaction, page, candidate, draft.channelId);
     }

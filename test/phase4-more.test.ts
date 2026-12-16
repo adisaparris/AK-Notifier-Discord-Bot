@@ -14,7 +14,7 @@ import { upcomingLines } from '../src/core/upcoming.js';
 import { openDatabase } from '../src/db/database.js';
 import { Store } from '../src/db/store.js';
 import { upcomingView } from '../src/discord/upcoming-view.js';
-import { editView } from '../src/discord/views.js';
+import { BUILT_IN_THEME_OPTIONS, editView } from '../src/discord/views.js';
 import { STARFALL_COURIER } from '../src/providers/anime/fixtures.js';
 import { FixtureWeb } from '../src/providers/fixture-web.js';
 import { filtersFor } from '../src/providers/filters.js';
@@ -413,7 +413,8 @@ describe('settings and menus', () => {
           string,
           unknown
         >,
-        inheritedTheme: 'cinematic',
+        inheritedTheme: 'Cinematic',
+        themes: BUILT_IN_THEME_OPTIONS,
         serverDropTime: 8 * 60,
         subscribers: 1,
         now: p.clock.now(),

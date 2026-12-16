@@ -16,6 +16,7 @@ import { plainText, truncate } from '../core/alert.js';
 import { clockLabel, formatClock } from '../core/release.js';
 import type { Category } from '../providers/types.js';
 import { THEMES, type ThemeId } from '../render/themes.js';
+import type { ThemeOption } from './views.js';
 import { ALERT_CATEGORIES, CATEGORY_NAMES } from './commands.js';
 import { AMBER, t, themeSelect } from './views.js';
 
@@ -50,7 +51,8 @@ export type SpotifyState =
 
 export interface SetupInfo {
   channels: Partial<Record<SetupCategory, string>>;
-  defaultTheme: ThemeId;
+  defaultTheme: ThemeOption;
+  themes: readonly ThemeOption[];
   /** The server's drop time, in minutes after midnight. */
   dropTime: number;
   /** DEFAULT_TIME_ZONE, which the drop time is in. */
@@ -132,12 +134,12 @@ export function setupView(info: SetupInfo): ContainerBuilder {
   separator();
   container.addTextDisplayComponents(
     text(
-      `### Default theme\n**${THEMES[info.defaultTheme].name}**. /theme shows every theme as a card, and sets one per kind of alert.`,
+      `### Default theme\n**${plainText(info.defaultTheme.name)}**. /theme shows every theme as a card, and sets one per kind of alert.`,
     ),
   );
   container.addActionRowComponents(
     new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-      themeSelect('su:theme', info.defaultTheme),
+      themeSelect('su:theme', info.defaultTheme.id, info.themes),
     ),
   );
   container.addActionRowComponents(
@@ -196,8 +198,10 @@ export interface ThemeInfo {
   /** Undefined: the server default. */
   category: Category | undefined;
   /** The theme saved for this scope; null for a category using the default. */
-  current: ThemeId | null;
-  serverDefault: ThemeId;
+  current: ThemeOption | null;
+  serverDefault: ThemeOption;
+  /** Every theme, built-in and custom. */
+  themes: readonly ThemeOption[];
   soundEffects: boolean;
   /** The attached sample cards' file names by theme, when they could be drawn. */
   files: Partial<Record<ThemeId, string>>;
@@ -214,13 +218,13 @@ export function themeView(info: ThemeInfo): ContainerBuilder {
     : 'the server default';
   const current =
     info.current === null
-      ? `the server default (${THEMES[info.serverDefault].name})`
-      : THEMES[info.current].name;
+      ? `the server default (${plainText(info.serverDefault.name)})`
+      : plainText(info.current.name);
   const container = new ContainerBuilder()
     .setAccentColor(AMBER)
     .addTextDisplayComponents(
       text(
-        `## Themes for ${scope}\nNow: **${current}**. A follow’s own theme (in /edit) still wins.` +
+        `## Themes for ${scope}\nNow: **${current}**. A follow’s own theme (in /edit) still wins. Custom themes are made in the dashboard.` +
           (info.saved ? `\n✅ ${info.saved}` : ''),
       ),
     );
@@ -245,10 +249,11 @@ export function themeView(info: ThemeInfo): ContainerBuilder {
     new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
       themeSelect(
         `th:set:${info.category ?? 'default'}`,
-        info.current,
+        info.current?.id ?? null,
+        info.themes,
         info.category
           ? {
-              label: `Theme: server default (${THEMES[info.serverDefault].name})`,
+              label: `Theme: server default (${info.serverDefault.name})`,
               description: 'Follow the server’s default theme',
             }
           : undefined,

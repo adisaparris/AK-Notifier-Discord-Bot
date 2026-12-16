@@ -1,19 +1,22 @@
-import type {
-  ButtonInteraction,
-  ContainerBuilder,
-  ModalBuilder,
-  ModalSubmitInteraction,
-} from 'discord.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Config } from '../src/core/config.js';
 import { findCandidates } from '../src/core/find.js';
 import { silentLogger } from '../src/core/logger.js';
 import { dmDestination } from '../src/core/message.js';
+import { SETTING_KEYS } from '../src/core/settings.js';
 import type { BotDeps } from '../src/discord/deps.js';
-import { editView } from '../src/discord/views.js';
+import { BUILT_IN_THEME_OPTIONS, editView } from '../src/discord/views.js';
 import { PageWatches } from '../src/discord/watches.js';
 import { SHOP_URL } from '../src/providers/sites/fixtures.js';
 import { IGNORE_DATES } from '../src/providers/sites/page.js';
+import {
+  FakeInteraction,
+  ids,
+  inLimits,
+  type Json,
+  textOf,
+  walk,
+} from './discord-fakes.js';
 import {
   createPhase5,
   FRIEND,
@@ -25,145 +28,6 @@ import {
 
 // The Discord side of Phase 5: the page-watch form and its preview, the
 // owner's approval of a friend's watch, and the new /edit menus.
-
-type Json = Record<string, unknown>;
-
-function walk(node: unknown, found: Json[] = []): Json[] {
-  if (Array.isArray(node)) for (const child of node) walk(child, found);
-  else if (node && typeof node === 'object') {
-    const object = node as Json;
-    if (typeof object.type === 'number') found.push(object);
-    for (const key of ['components', 'component', 'accessory'])
-      if (key in object) walk(object[key], found);
-  }
-  return found;
-}
-
-const ids = (all: Json[]) =>
-  all.map((component) => component.custom_id).filter(Boolean) as string[];
-
-const textOf = (all: Json[]) =>
-  all
-    .map((component) =>
-      typeof component.content === 'string' ? component.content : '',
-    )
-    .join('\n');
-
-function inLimits(view: ContainerBuilder): Json[] {
-  const all = walk([view.toJSON()]);
-  expect(all.length).toBeLessThanOrEqual(40);
-  expect(textOf(all).length).toBeLessThanOrEqual(4000);
-  return all;
-}
-
-/** A click or form as discord.js hands it over, with only what the bot uses. */
-class FakeInteraction {
-  deferred = false;
-  replied = false;
-  readonly answers: { how: string; payload: unknown }[] = [];
-  modal: ModalBuilder | undefined;
-  readonly user: { id: string };
-  readonly customId: string;
-  readonly message: {
-    content: string;
-    flags: { has: () => boolean };
-  };
-  readonly fields: {
-    getTextInputValue: (key: string) => string;
-    getStringSelectValues: (key: string) => readonly string[];
-  };
-  private readonly kind: 'button' | 'modal' | 'command';
-
-  constructor(
-    kind: 'button' | 'modal' | 'command',
-    userId: string,
-    customId = '',
-    options: {
-      v2?: boolean;
-      content?: string;
-      values?: Record<string, string | string[]>;
-    } = {},
-  ) {
-    this.kind = kind;
-    this.user = { id: userId };
-    this.customId = customId;
-    this.message = {
-      content: options.content ?? '',
-      flags: { has: () => options.v2 ?? true },
-    };
-    const values = options.values ?? {};
-    this.fields = {
-      getTextInputValue: (key) => String(values[key] ?? ''),
-      getStringSelectValues: (key) => {
-        const value = values[key];
-        return Array.isArray(value) ? value : [];
-      },
-    };
-  }
-
-  isMessageComponent() {
-    return this.kind === 'button';
-  }
-  isModalSubmit() {
-    return this.kind === 'modal';
-  }
-  isFromMessage() {
-    return this.kind === 'modal';
-  }
-  isButton() {
-    return this.kind === 'button';
-  }
-  showModal(modal: ModalBuilder) {
-    this.modal = modal;
-    this.replied = true;
-    return Promise.resolve();
-  }
-  deferUpdate() {
-    this.deferred = true;
-    return Promise.resolve();
-  }
-  deferReply() {
-    this.deferred = true;
-    return Promise.resolve();
-  }
-  private answer(how: string, payload: unknown) {
-    this.answers.push({ how, payload });
-    this.replied = true;
-    return Promise.resolve();
-  }
-  update(payload: unknown) {
-    return this.answer('update', payload);
-  }
-  reply(payload: unknown) {
-    return this.answer('reply', payload);
-  }
-  editReply(payload: unknown) {
-    return this.answer('editReply', payload);
-  }
-
-  /** Every component in the last answer. */
-  last(): Json[] {
-    const payload = this.answers.at(-1)?.payload as
-      { components?: unknown[] } | undefined;
-    return walk(
-      (payload?.components ?? []).map((component) =>
-        component &&
-        typeof component === 'object' &&
-        'toJSON' in component &&
-        typeof component.toJSON === 'function'
-          ? (component.toJSON as () => unknown)()
-          : component,
-      ),
-    );
-  }
-
-  get asButton(): ButtonInteraction {
-    return this as unknown as ButtonInteraction;
-  }
-  get asModal(): ModalSubmitInteraction {
-    return this as unknown as ModalSubmitInteraction;
-  }
-}
 
 let p: Phase5;
 let watches: PageWatches;
@@ -342,6 +206,34 @@ describe('Phase 5: watching a page from Discord', { timeout: 30_000 }, () => {
   });
 });
 
+describe('Phase 6: who may watch pages', { timeout: 30_000 }, () => {
+  it('starts a friend’s watch at once when everyone may add one', async () => {
+    p.store.setSetting(SETTING_KEYS.pageWatches, 'everyone');
+    const { token, view } = await offer(FRIEND);
+    expect(textOf(view)).not.toContain('waits for the owner');
+    await watches.button(
+      new FakeInteraction('button', FRIEND, `pw:go:${token}`).asButton,
+    );
+    expect(followed).toEqual([
+      {
+        userId: FRIEND,
+        channelId: SITES,
+        title: 'Lantern Harbour Plush · Tiny Workshop Shop',
+      },
+    ]);
+    expect(p.store.pendingWatchRequests()).toEqual([]);
+  });
+
+  it('turns a friend away when only the owner may add one', async () => {
+    p.store.setSetting(SETTING_KEYS.pageWatches, 'owner');
+    const { token, view } = await offer(FRIEND);
+    expect(token).toBe('');
+    expect(textOf(view)).toContain('only the owner can watch web pages');
+    const own = await offer(OWNER);
+    expect(own.token).not.toBe('');
+  });
+});
+
 describe('Phase 5: /follow and /edit', { timeout: 30_000 }, () => {
   it('a Reddit link gets a plain answer', async () => {
     const found = await findCandidates(
@@ -372,7 +264,8 @@ describe('Phase 5: /follow and /edit', { timeout: 30_000 }, () => {
             string,
             unknown
           >,
-          inheritedTheme: 'cinematic',
+          inheritedTheme: 'Cinematic',
+          themes: BUILT_IN_THEME_OPTIONS,
           serverDropTime: 480,
           subscribers: 1,
           now: p.clock.now(),

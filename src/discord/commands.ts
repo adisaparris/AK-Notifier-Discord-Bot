@@ -6,8 +6,7 @@ import {
 } from 'discord.js';
 import type { Category } from '../providers/types.js';
 
-// The commands of PLAN.md section 3 that exist so far. /me arrives with
-// personal settings (Phase 6).
+// The commands of PLAN.md section 3.
 
 /** The "type" choices for /follow, by source ID. */
 export const FOLLOW_TYPES: { value: string; name: string }[] = [
@@ -161,6 +160,13 @@ export const upcomingCommand = new SlashCommandBuilder()
   .setDescription('The next 7 days of episodes, movies and scheduled streams')
   .setContexts(InteractionContextType.Guild);
 
+export const meCommand = new SlashCommandBuilder()
+  .setName('me')
+  .setDescription(
+    'Your own settings: ping or DM, quiet hours, time zone, DM theme',
+  )
+  .setContexts(InteractionContextType.Guild);
+
 export const commands = [
   setupCommand,
   followCommand,
@@ -169,6 +175,7 @@ export const commands = [
   editCommand,
   themeCommand,
   upcomingCommand,
+  meCommand,
   testCommand,
   statusCommand,
 ];

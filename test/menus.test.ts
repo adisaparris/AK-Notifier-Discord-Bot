@@ -7,6 +7,7 @@ import { Store } from '../src/db/store.js';
 import { commands } from '../src/discord/commands.js';
 import { importView, setupView, themeView } from '../src/discord/setup-view.js';
 import {
+  BUILT_IN_THEME_OPTIONS,
   editView,
   FOLLOWING_PAGE,
   followedView,
@@ -130,7 +131,8 @@ describe('menus stay inside Discord’s limits', () => {
         source,
         provider: youtube,
         filters: youtube.filters.parse({}) as Record<string, unknown>,
-        inheritedTheme: 'cinematic',
+        inheritedTheme: 'Cinematic',
+        themes: BUILT_IN_THEME_OPTIONS,
         serverDropTime: 480,
         subscribers: 2,
         now: NOW,
@@ -143,8 +145,21 @@ describe('menus stay inside Discord’s limits', () => {
       `ed:minlen:${follow.id}`,
       `ed:delay:${follow.id}`,
       `ed:words:${follow.id}`,
+      `ed:look:${follow.id}`,
       `ed:pause:${follow.id}`,
       `ed:remove:${follow.id}`,
+    ]);
+    const delay = edit.find((c) => c.custom_id === `ed:delay:${follow.id}`);
+    expect((delay?.options as Json[]).map((o) => o.value)).toEqual([
+      '0',
+      '5',
+      '15',
+      '30',
+      '60',
+      '120',
+      '360',
+      'daily',
+      'weekly',
     ]);
     const toggles = edit.find((c) => c.custom_id === `ed:toggles:${follow.id}`);
     expect(
@@ -213,7 +228,8 @@ describe('menus stay inside Discord’s limits', () => {
     const setup = checkLimits(
       setupView({
         channels: { youtube: CHANNEL },
-        defaultTheme: 'neon',
+        defaultTheme: { id: 'neon', name: 'Neon' },
+        themes: BUILT_IN_THEME_OPTIONS,
         dropTime: 8 * 60,
         timeZone: 'America/Chicago',
         spotify: {
@@ -246,7 +262,8 @@ describe('menus stay inside Discord’s limits', () => {
       themeView({
         category: 'podcasts',
         current: null,
-        serverDefault: 'cinematic',
+        serverDefault: { id: 'cinematic', name: 'Cinematic' },
+        themes: BUILT_IN_THEME_OPTIONS,
         soundEffects: true,
         files: { cinematic: 'theme-cinematic.png', neon: 'theme-neon.png' },
       }),
@@ -270,6 +287,7 @@ describe('menus stay inside Discord’s limits', () => {
       'edit',
       'theme',
       'upcoming',
+      'me',
       'test',
       'status',
     ]);

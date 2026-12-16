@@ -221,6 +221,7 @@ export function createFakeProvider(
           ? { art: event.details.art }
           : {}),
         text: `${source.title} ${code} is out now: ${event.title}`,
+        vars: { season: String(season), episode: String(episode) },
       };
     },
   };

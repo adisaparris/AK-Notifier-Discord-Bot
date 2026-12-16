@@ -67,6 +67,83 @@ export function zonedTime(
   return Math.max(first, second);
 }
 
+/** Minutes after midnight on a clock in this time zone at this moment. */
+export function localMinutes(time: number, timeZone: string): number {
+  const parts = partsIn(time, timeZone);
+  return (Number(parts.hour) % 24) * 60 + Number(parts.minute);
+}
+
+/** The date some days after this one: "2026-12-31" plus 1 is "2027-01-01". */
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** Day of the week of a date, 0 for Sunday. */
+export function weekday(date: string): number {
+  return new Date(`${date}T00:00:00Z`).getUTCDay();
+}
+
+/**
+ * The next moment after `after` that a clock in this time zone reads this
+ * time, on one of these days of the week (every day if not given).
+ */
+export function nextClockTime(
+  after: number,
+  minutes: number,
+  timeZone: string,
+  days?: readonly number[],
+): number {
+  let date = localDate(after, timeZone);
+  for (let tries = 0; tries < 9; tries++) {
+    if (!days || days.includes(weekday(date))) {
+      const at = zonedTime(date, minutes, timeZone);
+      if (at > after) return at;
+    }
+    date = addDays(date, 1);
+  }
+  throw new Error('No such time in the next week');
+}
+
+const labels = new Map<string, Intl.DateTimeFormat>();
+
+/** "Thu, Dec 17, 6:00 PM" in this time zone, for Activity and notes. */
+export function timeLabel(time: number, timeZone: string): string {
+  let format = labels.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+    labels.set(timeZone, format);
+  }
+  return format.format(time);
+}
+
+/** "30 minutes", "2 hours". */
+export function minutesLabel(minutes: number): string {
+  if (minutes === 0) return 'No delay';
+  if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  const hours = minutes / 60;
+  return hours === 1 ? '1 hour' : `${hours} hours`;
+}
+
+/** Is this a time zone name, such as America/Chicago? */
+export function isTimeZone(name: string): boolean {
+  if (name.trim() === '') return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** How far this time zone is ahead of UTC at this moment, in milliseconds. */
 function offsetAt(time: number, timeZone: string): number {
   const parts = partsIn(time, timeZone);

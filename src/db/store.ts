@@ -45,6 +45,12 @@ export interface FollowRow {
   textTemplate: string | null;
   pausedUntil: number | null;
   createdAt: number;
+  /** 'full', 'small' or 'none'; null: the category's or server's. */
+  cardSize: string | null;
+  /** '#RRGGBB' for the label colour; null: the theme's. */
+  accent: string | null;
+  /** Which buttons the alert shows; null: the server's. */
+  buttons: string[] | null;
 }
 
 export type SubscriberMode = 'ping' | 'dm' | 'silent';
@@ -99,7 +105,16 @@ export interface DeliveryRow {
   digestId: number | null;
   /** Edits only: the delivery whose message this one changes. */
   editOf: number | null;
+  /**
+   * Alerts: what they wait for ('daily', 'weekly' or 'quiet'). Digests:
+   * which kind they are; null is "While I was offline".
+   */
+  hold: DeliveryHold | null;
+  /** Why it waits, or what happened, for Activity. */
+  note: string | null;
 }
+
+export type DeliveryHold = 'daily' | 'weekly' | 'quiet';
 
 /** A friend's page watch, waiting for the owner (PLAN.md section 5). */
 export interface WatchRequestRow {
@@ -173,6 +188,48 @@ export interface FollowPatch {
   filters?: unknown;
   delayMinutes?: number;
   pausedUntil?: number | null;
+  deliveryMode?: FollowRow['deliveryMode'];
+  textTemplate?: string | null;
+  cardSize?: string | null;
+  accent?: string | null;
+  buttons?: string[] | null;
+}
+
+/** Someone's personal settings (PLAN.md section 7, "Per person"). */
+export interface UserRow {
+  userId: string;
+  timeZone: string | null;
+  /** Minutes after midnight in their time zone; both null when off. */
+  quietStart: number | null;
+  quietEnd: number | null;
+  dmTheme: string | null;
+  followLimit: number | null;
+  updatedAt: number;
+}
+
+export interface SavedThemeRow {
+  id: string;
+  name: string;
+  data: unknown;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface TemplateRow {
+  name: string;
+  text: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** One line of Activity: a delivery with what it was about. */
+export interface ActivityRow extends DeliveryRow {
+  eventTitle: string | null;
+  eventUrl: string | null;
+  publishedAt: number | null;
+  sourceId: number | null;
+  sourceTitle: string | null;
+  provider: string | null;
 }
 
 export class Store {
@@ -472,6 +529,28 @@ export class Store {
       sets.push('paused_until = ?');
       values.push(patch.pausedUntil);
     }
+    if (patch.deliveryMode !== undefined) {
+      sets.push('delivery_mode = ?');
+      values.push(patch.deliveryMode);
+    }
+    if (patch.textTemplate !== undefined) {
+      sets.push('text_template = ?');
+      values.push(patch.textTemplate);
+    }
+    if (patch.cardSize !== undefined) {
+      sets.push('card_size = ?');
+      values.push(patch.cardSize);
+    }
+    if (patch.accent !== undefined) {
+      sets.push('accent = ?');
+      values.push(patch.accent);
+    }
+    if (patch.buttons !== undefined) {
+      sets.push('buttons = ?');
+      values.push(
+        patch.buttons === null ? null : JSON.stringify(patch.buttons),
+      );
+    }
     if (sets.length === 0) return;
     // Built from the fixed column names above only, never from input.
     this.db
@@ -532,6 +611,31 @@ export class Store {
       userId,
     );
     return num(row?.n);
+  }
+
+  /** What someone is attached to, with how each reaches them, by title. */
+  subscriptionsOf(userId: string): {
+    followId: number;
+    mode: SubscriberMode;
+    channelId: string;
+    sourceTitle: string;
+    provider: string;
+  }[] {
+    return this.all(
+      `SELECT s.follow_id, s.mode, f.channel_id, src.title, src.provider
+       FROM subscribers s
+       JOIN follows f ON f.id = s.follow_id
+       JOIN sources src ON src.id = f.source_id
+       WHERE s.user_id = ?
+       ORDER BY src.title COLLATE NOCASE, s.follow_id`,
+      userId,
+    ).map((row) => ({
+      followId: num(row.follow_id),
+      mode: str(row.mode) as SubscriberMode,
+      channelId: str(row.channel_id),
+      sourceTitle: str(row.title),
+      provider: str(row.provider),
+    }));
   }
 
   /** The follow IDs someone is attached to. */
@@ -630,13 +734,17 @@ export class Store {
       dueAt: number;
       nonce: string;
       skipped?: string;
+      /** What it waits for: a digest, or the end of someone's quiet hours. */
+      hold?: DeliveryHold;
+      /** Why it waits, for Activity. */
+      note?: string;
     },
     now: number,
   ): boolean {
     return (
       this.run(
-        `INSERT INTO deliveries (kind, event_id, follow_id, destination, status, last_error, due_at, next_attempt_at, nonce, created_at)
-         VALUES ('alert', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO deliveries (kind, event_id, follow_id, destination, status, last_error, due_at, next_attempt_at, nonce, created_at, hold, note)
+         VALUES ('alert', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT DO NOTHING`,
         input.eventId,
         input.followId,
@@ -647,6 +755,8 @@ export class Store {
         input.dueAt,
         input.nonce,
         now,
+        input.hold ?? null,
+        input.note?.slice(0, 500) ?? null,
       ).changes > 0
     );
   }
@@ -694,41 +804,331 @@ export class Store {
     ).map(toDelivery);
   }
 
-  /** Queues one digest in place of these alerts, which are marked as gathered into it. */
+  /**
+   * Queues one digest in place of these alerts, which are marked as gathered
+   * into it. `hold` is the kind of digest: undefined for "While I was offline".
+   */
   insertDigest(
     input: {
       destination: Destination;
       deliveryIds: readonly number[];
       nonce: string;
+      hold?: DeliveryHold;
+      /** What Activity says about each alert gathered. */
+      gathered?: string;
     },
     now: number,
   ): number {
     return this.transaction(() => {
       const row = must(
         this.get(
-          `INSERT INTO deliveries (kind, notice_key, destination, due_at, next_attempt_at, nonce, created_at)
-           VALUES ('digest', ?, ?, ?, ?, ?, ?)
+          `INSERT INTO deliveries (kind, notice_key, destination, due_at, next_attempt_at, nonce, created_at, hold)
+           VALUES ('digest', ?, ?, ?, ?, ?, ?, ?)
            RETURNING id`,
-          `digest:${input.destination}:${input.deliveryIds[0] ?? 0}`,
+          `digest:${input.hold ? `${input.hold}:` : ''}${input.destination}:${input.deliveryIds[0] ?? 0}`,
           input.destination,
           now,
           now,
           input.nonce,
           now,
+          input.hold ?? null,
         ),
       );
       const id = num(row.id);
       for (const deliveryId of input.deliveryIds) {
         this.run(
-          `UPDATE deliveries SET status = 'skipped', digest_id = ?,
-             last_error = 'Sent in a "While I was offline" digest'
+          `UPDATE deliveries SET status = 'skipped', digest_id = ?, last_error = ?
            WHERE id = ? AND status = 'pending'`,
           id,
+          input.gathered ?? 'Sent in a "While I was offline" digest',
           deliveryId,
         );
       }
       return id;
     });
+  }
+
+  /**
+   * Alerts held for the same digest and destination that are due now: what
+   * a daily, weekly or quiet-hours digest gathers.
+   */
+  heldAlerts(
+    destination: Destination,
+    hold: DeliveryHold,
+    now: number,
+  ): DeliveryRow[] {
+    return this.all(
+      `SELECT d.* FROM deliveries d JOIN events e ON e.id = d.event_id
+       WHERE d.kind = 'alert' AND d.status = 'pending' AND d.destination = ?
+         AND d.hold = ? AND d.next_attempt_at <= ?
+       ORDER BY e.published_at, d.id`,
+      destination,
+      hold,
+      now,
+    ).map(toDelivery);
+  }
+
+  /** Holds a waiting alert or digest until later, with the reason. */
+  holdDelivery(
+    id: number,
+    until: number,
+    note: string,
+    hold?: DeliveryHold,
+  ): void {
+    this.run(
+      `UPDATE deliveries SET next_attempt_at = ?, note = ?, hold = COALESCE(?, hold)
+       WHERE id = ? AND status = 'pending'`,
+      until,
+      note.slice(0, 500),
+      hold ?? null,
+      id,
+    );
+  }
+
+  /** Adds to what Activity says about a delivery. */
+  setNote(id: number, note: string): void {
+    this.run(
+      'UPDATE deliveries SET note = ? WHERE id = ?',
+      note.slice(0, 500),
+      id,
+    );
+  }
+
+  /**
+   * After the digest times change: alerts held for that digest go at the
+   * new time instead, with a matching note.
+   */
+  rescheduleHolds(
+    hold: 'daily' | 'weekly',
+    at: number,
+    note: string,
+    now: number,
+  ): number {
+    return Number(
+      this.run(
+        `UPDATE deliveries SET next_attempt_at = ?, due_at = ?, note = ?
+         WHERE status = 'pending' AND hold = ? AND attempts = 0 AND next_attempt_at > ?`,
+        at,
+        at,
+        note,
+        hold,
+        now,
+      ).changes,
+    );
+  }
+
+  /**
+   * Resend from Activity: the delivery goes back in the queue as new, built
+   * again with today's settings, and sent with a new nonce so Discord
+   * doesn't drop it as a repeat.
+   */
+  resendDelivery(id: number, nonce: string, now: number): boolean {
+    return (
+      this.run(
+        `UPDATE deliveries SET status = 'pending', attempts = 0, attempt_started_at = NULL,
+           payload = NULL, message_id = NULL, sent_at = NULL, last_error = NULL,
+           digest_id = NULL, hold = CASE WHEN kind = 'digest' THEN hold ELSE NULL END,
+           note = 'Resent from the dashboard', nonce = ?, due_at = ?, next_attempt_at = ?
+         WHERE id = ? AND kind IN ('alert', 'notice', 'digest') AND status <> 'sending'`,
+        nonce,
+        now,
+        now,
+        id,
+      ).changes > 0
+    );
+  }
+
+  /**
+   * Activity, newest first: alerts, digests and notices with what they were
+   * about. `status` narrows it; `query` matches the source or item title.
+   */
+  activity(options: {
+    limit: number;
+    before?: number;
+    status?: DeliveryStatus[];
+    query?: string;
+    followId?: number;
+  }): ActivityRow[] {
+    const where = ["d.kind <> 'edit'"];
+    const values: SQLInputValue[] = [];
+    if (options.before !== undefined) {
+      where.push('d.id < ?');
+      values.push(options.before);
+    }
+    if (options.status && options.status.length > 0) {
+      where.push(`d.status IN (${options.status.map(() => '?').join(', ')})`);
+      values.push(...options.status);
+    }
+    if (options.followId !== undefined) {
+      where.push('d.follow_id = ?');
+      values.push(options.followId);
+    }
+    if (options.query) {
+      where.push(
+        "(s.title LIKE ? ESCAPE '\\' OR e.title LIKE ? ESCAPE '\\' OR d.notice_text LIKE ? ESCAPE '\\')",
+      );
+      const like = `%${options.query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      values.push(like, like, like);
+    }
+    // Built from fixed text above only; every value is a parameter.
+    return this.db
+      .prepare(
+        `SELECT d.*, e.title AS event_title, e.url AS event_url,
+                e.published_at AS event_published_at,
+                s.id AS joined_source_id, s.title AS source_title, s.provider AS source_provider
+         FROM deliveries d
+         LEFT JOIN events e ON e.id = d.event_id
+         LEFT JOIN sources s ON s.id = e.source_id
+         WHERE ${where.join(' AND ')}
+         ORDER BY d.id DESC LIMIT ?`,
+      )
+      .all(...values, options.limit)
+      .map((row) => ({
+        ...toDelivery(row),
+        eventTitle: optStr(row.event_title),
+        eventUrl: optStr(row.event_url),
+        publishedAt: optNum(row.event_published_at),
+        sourceId: optNum(row.joined_source_id),
+        sourceTitle: optStr(row.source_title),
+        provider: optStr(row.source_provider),
+      }));
+  }
+
+  // ---- people ---------------------------------------------------------------
+
+  getUser(userId: string): UserRow | undefined {
+    const row = this.get('SELECT * FROM users WHERE user_id = ?', userId);
+    return row && toUser(row);
+  }
+
+  /** Everyone with personal settings, plus everyone attached to a follow. */
+  people(): { userId: string; follows: number; user: UserRow | undefined }[] {
+    const ids = new Set<string>();
+    for (const row of this.all(
+      'SELECT user_id FROM users UNION SELECT user_id FROM subscribers',
+    ))
+      ids.add(str(row.user_id));
+    return [...ids].sort().map((userId) => ({
+      userId,
+      follows: this.subscriptionCount(userId),
+      user: this.getUser(userId),
+    }));
+  }
+
+  /** Changes someone's settings. Only the fields given change. */
+  updateUser(
+    userId: string,
+    patch: Partial<Omit<UserRow, 'userId' | 'updatedAt'>>,
+    now: number,
+  ): UserRow {
+    const current = this.getUser(userId);
+    const next: UserRow = {
+      userId,
+      timeZone: null,
+      quietStart: null,
+      quietEnd: null,
+      dmTheme: null,
+      followLimit: null,
+      ...current,
+      ...patch,
+      updatedAt: now,
+    };
+    this.run(
+      `INSERT INTO users (user_id, time_zone, quiet_start, quiet_end, dm_theme, follow_limit, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (user_id) DO UPDATE SET
+         time_zone = excluded.time_zone, quiet_start = excluded.quiet_start,
+         quiet_end = excluded.quiet_end, dm_theme = excluded.dm_theme,
+         follow_limit = excluded.follow_limit, updated_at = excluded.updated_at`,
+      userId,
+      next.timeZone,
+      next.quietStart,
+      next.quietEnd,
+      next.dmTheme,
+      next.followLimit,
+      now,
+    );
+    return next;
+  }
+
+  // ---- custom themes and saved text lines -------------------------------------
+
+  savedThemes(): SavedThemeRow[] {
+    return this.all('SELECT * FROM themes ORDER BY name COLLATE NOCASE').map(
+      toSavedTheme,
+    );
+  }
+
+  getSavedTheme(id: string): SavedThemeRow | undefined {
+    const row = this.get('SELECT * FROM themes WHERE id = ?', id);
+    return row && toSavedTheme(row);
+  }
+
+  /** Saves a theme. False if another theme already has the name. */
+  saveTheme(
+    input: { id: string; name: string; data: unknown },
+    now: number,
+  ): boolean {
+    const clash = this.get(
+      'SELECT id FROM themes WHERE name = ? COLLATE NOCASE AND id <> ?',
+      input.name,
+      input.id,
+    );
+    if (clash) return false;
+    this.run(
+      `INSERT INTO themes (id, name, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET name = excluded.name, data = excluded.data,
+         updated_at = excluded.updated_at`,
+      input.id,
+      input.name,
+      JSON.stringify(input.data),
+      now,
+      now,
+    );
+    return true;
+  }
+
+  /**
+   * Deletes a theme. Follows, people and settings that used it go back to
+   * what they inherit.
+   */
+  deleteTheme(id: string): boolean {
+    return this.transaction(() => {
+      this.run('UPDATE follows SET theme = NULL WHERE theme = ?', id);
+      this.run('UPDATE users SET dm_theme = NULL WHERE dm_theme = ?', id);
+      this.run(
+        'DELETE FROM settings WHERE value = ? AND key LIKE ?',
+        id,
+        '%theme%',
+      );
+      return this.run('DELETE FROM themes WHERE id = ?', id).changes > 0;
+    });
+  }
+
+  templates(): TemplateRow[] {
+    return this.all('SELECT * FROM templates ORDER BY name COLLATE NOCASE').map(
+      (row) => ({
+        name: str(row.name),
+        text: str(row.text),
+        createdAt: num(row.created_at),
+        updatedAt: num(row.updated_at),
+      }),
+    );
+  }
+
+  saveTemplate(name: string, text: string, now: number): void {
+    this.run(
+      `INSERT INTO templates (name, text, created_at, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (name) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at`,
+      name,
+      text,
+      now,
+      now,
+    );
+  }
+
+  deleteTemplate(name: string): boolean {
+    return this.run('DELETE FROM templates WHERE name = ?', name).changes > 0;
   }
 
   /** The alerts a digest gathered, oldest item first. */
@@ -1222,6 +1622,31 @@ function toFollow(row: Row): FollowRow {
     textTemplate: optStr(row.text_template),
     pausedUntil: optNum(row.paused_until),
     createdAt: num(row.created_at),
+    cardSize: optStr(row.card_size),
+    accent: optStr(row.accent),
+    buttons: json<string[] | null>(row.buttons, null),
+  };
+}
+
+function toUser(row: Row): UserRow {
+  return {
+    userId: str(row.user_id),
+    timeZone: optStr(row.time_zone),
+    quietStart: optNum(row.quiet_start),
+    quietEnd: optNum(row.quiet_end),
+    dmTheme: optStr(row.dm_theme),
+    followLimit: optNum(row.follow_limit),
+    updatedAt: num(row.updated_at),
+  };
+}
+
+function toSavedTheme(row: Row): SavedThemeRow {
+  return {
+    id: str(row.id),
+    name: str(row.name),
+    data: json<unknown>(row.data, {}),
+    createdAt: num(row.created_at),
+    updatedAt: num(row.updated_at),
   };
 }
 
@@ -1301,5 +1726,7 @@ function toDelivery(row: Row): DeliveryRow {
     createdAt: num(row.created_at),
     digestId: optNum(row.digest_id),
     editOf: optNum(row.edit_of),
+    hold: optStr(row.hold) as DeliveryHold | null,
+    note: optStr(row.note),
   };
 }

@@ -308,6 +308,7 @@ export function createMangaProvider(options: MangaOptions = {}): Provider {
       return {
         label: 'New chapter',
         name: source.title,
+        ...(chapter ? { vars: { chapter } } : {}),
         title,
         facts: [
           ...(event.title ? [number] : []),

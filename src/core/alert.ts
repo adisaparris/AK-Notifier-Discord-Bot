@@ -1,6 +1,7 @@
 import { escapeMarkdown } from 'discord.js';
 import type { CardData } from '../providers/types.js';
 import type { OutgoingMessage } from './message.js';
+import { applyTemplate, templateValues } from './templates.js';
 
 // Builds the plain text line of an alert (PLAN.md section 3):
 // name first, mentions last, under 100 characters before the mentions,
@@ -33,23 +34,45 @@ export function truncate(text: string, limit: number): string {
     .trimEnd()}…`;
 }
 
-export function textLine(card: CardData): string {
-  return truncate(card.text ?? `${card.name}: ${card.title}`, TEXT_LINE_LIMIT);
+/** How the text line is written: a follow's template (core/templates.ts). */
+export interface TextOptions {
+  template?: string | undefined;
+  /** When the item came out, for {time}. */
+  publishedAt?: number;
+}
+
+/**
+ * The alert's text line: the template filled in, or the source's own line.
+ * A credit a service's terms require stays at the end whatever the template.
+ */
+export function textLine(card: CardData, options: TextOptions = {}): string {
+  const own = card.text ?? `${card.name}: ${card.title}`;
+  if (!options.template) return truncate(own, TEXT_LINE_LIMIT);
+  const line =
+    applyTemplate(
+      options.template,
+      templateValues(card, options.publishedAt),
+    ) || own;
+  const credit = card.credit;
+  if (!credit || line.includes(credit)) return truncate(line, TEXT_LINE_LIMIT);
+  return `${truncate(line, TEXT_LINE_LIMIT - Array.from(credit).length - 1)} ${credit}`;
 }
 
 export function buildAlertMessage(
   card: CardData,
   pingUserIds: readonly string[],
   meta?: OutgoingMessage['meta'],
+  options: TextOptions & { linkButton?: boolean } = {},
 ): OutgoingMessage {
   const users = [...new Set(pingUserIds)];
   const mentions = users.map((id) => `<@${id}>`).join(' ');
-  const line = plainText(textLine(card));
+  // {time}'s <t:…:t> passes through plainText unchanged.
+  const line = plainText(textLine(card, options));
   const message: OutgoingMessage = {
     content: mentions ? `${line} ${mentions}` : line,
     allowedUserIds: users,
   };
-  if (card.link && isWebLink(card.link)) {
+  if (options.linkButton !== false && card.link && isWebLink(card.link)) {
     message.linkButton = {
       label: card.spotify ? SPOTIFY_BUTTON : card.linkLabel,
       url: card.link,

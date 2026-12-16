@@ -301,6 +301,9 @@ export function createDealsProvider(options: {
         ...(event.url ? { link: event.url } : {}),
         linkLabel: 'View deal',
         text: `${name} is ${dollars(deal.price)} at ${deal.shop} (${deal.cut}% off) · IsThereAnyDeal`,
+        // IsThereAnyDeal's terms: always credited.
+        credit: '· IsThereAnyDeal',
+        vars: { price: dollars(deal.price), discount: `${deal.cut}%` },
         row: { title: name, detail: `${title}, -${deal.cut}%` },
       };
     },

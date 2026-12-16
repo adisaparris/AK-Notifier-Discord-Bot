@@ -480,6 +480,7 @@ export function createTvProvider(options: TvOptions): Provider {
           text: whole
             ? `${source.title} season ${season} is out: ${count} episodes`
             : `${source.title}: ${count} new episodes of season ${season}`,
+          vars: { season: String(season) },
           row: { title, ...(network ? { detail: network } : {}) },
         };
       }
@@ -515,6 +516,13 @@ export function createTvProvider(options: TvOptions): Provider {
             ? `${source.title} ${code} is out now`
             : `${source.title} ${code} is out now: ${event.title}`,
         row: { title, ...(runtime > 0 ? { detail: `${runtime} min` } : {}) },
+        vars: {
+          ...(Number.isFinite(season) && season > 0
+            ? { season: String(season) }
+            : {}),
+          ...(number === null ? {} : { episode: String(number) }),
+          ...(runtime > 0 ? { duration: `${runtime} min` } : {}),
+        },
       };
     },
   };

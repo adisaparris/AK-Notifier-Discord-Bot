@@ -1,12 +1,16 @@
 import type { DeliveryRow, Store } from '../db/store.js';
 import { type Clock, HOUR, MINUTE, SECOND, utcDay } from './clock.js';
 import { errorMessage, type Logger } from './logger.js';
+import { digestTitle } from './compose.js';
 import {
   type Destination,
+  dmDestination,
   type OutgoingMessage,
   parseDestination,
 } from './message.js';
 import { newNonce, type Notices } from './notices.js';
+import { quietUntil } from './people.js';
+import { timeLabel } from './release.js';
 import { isStale, STALE_AFTER_MS } from './rules.js';
 
 /** What the delivery worker needs from Discord (or the offline stand-in). */
@@ -77,6 +81,8 @@ export interface DeliveryWorkerOptions {
   buildMessage: (delivery: DeliveryRow) => BuiltMessage | Promise<BuiltMessage>;
   /** Runs after Discord accepted a message and before it is recorded. */
   afterSend?: (delivery: DeliveryRow, message: OutgoingMessage) => void;
+  /** The server's time zone, for quiet hours of people who haven't set their own. */
+  timeZone?: string;
 }
 
 /**
@@ -148,6 +154,7 @@ export class DeliveryWorker {
       }
       if (found) {
         store.markSent(delivery.id, found, clock.now());
+        if (delivery.payload) this.afterSent(delivery, delivery.payload);
         log.info(
           'An interrupted message had arrived before the restart; not sending it again',
           {
@@ -186,8 +193,11 @@ export class DeliveryWorker {
   private async attempt(delivery: DeliveryRow): Promise<void> {
     const { store, sender, clock, log } = this.options;
 
-    if (delivery.kind === 'alert' && (await this.gatherDigest(delivery)))
-      return;
+    if (delivery.kind === 'alert') {
+      if (delivery.hold) return this.gatherHeld(delivery, delivery.hold);
+      if (await this.gatherDigest(delivery)) return;
+    }
+    if (!delivery.payload && this.heldForQuietHours(delivery)) return;
     let editing: string | undefined;
     if (delivery.kind === 'edit') {
       editing = this.editTarget(delivery);
@@ -240,6 +250,7 @@ export class DeliveryWorker {
     }
     this.options.afterSend?.(delivery, message);
     store.markSent(delivery.id, messageId, clock.now());
+    this.afterSent(delivery, message);
     log.info('Sent', {
       delivery: delivery.id,
       kind: delivery.kind,
@@ -276,6 +287,101 @@ export class DeliveryWorker {
     const digest = store.getDelivery(digestId);
     if (digest) await this.attempt(digest);
     return true;
+  }
+
+  /**
+   * A daily or weekly digest, or someone's quiet-hours summary, is due: every
+   * alert held for it at this destination goes out as one message.
+   */
+  private async gatherHeld(
+    delivery: DeliveryRow,
+    hold: NonNullable<DeliveryRow['hold']>,
+  ): Promise<void> {
+    const { store, clock, log } = this.options;
+    const now = clock.now();
+    const held = store.heldAlerts(delivery.destination, hold, now);
+    if (held.length === 0) return;
+    const digestId = store.insertDigest(
+      {
+        destination: delivery.destination,
+        deliveryIds: held.map((alert) => alert.id),
+        nonce: newNonce(),
+        hold,
+        gathered:
+          hold === 'quiet'
+            ? 'Sent in the summary when quiet hours ended'
+            : `Sent in the ${digestTitle(hold).toLowerCase()}`,
+      },
+      now,
+    );
+    log.info('Gathered held alerts into one message', {
+      to: delivery.destination,
+      kind: hold,
+      alerts: held.length,
+    });
+    const digest = store.getDelivery(digestId);
+    if (digest) await this.attempt(digest);
+  }
+
+  /**
+   * A DM to someone in quiet hours waits until they end. An alert joins
+   * their summary; a digest just waits.
+   */
+  private heldForQuietHours(delivery: DeliveryRow): boolean {
+    if (delivery.kind !== 'alert' && delivery.kind !== 'digest') return false;
+    const { type, id } = parseDestination(delivery.destination);
+    if (type !== 'dm') return false;
+    const { store, clock } = this.options;
+    const zone = this.options.timeZone ?? 'UTC';
+    const until = quietUntil(store, id, clock.now(), zone);
+    if (until === undefined) return false;
+    store.holdDelivery(
+      delivery.id,
+      until,
+      `Held: quiet hours until ${timeLabel(until, zone)}`,
+      delivery.kind === 'alert' ? 'quiet' : undefined,
+    );
+    return true;
+  }
+
+  /**
+   * After a channel message that left out people in quiet hours: each gets
+   * the alerts in a summary DM when their quiet hours end, and Activity says
+   * who wasn't pinged.
+   */
+  private afterSent(delivery: DeliveryRow, message: OutgoingMessage): void {
+    const quiet = message.meta?.quiet ?? [];
+    if (quiet.length === 0) return;
+    const { store, clock } = this.options;
+    const now = clock.now();
+    const zone = this.options.timeZone ?? 'UTC';
+    const alerts =
+      delivery.kind === 'digest'
+        ? store.digestMembers(delivery.id)
+        : [delivery];
+    const where = parseDestination(delivery.destination);
+    for (const user of quiet) {
+      const until = quietUntil(store, user, now, zone) ?? now;
+      for (const alert of alerts) {
+        if (alert.eventId === null || alert.followId === null) continue;
+        store.insertAlertDelivery(
+          {
+            eventId: alert.eventId,
+            followId: alert.followId,
+            destination: dmDestination(user),
+            dueAt: until,
+            nonce: newNonce(),
+            hold: 'quiet',
+            note: `Not pinged in <#${where.id}> during quiet hours: in their summary at ${timeLabel(until, zone)}`,
+          },
+          now,
+        );
+      }
+    }
+    store.setNote(
+      delivery.id,
+      `Posted without pinging ${quiet.map((user) => `<@${user}>`).join(', ')} (quiet hours)`,
+    );
   }
 
   /**

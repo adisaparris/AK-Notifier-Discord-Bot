@@ -56,8 +56,14 @@ export function createEngine(options: EngineOptions): Engine {
     log: options.log.child('delivery'),
     notices,
     buildMessage: (delivery) =>
-      composeMessage(options.store, providers, delivery, options.cards),
+      composeMessage(options.store, providers, delivery, options.cards, {
+        now: options.clock.now(),
+        ...(options.timeZone === undefined
+          ? {}
+          : { timeZone: options.timeZone }),
+      }),
     ...(options.afterSend ? { afterSend: options.afterSend } : {}),
+    ...(options.timeZone === undefined ? {} : { timeZone: options.timeZone }),
   });
   return { store: options.store, providers, notices, scheduler, worker };
 }

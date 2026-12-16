@@ -1,3 +1,4 @@
+import type { Category } from '../providers/types.js';
 import type { Family } from './fonts.js';
 
 // The four themes, one block of settings each, used by the cards now and by
@@ -42,6 +43,11 @@ export interface Theme {
   corners: number;
   /** Film grain opacity, 0 for none. */
   grain: number;
+  /**
+   * Custom themes only: a layout other than the usual for some kinds of
+   * alert, such as YouTube on Backdrop.
+   */
+  layouts?: Partial<Record<Category, Layout>>;
 }
 
 export const THEMES: Record<ThemeId, Theme> = {

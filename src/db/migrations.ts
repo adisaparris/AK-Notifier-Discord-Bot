@@ -198,4 +198,43 @@ export const MIGRATIONS: readonly string[] = [
   CREATE INDEX watch_requests_pending ON watch_requests (status, user_id);
   ALTER TABLE deliveries ADD COLUMN notice_actions TEXT;
   `,
+
+  // Phase 6: personal settings, custom themes and text lines, more per-follow
+  // settings, and why an alert waits (PLAN.md sections 4 and 7).
+  `
+  CREATE TABLE users (
+    user_id      TEXT    PRIMARY KEY,           -- Discord ID
+    time_zone    TEXT,                          -- NULL: the server's
+    quiet_start  INTEGER,                       -- minutes after midnight, their time; NULL: none
+    quiet_end    INTEGER,
+    dm_theme     TEXT,                          -- NULL: the follow's theme
+    follow_limit INTEGER,                       -- NULL: the server's
+    updated_at   INTEGER NOT NULL
+  );
+
+  CREATE TABLE themes (
+    id          TEXT    PRIMARY KEY,            -- what follows and settings point to
+    name        TEXT    NOT NULL UNIQUE,
+    data        TEXT    NOT NULL,               -- JSON: colours, fonts, corners, texture, layouts
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL
+  );
+
+  CREATE TABLE templates (
+    name        TEXT    PRIMARY KEY,
+    text        TEXT    NOT NULL,
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL
+  );
+
+  ALTER TABLE follows ADD COLUMN card_size TEXT;  -- NULL: the category's or server's
+  ALTER TABLE follows ADD COLUMN accent TEXT;     -- '#RRGGBB'; NULL: the theme's
+  ALTER TABLE follows ADD COLUMN buttons TEXT;    -- JSON list; NULL: the server's
+
+  -- Alerts: what they wait for ('daily', 'weekly' or 'quiet'); digests: which
+  -- kind they are ('offline' when NULL). The note says why, for Activity.
+  ALTER TABLE deliveries ADD COLUMN hold TEXT;
+  ALTER TABLE deliveries ADD COLUMN note TEXT;
+  CREATE INDEX deliveries_hold ON deliveries (hold, destination, status);
+  `,
 ];

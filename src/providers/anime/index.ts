@@ -350,6 +350,7 @@ export function createAnimeProvider(options: AnimeOptions = {}): Provider {
             }),
         text: `${name} episode ${episode} is out now`,
         row: { title: `${name}: ${title}` },
+        vars: { episode: String(episode) },
       };
     },
   };

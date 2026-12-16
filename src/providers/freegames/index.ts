@@ -207,6 +207,9 @@ export function createFreeGamesProvider(
         ...(event.url ? { link: event.url } : {}),
         linkLabel: 'Get it',
         text: `${event.title} is free on ${where}${ends ? ` until ${ends}` : ''} · via GamerPower`,
+        // GamerPower asks for a link back.
+        credit: '· via GamerPower',
+        vars: { price: 'Free', discount: '100%' },
         row: { title: event.title, detail: `Free on ${where}` },
       };
     },

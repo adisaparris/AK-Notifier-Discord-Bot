@@ -6,6 +6,10 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
+# The dashboard (Vite) builds into dist/dashboard; its icons come from the
+# approved brand/avatar.svg.
+COPY dashboard ./dashboard
+COPY brand/avatar.svg ./brand/avatar.svg
 # The cards use two or three weights of each font, as WOFF: the rest of the
 # @fontsource files (about 190 MB) are deleted.
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund \

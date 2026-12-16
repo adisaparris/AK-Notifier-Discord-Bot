@@ -23,8 +23,16 @@ export interface OutgoingMessage {
    * same row as the link button.
    */
   actions?: MessageAction[];
-  /** Never sent. Lets the fake source ask for a simulated crash (see providers/fake). */
-  meta?: { crashAfterSend?: boolean };
+  /** Never sent. */
+  meta?: {
+    /** Lets the fake source ask for a simulated crash (see providers/fake). */
+    crashAfterSend?: boolean;
+    /**
+     * People not pinged because they are in quiet hours. Once the message
+     * is sent, each is queued a summary DM for when their quiet hours end.
+     */
+    quiet?: string[];
+  };
 }
 
 export interface MessageAction {

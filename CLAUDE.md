@@ -14,21 +14,22 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
 
 ## Commands
 
-| Command             | What it does                                       |
-| ------------------- | -------------------------------------------------- |
-| `npm run check`     | Lint, format check, type check and tests, as in CI |
-| `npm run lint`      | ESLint, with type-aware rules                      |
-| `npm run lint:sh`   | ShellCheck on `scripts/*.sh`                       |
-| `npm run format`    | Prettier (skips `brand/`, `design/` and `PLAN.md`) |
-| `npm run typecheck` | `tsc --noEmit`                                     |
-| `npm test`          | Vitest                                             |
-| `npm run build`     | Compile `src/` to `dist/`                          |
-| `npm start`         | Run `dist/index.js` (reads `.env` if there is one) |
-| `npm run demo`      | The whole engine on fixtures, offline, no keys     |
-| `npm run doctor`    | Report each setting as working, missing, rejected  |
-| `npm run fake`      | Drive the test source (`-- --help`)                |
-| `npm run gallery`   | Every card layout in every theme, in `gallery/`    |
-| `npm run brand`     | Redraw the banner and icons (approved: ask first)  |
+| Command                  | What it does                                       |
+| ------------------------ | -------------------------------------------------- |
+| `npm run check`          | Lint, format check, type check and tests, as in CI |
+| `npm run lint`           | ESLint, with type-aware rules                      |
+| `npm run lint:sh`        | ShellCheck on `scripts/*.sh`                       |
+| `npm run format`         | Prettier (skips `brand/`, `design/` and `PLAN.md`) |
+| `npm run typecheck`      | `tsc --noEmit` on the bot, then on the dashboard   |
+| `npm test`               | Vitest                                             |
+| `npm run build`          | Compile `src/` and the dashboard to `dist/`        |
+| `npm start`              | Run `dist/index.js` (reads `.env` if there is one) |
+| `npm run demo`           | The whole engine on fixtures, offline, no keys     |
+| `npm run demo:dashboard` | The dashboard on fixtures, at 127.0.0.1:8421       |
+| `npm run doctor`         | Report each setting as working, missing, rejected  |
+| `npm run fake`           | Drive the test source (`-- --help`)                |
+| `npm run gallery`        | Every card layout in every theme, in `gallery/`    |
+| `npm run brand`          | Redraw the banner and icons (approved: ask first)  |
 
 ## Notes
 
@@ -43,7 +44,7 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
   enforces that, and that it never prints a value from `.env`.
 - `scripts/server-check.sh` must stay read-only and must never print a secret.
   `test/server-check.test.ts` enforces both.
-- The web server (`src/web/`) is for the Spotify login only until Phase 6. It listens on
+- The web server (`src/web/`) serves the Spotify login and the dashboard. It listens on
   `127.0.0.1:8420`; in Docker it binds inside the container and `compose.yaml` publishes it on
   `127.0.0.1` only. `tailscale serve` on port 8443 gives it HTTPS. It refuses any request whose
   `Tailscale-User-Login` is not `OWNER_TAILSCALE_LOGIN`, and any change without our `Origin`.
@@ -80,4 +81,18 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
   every 15 minutes. A friend's page watch waits in `watch_requests` until the owner approves it
   from the DM.
 - TMDB's logo and notice ("This product uses the TMDB API but is not endorsed or certified by
-  TMDB."), and TVmaze's CC BY-SA credit, go on the dashboard's About page in Phase 6.
+  TMDB."), and TVmaze's CC BY-SA credit, are on the dashboard's About page. The logo is
+  `dashboard/public/tmdb.svg`, TMDB's own file unchanged, and stays smaller than our mark.
+- The dashboard (Phase 6) is React and Vite in `dashboard/`, built into `dist/dashboard` by
+  `npm run build`. It talks only to `/api/*` (`src/web/dashboard.ts`, `follows-api.ts`,
+  `settings-api.ts`); `src/web/api-types.ts` holds the types both sides use and imports nothing.
+  Its previews and Send test call `renderAlert`, the code that posts alerts, so the preview is
+  the posted image byte for byte (`test/dashboard-api.test.ts`). No inline scripts: the CSP
+  allows only our own.
+- `npm run demo:dashboard` serves the dashboard on fixtures at `http://127.0.0.1:8421`, with a
+  throwaway database and a proxy standing in for `tailscale serve`.
+- Settings go follow, then kind of alert (category), then server, then the built-in default.
+  Held alerts (quiet hours, digests) are pending deliveries with a future time and a note; every
+  filtered or held one has a reason that Activity shows.
+- A restore from the dashboard is staged beside the database and swapped in at the next start
+  (`src/db/backup.ts`); the old database is kept as `.before-restore-<time>`.

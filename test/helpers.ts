@@ -15,6 +15,7 @@ import {
   createFakeProvider,
   publishFakeItem,
 } from '../src/providers/fake/index.js';
+import type { Provider } from '../src/providers/types.js';
 
 export const OWNER = '200000000000000001';
 export const CHANNEL = '300000000000000001';
@@ -23,7 +24,10 @@ export const START = Date.parse('2026-12-15T12:00:00Z');
 
 export interface Harness {
   engine: Engine;
+  /** The cards made for alerts, when the harness draws them. */
+  cards: CardMaker | undefined;
   store: Store;
+  providers: Provider[];
   clock: ManualClock;
   discord: OfflineDiscord;
   dataDir: string;
@@ -47,13 +51,15 @@ export function createHarness(
     afterSend?: (delivery: DeliveryRow, message: OutgoingMessage) => void;
     /** Makes cards for the alerts, given the harness's data folder. */
     cards?: (dataDir: string) => CardMaker;
+    /** The server's time zone; UTC when not given. */
+    timeZone?: string;
   } = {},
 ): Harness {
   const dataDir = mkdtempSync(join(tmpdir(), 'ak-test-'));
   const clock = new ManualClock(START);
   const store = new Store(openDatabase(options.databasePath ?? ':memory:'));
   const discord = new OfflineDiscord({ now: () => clock.now() });
-  const providers = [createFakeProvider({ intervalMs: 10_000 })];
+  const providers: Provider[] = [createFakeProvider({ intervalMs: 10_000 })];
   const cards = options.cards?.(dataDir);
   const build = (
     afterSend?: (delivery: DeliveryRow, message: OutgoingMessage) => void,
@@ -69,11 +75,14 @@ export function createHarness(
       jitter: 0,
       ...(afterSend ? { afterSend } : {}),
       ...(cards ? { cards } : {}),
+      ...(options.timeZone ? { timeZone: options.timeZone } : {}),
     });
 
   const harness: Harness = {
     engine: build(options.afterSend),
+    cards,
     store,
+    providers,
     clock,
     discord,
     dataDir,
@@ -110,7 +119,7 @@ export function createHarness(
       return harness.engine;
     },
     cleanup() {
-      store.db.close();
+      if (store.db.isOpen) store.db.close();
       rmSync(dataDir, { recursive: true, force: true });
     },
   };

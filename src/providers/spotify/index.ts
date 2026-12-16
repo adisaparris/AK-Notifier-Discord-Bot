@@ -308,6 +308,7 @@ export function createSpotifyProvider(options: SpotifyOptions): Provider & {
         ...(event.url ? { link: event.url } : {}),
         ...(art ? { art } : {}),
         text: `${source.title}: ${event.title}`,
+        ...(length ? { vars: { duration: length } } : {}),
         row: {
           title: `${source.title}: ${event.title}`,
           ...(length ? { detail: length } : {}),

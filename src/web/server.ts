@@ -5,11 +5,13 @@ import {
   SpotifyAppRejected,
   type SpotifyAuth,
 } from '../providers/spotify/auth.js';
+import { type DashboardDeps, registerDashboard } from './dashboard.js';
+import { registerFiles } from './files.js';
 import { LoginStates } from './login-states.js';
 import { page, type PageBody } from './page.js';
 
-// The small private web server (PLAN.md section 8). In Phase 3 it has only
-// the Spotify login and a status page; the dashboard comes in Phase 6.
+// The private web server (PLAN.md section 8): the dashboard, its API, and
+// the Spotify login.
 //
 // - It listens on 127.0.0.1 only, and `tailscale serve` gives it a private
 //   HTTPS address. Tailscale adds the Tailscale-User-Login header, and
@@ -36,7 +38,29 @@ export interface WebOptions {
   timeZone: string;
   /** After a Spotify login, such as to tell the owner in Discord. */
   onSpotifyConnected?: (account: string, expiresAt: number) => void;
+  /** The dashboard's API. Without it, only the Spotify login. */
+  dashboard?: DashboardDeps;
+  /** The built dashboard app (dist/dashboard). */
+  appDir?: string;
 }
+
+/**
+ * The dashboard's scripts and styles are files of its own; nothing inline
+ * runs. Pictures are the cards drawn here, and artwork from the services
+ * the follows come from (shown in lists, as Discord shows it).
+ */
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "manifest-src 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'none'",
+].join('; ');
 
 export function buildWeb(options: WebOptions): FastifyInstance {
   const app = Fastify({
@@ -62,21 +86,24 @@ export function buildWeb(options: WebOptions): FastifyInstance {
       .send(page(body, options.version));
 
   app.addHook('onSend', async (_request, reply) => {
-    reply.header('Cache-Control', 'no-store');
+    if (!reply.hasHeader('Cache-Control'))
+      reply.header('Cache-Control', 'no-store');
     reply.header('X-Frame-Options', 'DENY');
     reply.header('X-Content-Type-Options', 'nosniff');
     // The callback's address holds a one-time code: never pass it on.
     reply.header('Referrer-Policy', 'no-referrer');
-    reply.header(
-      'Content-Security-Policy',
-      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-    );
+    reply.header('Content-Security-Policy', CONTENT_SECURITY_POLICY);
   });
 
   // The owner, through Tailscale, and nobody else.
   app.addHook('onRequest', async (request, reply) => {
+    const api = request.url.startsWith('/api/');
+    const refuse = (status: number, body: PageBody) =>
+      api
+        ? reply.code(status).send({ problems: [{ message: body.lines[0] }] })
+        : send(reply, status, body);
     if (!options.ownerLogin) {
-      return send(reply, 503, {
+      return refuse(503, {
         title: 'Not set up yet',
         lines: [
           'Add OWNER_TAILSCALE_LOGIN to .env on the server (docs/SETUP.md, section 8), then run scripts/deploy.sh.',
@@ -92,7 +119,7 @@ export function buildWeb(options: WebOptions): FastifyInstance {
         path: request.url.split('?')[0],
         login: typeof login === 'string' ? login : 'none',
       });
-      return send(reply, 403, {
+      return refuse(403, {
         title: 'Not for you',
         lines: [
           'This page only opens for the owner, on their own devices, through Tailscale.',
@@ -101,7 +128,7 @@ export function buildWeb(options: WebOptions): FastifyInstance {
     }
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
       if (!origin || request.headers.origin !== origin) {
-        return send(reply, 403, {
+        return refuse(403, {
           title: 'Refused',
           lines: ['That request did not come from this page.'],
         });
@@ -110,7 +137,15 @@ export function buildWeb(options: WebOptions): FastifyInstance {
     return undefined;
   });
 
-  app.get('/', async (_request, reply) => {
+  if (options.dashboard) registerDashboard(app, options.dashboard);
+  registerFiles(app, {
+    appDir: options.appDir,
+    cardsDir: options.dashboard?.cards?.dir,
+    fallback: () => page(home(), options.version),
+  });
+
+  // Without the built app: the plain page, with the Spotify login.
+  function home(): PageBody {
     const spotify = options.spotify;
     const lines: string[] = [];
     let link: PageBody['link'];
@@ -129,13 +164,11 @@ export function buildWeb(options: WebOptions): FastifyInstance {
         link = { href: START_PATH, label: 'Connect Spotify' };
       }
     }
-    lines.push('The rest of the dashboard arrives in a later version.');
-    return send(reply, 200, {
-      title: 'AK Notifier',
-      lines,
-      ...(link ? { link } : {}),
-    });
-  });
+    lines.push(
+      'The dashboard isn’t built in this copy: npm run build makes it.',
+    );
+    return { title: 'AK Notifier', lines, ...(link ? { link } : {}) };
+  }
 
   app.get(START_PATH, async (_request, reply) => {
     const problem =

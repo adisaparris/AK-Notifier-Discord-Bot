@@ -1,0 +1,367 @@
+// What the dashboard's API sends and takes (PLAN.md section 8). The React
+// app in dashboard/ imports these types too, so this file imports nothing:
+// the server's own types are checked against these where they are built.
+
+export type Category =
+  | 'podcasts'
+  | 'youtube'
+  | 'shows'
+  | 'anime'
+  | 'twitch'
+  | 'games'
+  | 'manga'
+  | 'movies'
+  | 'sites';
+export type CardSize = 'full' | 'small' | 'none';
+export type ButtonKind = 'link' | 'ping' | 'more';
+export type DeliveryMode = 'instant' | 'daily' | 'weekly';
+export type SubscriberMode = 'ping' | 'dm' | 'silent';
+export type PageWatchPolicy = 'approval' | 'everyone' | 'owner';
+export type ActivityState =
+  'sent' | 'digest' | 'filtered' | 'held' | 'sending' | 'failed';
+/** Where a value comes from: the follow, its category, the server, or the built-in default. */
+export type From = 'follow' | 'category' | 'server' | 'default';
+
+export interface Named {
+  id: string;
+  name: string;
+}
+
+export interface FontRole {
+  family: string;
+  weight: number;
+}
+
+export interface ThemeData {
+  name: string;
+  kind: 'cinematic' | 'neon' | 'minimal' | 'manga';
+  colors: {
+    background: string;
+    text: string;
+    secondary: string;
+    accent: string;
+    glow?: string | undefined;
+  };
+  accentFromArt: boolean;
+  fonts: { label: FontRole; title: FontRole; body: FontRole; facts: FontRole };
+  corners: number;
+  grain: number;
+  layouts: Partial<Record<Category, 'backdrop' | 'screen' | 'cover'>>;
+}
+
+export interface ThemeSummary {
+  id: string;
+  name: string;
+  custom: boolean;
+  data: ThemeData;
+  /** Follows, categories and people using it. */
+  usedBy: number;
+}
+
+export interface FontFace {
+  family: string;
+  weight: number;
+  url: string;
+}
+
+/** Everything the app needs once: lists for menus, and its own look. */
+export interface Session {
+  version: string;
+  now: number;
+  timeZone: string;
+  ownerId: string;
+  /** The theme the dashboard itself uses. */
+  theme: ThemeData & { id: string; scheme: 'dark' | 'light' };
+  fonts: FontFace[];
+  categories: { id: Category; name: string }[];
+  providers: { id: string; label: string; category: Category }[];
+  channels: Named[];
+  themes: Named[];
+  templateVariables: { name: string; description: string }[];
+  builtInTemplates: { name: string; text: string }[];
+  /** Text lines saved in Settings. */
+  savedTemplates: { name: string; text: string }[];
+  cardSizes: { id: CardSize; label: string }[];
+  buttons: { id: ButtonKind; label: string }[];
+  delays: number[];
+  fontChoices: { family: string; weights: number[] }[];
+  layoutCategories: Category[];
+  /** Whether Send test can reach Discord. */
+  canSend: boolean;
+  /** Whether cards are drawn here (not in a test without a renderer). */
+  canDraw: boolean;
+}
+
+export interface UpcomingItem {
+  at: number;
+  name: string;
+  text: string;
+  url: string | null;
+  provider: string;
+  dateOnly: boolean;
+  channels: Named[];
+}
+
+export interface AttentionItem {
+  kind: 'source' | 'service' | 'failed' | 'watch' | 'spotify';
+  text: string;
+  /** A page of the dashboard: "/follows/12". */
+  href?: string;
+}
+
+export interface Home {
+  upcoming: UpcomingItem[];
+  recent: ActivityItem[];
+  attention: AttentionItem[];
+}
+
+export interface Person {
+  id: string;
+  name: string;
+}
+
+export interface FollowListItem {
+  id: number;
+  title: string;
+  link: string | null;
+  art: string | null;
+  provider: string;
+  providerLabel: string;
+  category: Category;
+  channel: Named;
+  people: (Person & { mode: SubscriberMode })[];
+  createdBy: Person;
+  pausedUntil: number | null;
+  deliveryMode: DeliveryMode;
+  theme: Named | null;
+  healthy: boolean;
+  lastError: string | null;
+}
+
+export interface Layer<T> {
+  value: T;
+  from: From;
+}
+
+export interface FilterSpec {
+  toggles: { key: string; label: string; description?: string }[];
+  choices: (
+    | {
+        key: string;
+        label: string;
+        options: { value: string; label: string }[];
+      }
+    | { key: string; label: string; dropTime: true }
+  )[];
+  sets: {
+    key: string;
+    label: string;
+    none: string;
+    options: { value: string; label: string }[];
+  }[];
+  forms: {
+    key: string;
+    button: string;
+    title: string;
+    fields: {
+      key: string;
+      label: string;
+      description?: string;
+      placeholder?: string;
+      paragraph?: true;
+      maxLength: number;
+      required?: true;
+    }[];
+    values: Record<string, string>;
+  }[];
+  /** Include and exclude words. */
+  words: boolean;
+  minLength: boolean;
+}
+
+/** A follow's settings: null means "inherited". */
+export interface FollowSettings {
+  channelId: string;
+  theme: string | null;
+  cardSize: CardSize | null;
+  accent: string | null;
+  textTemplate: string | null;
+  buttons: ButtonKind[] | null;
+  deliveryMode: DeliveryMode;
+  delayMinutes: number;
+  filters: Record<string, unknown>;
+}
+
+export interface FollowDetail {
+  item: FollowListItem;
+  settings: FollowSettings;
+  /** What each setting is when the follow has none of its own. */
+  inherited: {
+    theme: Layer<Named>;
+    cardSize: Layer<CardSize>;
+    buttons: Layer<ButtonKind[]>;
+    template: Layer<string | null>;
+  };
+  filterSpec: FilterSpec;
+  /** Something to preview: its latest release. */
+  latest: { title: string; at: number } | null;
+}
+
+/** Changes from the editor. Only what is given changes. */
+export interface FollowDraft {
+  channelId?: string;
+  theme?: string | null;
+  cardSize?: CardSize | null;
+  accent?: string | null;
+  textTemplate?: string | null;
+  buttons?: ButtonKind[] | null;
+  deliveryMode?: DeliveryMode;
+  delayMinutes?: number;
+  filters?: Record<string, unknown>;
+  /** A filter form's fields, by form key. */
+  forms?: Record<string, Record<string, string>>;
+}
+
+export interface Problem {
+  /** The setting it is about, such as "textTemplate". */
+  field?: string;
+  message: string;
+}
+
+export interface CardImage {
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+/** A Discord message as it will look. */
+export interface MessagePreview {
+  content: string;
+  card: CardImage | null;
+  linkButton: { label: string; url: string } | null;
+  actions: string[];
+  /** The release it shows. */
+  release: { title: string; at: number };
+}
+
+export interface BulkChange {
+  ids: number[];
+  action: 'channel' | 'theme' | 'delivery' | 'pause' | 'resume' | 'remove';
+  value?: string | null;
+}
+
+export interface ActivityItem {
+  id: number;
+  at: number;
+  state: ActivityState;
+  stateLabel: string;
+  reason: string;
+  kind: string;
+  destination: string;
+  /** "#alerts" or "DM to Sam". */
+  where: string;
+  title: string | null;
+  source: string | null;
+  provider: string | null;
+  followId: number | null;
+  url: string | null;
+  content: string | null;
+  card: string | null;
+  canResend: boolean;
+}
+
+export interface ActivityPage {
+  items: ActivityItem[];
+  /** Pass as `before` for older entries. */
+  next: number | null;
+}
+
+export interface ServiceStatus {
+  id: string;
+  label: string;
+  state: 'ok' | 'failing' | 'down' | 'off';
+  detail: string;
+  sources: number;
+  unhealthy: number;
+}
+
+/** Requests to one service today (UTC), and its daily allowance if it has one. */
+export interface Usage {
+  service: string;
+  used: number;
+  limit: number | null;
+  unit: string;
+}
+
+export interface Connections {
+  services: ServiceStatus[];
+  spotify: {
+    configured: boolean;
+    connected: boolean;
+    account: string | null;
+    reconnectBy: number | null;
+    connectUrl: string;
+  };
+  usage: Usage[];
+  deliveriesToday: Record<string, number>;
+  startedAt: number;
+}
+
+export interface PersonSettings extends Person {
+  follows: number;
+  timeZone: string | null;
+  quietHours: string;
+  dmTheme: Named | null;
+  followLimit: number | null;
+}
+
+export interface ServerSettings {
+  defaultTheme: string;
+  /** Null: the server default. */
+  dashboardTheme: string | null;
+  soundEffects: boolean;
+  template: string | null;
+  cardSize: CardSize;
+  buttons: ButtonKind[];
+  categories: Record<
+    Category,
+    {
+      channelId: string | null;
+      theme: string | null;
+      template: string | null;
+      cardSize: CardSize | null;
+    }
+  >;
+  digest: { daily: string; weeklyDay: number; weekly: string };
+  dropTime: string;
+  followLimit: number;
+  pageWatches: PageWatchPolicy;
+  people: PersonSettings[];
+  templates: { name: string; text: string }[];
+}
+
+export type SettingsChange = Partial<
+  Omit<ServerSettings, 'people' | 'templates' | 'categories' | 'digest'>
+> & {
+  categories?: Partial<
+    Record<
+      Category,
+      Partial<{
+        channelId: string | null;
+        theme: string | null;
+        template: string | null;
+        cardSize: CardSize | null;
+      }>
+    >
+  >;
+  digest?: Partial<ServerSettings['digest']>;
+};
+
+export interface SavedPodcast {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  art: string | null;
+  followed: boolean;
+}

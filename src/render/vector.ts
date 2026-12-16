@@ -103,7 +103,9 @@ export async function renderVector(
   fonts: readonly FontFile[],
 ): Promise<Buffer> {
   const unique = new Map(fonts.map((file) => [file.name + file.weight, file]));
-  const svg = await satori(node, {
+  // Satori takes plain element objects; its types say ReactNode, which with
+  // React's types installed (for the dashboard) no longer matches Node.
+  const svg = await satori(node as unknown as Parameters<typeof satori>[0], {
     width,
     height,
     fonts: [...unique.values()].map((file) => ({
