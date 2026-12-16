@@ -22,6 +22,11 @@ export interface Candidate {
   link?: string;
   art?: string;
   subtitle?: string;
+  /**
+   * The source that follows this match, when it isn't the one searched,
+   * such as a page to watch offered when a site has no feed.
+   */
+  provider?: string;
 }
 
 /** A followed thing, as handed to check(). */
@@ -132,6 +137,11 @@ export interface CardData {
   /** Button text: "Watch", "Listen on Spotify", "Open". */
   linkLabel: string;
   /**
+   * Plain, whatever the category's layout: large type and the category icon,
+   * no picture (PLAN.md section 6), as for patch notes and new versions.
+   */
+  plain?: true;
+  /**
    * A Spotify podcast: the cover is never cropped or covered, the card shows
    * Spotify's logo and the button reads "Listen on Spotify" (PLAN.md section 6).
    */
@@ -168,6 +178,49 @@ export type FilterChoice =
     }
   | { key: string; label: string; dropTime: true };
 
+/**
+ * A filter with any number of values from a list, shown as a multi-select in
+ * /edit and saved as an array. None picked means all of them.
+ */
+export interface FilterSet {
+  key: string;
+  /** "Stores": the menu reads "Stores: Steam, GOG". */
+  label: string;
+  /** What none picked means: "Any store". */
+  none: string;
+  options: { value: string; label: string }[];
+}
+
+export interface FilterFormField {
+  key: string;
+  label: string;
+  description?: string;
+  placeholder?: string;
+  /** Several lines. */
+  paragraph?: true;
+  maxLength: number;
+  required?: true;
+}
+
+/** Filters typed into a form, opened from a button in /edit. */
+export interface FilterForm {
+  key: string;
+  /** The button: "Target price…" */
+  button: string;
+  /** The form's title, at most 45 characters. */
+  title: string;
+  fields: FilterFormField[];
+  /** What the fields show now. */
+  values(filters: unknown): Record<string, string>;
+  /** The filters to save and what to say, or what is wrong with what was typed. */
+  parse(
+    values: Record<string, string>,
+    filters: unknown,
+  ): { filters: Record<string, unknown>; saved: string } | { problem: string };
+  /** Picking this value from a one-of-a-list filter opens the form instead. */
+  opensFrom?: { key: string; value: string };
+}
+
 export interface Provider {
   id: string;
   label: string;
@@ -189,6 +242,10 @@ export interface Provider {
   filterToggles?: FilterToggle[];
   /** The one-of-a-list filters, each its own menu in /edit. */
   filterChoices?: FilterChoice[];
+  /** The any-of-a-list filters, each its own multi-select in /edit. */
+  filterSets?: FilterSet[];
+  /** Filters typed in a form, each with its button in /edit. */
+  filterForms?: FilterForm[];
   /** Whether "minimum length" means something for this source. */
   hasMinLength?: boolean;
   /**

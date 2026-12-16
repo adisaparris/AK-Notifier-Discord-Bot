@@ -6,6 +6,9 @@ export function altText(card: Card): string {
   if (card.subtitle) parts.push(card.subtitle);
   if (card.name && !parts[0]?.includes(card.name)) parts.push(card.name);
   if (card.facts.length > 0) parts.push(card.facts.join(', '));
-  const text = parts.join('. ') + '.';
+  // Each part ends a sentence, once: "…as before." gets no second stop.
+  const text = parts
+    .map((part) => (/[.!?…]$/.test(part) ? part : `${part}.`))
+    .join(' ');
   return card.art?.alt ? `${text} ${card.art.alt}` : text;
 }

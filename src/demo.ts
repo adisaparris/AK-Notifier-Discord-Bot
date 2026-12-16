@@ -8,6 +8,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createArtLoader } from './core/art-loader.js';
+import { runGamesSitesDemo } from './demo-games-sites.js';
 import { runReleaseDemo } from './demo-releases.js';
 import { CardMaker, resolveTheme, SETTINGS } from './core/cards.js';
 import { HOUR, MINUTE, ManualClock, SECOND } from './core/clock.js';
@@ -27,7 +28,7 @@ import { openDatabase } from './db/database.js';
 import { Store } from './db/store.js';
 import { OfflineDiscord, type OfflineMessage } from './discord/offline.js';
 import { publishFakeItem, setFakeFailures } from './providers/fake/index.js';
-import { FixtureWeb } from './providers/fixture-web.js';
+import { FixtureWeb, fixtureSafeFetch } from './providers/fixture-web.js';
 import { createSources } from './providers/index.js';
 import { NIGHT_SIGNAL, spotifyFixtures } from './providers/spotify/fixtures.js';
 import { LANTERN_FIELDS, twitchFixtures } from './providers/twitch/fixtures.js';
@@ -95,12 +96,14 @@ export async function runDemo(
       appSecret: 'demo-app-secret-0123456789abcdef0123',
       publicUrl: PUBLIC_URL,
       tmdbApiKey: 'fixture-tmdb-key',
+      itadApiKey: undefined,
       mangaLanguages: ['en'],
     },
     {
       store,
       now: () => clock.now(),
       fetch: web.fetch,
+      safeFetch: fixtureSafeFetch(web).fetch,
       fakeIntervalMs: 10 * SECOND,
       gapMs: 0,
     },
@@ -565,6 +568,16 @@ export async function runDemo(
 
     write('\nTV, anime, movies and manga, on a clock of their own:');
     await runReleaseDemo(write, { renderer, cardsOut, expect, firstStep: 16 });
+
+    write(
+      '\nGame deals, free games, patch notes, Minecraft, Paper and websites:',
+    );
+    await runGamesSitesDemo(write, {
+      renderer,
+      cardsOut,
+      expect,
+      firstStep: 22,
+    });
 
     write('\nDemo finished: every check passed.');
   } finally {

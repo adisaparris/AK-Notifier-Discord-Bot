@@ -1,3 +1,4 @@
+import { PlainProblem } from '../providers/problem.js';
 import type { Candidate, Provider } from '../providers/types.js';
 import { errorMessage } from './logger.js';
 
@@ -63,7 +64,10 @@ export async function findCandidates(
   } catch (error) {
     return {
       kind: 'problem',
-      text: `Couldn’t search ${provider.label}: ${errorMessage(error)}`,
+      text:
+        error instanceof PlainProblem
+          ? error.message
+          : `Couldn’t search ${provider.label}: ${errorMessage(error)}`,
     };
   }
   if (candidates.length === 0) {

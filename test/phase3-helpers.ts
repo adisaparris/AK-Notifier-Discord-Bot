@@ -8,7 +8,7 @@ import { silentLogger } from '../src/core/logger.js';
 import { openDatabase } from '../src/db/database.js';
 import { Store } from '../src/db/store.js';
 import { OfflineDiscord, type OfflineMessage } from '../src/discord/offline.js';
-import { FixtureWeb } from '../src/providers/fixture-web.js';
+import { FixtureWeb, fixtureSafeFetch } from '../src/providers/fixture-web.js';
 import { createSources, type Sources } from '../src/providers/index.js';
 import { spotifyFixtures } from '../src/providers/spotify/fixtures.js';
 import { twitchFixtures } from '../src/providers/twitch/fixtures.js';
@@ -74,9 +74,16 @@ export function createPhase3(
       appSecret: APP_SECRET,
       publicUrl: PUBLIC_URL,
       tmdbApiKey: 'fixture-tmdb-key',
+      itadApiKey: undefined,
       mangaLanguages: ['en'],
     },
-    { store, now: () => clock.now(), fetch: web.fetch, gapMs: 0 },
+    {
+      store,
+      now: () => clock.now(),
+      fetch: web.fetch,
+      safeFetch: fixtureSafeFetch(web).fetch,
+      gapMs: 0,
+    },
   );
   const engine = createEngine({
     store,

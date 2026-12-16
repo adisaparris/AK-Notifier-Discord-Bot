@@ -224,6 +224,8 @@ describe('menus stay inside Discord’s limits', () => {
         },
       }),
     );
+    // Room left for later settings.
+    expect(setup.length).toBeLessThanOrEqual(38);
     expect(ids(setup)).toEqual([
       'su:channel:youtube',
       'su:channel:twitch',
@@ -232,6 +234,8 @@ describe('menus stay inside Discord’s limits', () => {
       'su:channel:anime',
       'su:channel:movies',
       'su:channel:manga',
+      'su:channel:games',
+      'su:channel:sites',
       'su:create',
       'su:droptime',
       'su:theme',

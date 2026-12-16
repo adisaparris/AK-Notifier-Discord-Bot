@@ -1,0 +1,68 @@
+[
+  {
+    "id": 277,
+    "time": "2026-12-12T21:58:22Z",
+    "channel": "STABLE",
+    "commits": [
+      {
+        "sha": "1f0289c0fb4ee09305f07053638e58b2a015975c",
+        "time": "2026-12-12T21:58:22Z",
+        "message": "Make map update rates independent of the number of copies seen by a player (#14534)\n"
+      }
+    ],
+    "downloads": {
+      "server:default": {
+        "name": "paper-26.3-277.jar",
+        "checksums": {
+          "sha256": "1f0289c0fb4ee09305f07053638e58b2a015975c"
+        },
+        "size": 55686036,
+        "url": "https://fill-data.papermc.io/v1/objects/1f0289c0fb4ee09305f07053638e58b2a015975c/paper-26.3-277.jar"
+      }
+    }
+  },
+  {
+    "id": 276,
+    "time": "2026-12-10T11:00:00Z",
+    "channel": "BETA",
+    "commits": [
+      {
+        "sha": "1f0289c0fb4ee09305f07053638e58b2a015975c",
+        "time": "2026-12-10T11:00:00Z",
+        "message": "Fix chunk loading on world border edges (#14521)"
+      }
+    ],
+    "downloads": {
+      "server:default": {
+        "name": "paper-26.3-276.jar",
+        "checksums": {
+          "sha256": "1f0289c0fb4ee09305f07053638e58b2a015975c"
+        },
+        "size": 55686036,
+        "url": "https://fill-data.papermc.io/v1/objects/1f0289c0fb4ee09305f07053638e58b2a015975c/paper-26.3-276.jar"
+      }
+    }
+  },
+  {
+    "id": 275,
+    "time": "2026-12-08T09:30:00Z",
+    "channel": "STABLE",
+    "commits": [
+      {
+        "sha": "1f0289c0fb4ee09305f07053638e58b2a015975c",
+        "time": "2026-12-08T09:30:00Z",
+        "message": "Improve item frame tracking (#14510)"
+      }
+    ],
+    "downloads": {
+      "server:default": {
+        "name": "paper-26.3-275.jar",
+        "checksums": {
+          "sha256": "1f0289c0fb4ee09305f07053638e58b2a015975c"
+        },
+        "size": 55686036,
+        "url": "https://fill-data.papermc.io/v1/objects/1f0289c0fb4ee09305f07053638e58b2a015975c/paper-26.3-275.jar"
+      }
+    }
+  }
+]

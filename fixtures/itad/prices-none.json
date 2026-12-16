@@ -1,0 +1,23 @@
+[
+  {
+    "id": "01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10",
+    "historyLow": {
+      "all": {
+        "amount": 9.99,
+        "amountInt": 999,
+        "currency": "USD"
+      },
+      "y1": {
+        "amount": 9.99,
+        "amountInt": 999,
+        "currency": "USD"
+      },
+      "m3": {
+        "amount": 19.99,
+        "amountInt": 1999,
+        "currency": "USD"
+      }
+    },
+    "deals": []
+  }
+]

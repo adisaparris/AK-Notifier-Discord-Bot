@@ -3,6 +3,7 @@ import type { Clock } from '../core/clock.js';
 import type { Config } from '../core/config.js';
 import type { Logger } from '../core/logger.js';
 import type { Store } from '../db/store.js';
+import type { PageReader } from '../providers/sites/index.js';
 import type { SpotifyAuth } from '../providers/spotify/auth.js';
 import type { Candidate, Provider } from '../providers/types.js';
 
@@ -24,6 +25,8 @@ export interface BotDeps {
     auth: SpotifyAuth;
     savedShows(): Promise<Candidate[]>;
   };
+  /** Reads a page for the page-watch form's preview. */
+  pages?: PageReader;
   /** The private HTTPS address from `tailscale serve`, for the Connect Spotify button. */
   publicUrl?: string | undefined;
 }

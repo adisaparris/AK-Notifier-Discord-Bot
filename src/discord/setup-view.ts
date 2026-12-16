@@ -34,6 +34,8 @@ export const CHANNEL_NAMES: Record<SetupCategory, string> = {
   anime: 'anime',
   movies: 'movies',
   manga: 'manga',
+  games: 'games',
+  sites: 'websites',
 };
 
 export type SpotifyState =
@@ -67,20 +69,17 @@ export function setupView(info: SetupInfo): ContainerBuilder {
       line.setSpacing(SeparatorSpacingSize.Small),
     );
 
-  container.addTextDisplayComponents(
-    text(
-      `## Setup\nWhere each kind of alert goes, the drop time, the default look, and Spotify.` +
-        (info.saved ? `\n✅ ${info.saved}` : ''),
-    ),
-  );
-  separator();
+  // One text block for the heading and the channels: with a menu per kind
+  // of alert, /setup is near Discord's 40 components.
   const lines = SETUP_CATEGORIES.map((category) => {
     const channel = info.channels[category];
     return `**${CATEGORY_NAMES[category]}**: ${channel ? `<#${channel}>` : 'not set, so alerts go where /follow is used'}`;
   });
   container.addTextDisplayComponents(
     text(
-      `### Channels\n${lines.join('\n')}\n-# /follow can still send one follow somewhere else.`,
+      `## Setup\nWhere each kind of alert goes, the drop time, the default look, and Spotify.` +
+        (info.saved ? `\n✅ ${info.saved}` : '') +
+        `\n### Channels\n${lines.join('\n')}\n-# /follow can still send one follow somewhere else.`,
     ),
   );
   for (const category of SETUP_CATEGORIES) {

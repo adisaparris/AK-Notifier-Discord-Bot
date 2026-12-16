@@ -1,5 +1,6 @@
 import type { Config } from './core/config.js';
 import { HttpError, query, requestJson, type Fetch } from './providers/http.js';
+import { ItadClient, ItadKeyRejected } from './providers/itad.js';
 import { ACCOUNTS, CALLBACK_PATH } from './providers/spotify/auth.js';
 import { TmdbClient, TmdbKeyRejected } from './providers/tmdb.js';
 import { TOKEN_URL } from './providers/twitch/index.js';
@@ -28,6 +29,7 @@ export async function checkSourceSettings(
   await checkTwitch(config, doFetch, report);
   await checkSpotifyApp(config, doFetch, report);
   await checkTmdb(config, doFetch, report);
+  await checkItad(config, doFetch, report);
   report(
     'ok',
     'MANGA_LANGUAGES',
@@ -64,6 +66,38 @@ async function checkTmdb(
       );
     else
       report('fail', 'TMDB_API_KEY', `could not check: ${problemText(error)}`);
+  }
+}
+
+async function checkItad(
+  config: Config,
+  doFetch: Fetch,
+  report: Report,
+): Promise<void> {
+  if (!config.itadApiKey) {
+    report(
+      'info',
+      'ITAD_API_KEY',
+      'not set: game deals can’t be followed, and patch notes need a Steam link (docs/SETUP.md, section 12)',
+    );
+    return;
+  }
+  try {
+    // A one-result search: the cheapest call that needs the key.
+    await new ItadClient({ key: config.itadApiKey, fetch: doFetch }).search(
+      'portal',
+      1,
+    );
+    report('ok', 'ITAD_API_KEY', 'working');
+  } catch (error) {
+    if (error instanceof ItadKeyRejected)
+      report(
+        'fail',
+        'ITAD_API_KEY',
+        'rejected: copy the API key from isthereanydeal.com/apps/my/ again',
+      );
+    else
+      report('fail', 'ITAD_API_KEY', `could not check: ${problemText(error)}`);
   }
 }
 

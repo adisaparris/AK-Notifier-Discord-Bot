@@ -1,0 +1,49 @@
+{
+  "appnews": {
+    "appid": 4100010,
+    "newsitems": [
+      {
+        "gid": "1852000000000003",
+        "title": "Lantern Harbour holiday market is open",
+        "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1852000000000003",
+        "is_external_url": true,
+        "author": "Tiny Workshop",
+        "contents": "[img]{STEAM_CLAN_IMAGE}/45000001/aa11.png[/img] The holiday market is back in the harbour square with lanterns, cocoa and a snowball fight.",
+        "feedlabel": "Community Announcements",
+        "date": 1797000000,
+        "feedname": "steam_community_announcements",
+        "feed_type": 1,
+        "appid": 4100010
+      },
+      {
+        "gid": "1852000000000002",
+        "title": "Patch 1.4.2",
+        "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1852000000000002",
+        "is_external_url": true,
+        "author": "Tiny Workshop",
+        "contents": "[h2]Fixes[/h2][list][*]Boats no longer drift through the pier.[*]Fishing rods keep their bait after loading a save.[/list]",
+        "feedlabel": "Community Announcements",
+        "date": 1796500000,
+        "feedname": "steam_community_announcements",
+        "feed_type": 1,
+        "appid": 4100010,
+        "tags": ["patchnotes"]
+      },
+      {
+        "gid": "1852000000000001",
+        "title": "Harbour update 1.4",
+        "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1852000000000001",
+        "is_external_url": true,
+        "author": "Tiny Workshop",
+        "contents": "New boats, a fishing rebalance and 41 fixes. [url=https://example.com]Read more[/url]",
+        "feedlabel": "Community Announcements",
+        "date": 1796000000,
+        "feedname": "steam_community_announcements",
+        "feed_type": 1,
+        "appid": 4100010,
+        "tags": ["patchnotes"]
+      }
+    ],
+    "count": 38
+  }
+}

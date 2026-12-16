@@ -1,0 +1,62 @@
+{
+  "latest": {
+    "release": "26.4.1",
+    "snapshot": "26.4.1"
+  },
+  "versions": [
+    {
+      "id": "26.4.1",
+      "type": "release",
+      "url": "https://piston-meta.mojang.com/v1/packages/7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b/26.4.1.json",
+      "time": "2026-12-16T18:05:00+00:00",
+      "releaseTime": "2026-12-16T18:05:00+00:00",
+      "sha1": "7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b",
+      "complianceLevel": 1
+    },
+    {
+      "id": "26.4.1-rc-3",
+      "type": "snapshot",
+      "url": "https://piston-meta.mojang.com/v1/packages/9062f2de19c4cce339dd59fbe7733fd42affe28b/26.4.1-rc-3.json",
+      "time": "2026-12-15T07:04:53+00:00",
+      "releaseTime": "2026-12-15T14:17:22+00:00",
+      "sha1": "9062f2de19c4cce339dd59fbe7733fd42affe28b",
+      "complianceLevel": 1
+    },
+    {
+      "id": "26.4.1-rc-2",
+      "type": "snapshot",
+      "url": "https://piston-meta.mojang.com/v1/packages/901ff5fdcfbf81fee5df0515d86c2b8a86739961/26.4.1-rc-2.json",
+      "time": "2026-12-15T07:04:53+00:00",
+      "releaseTime": "2026-12-14T14:09:59+00:00",
+      "sha1": "901ff5fdcfbf81fee5df0515d86c2b8a86739961",
+      "complianceLevel": 1
+    },
+    {
+      "id": "26.4",
+      "type": "release",
+      "url": "https://piston-meta.mojang.com/v1/packages/bd4b52d05a8ff49bef228d21b9ea5f60fda1d70a/26.4.json",
+      "time": "2026-12-15T07:04:53+00:00",
+      "releaseTime": "2026-12-08T09:55:40+00:00",
+      "sha1": "bd4b52d05a8ff49bef228d21b9ea5f60fda1d70a",
+      "complianceLevel": 1
+    },
+    {
+      "id": "26.4-rc-2",
+      "type": "snapshot",
+      "url": "https://piston-meta.mojang.com/v1/packages/5d8e1a4c0f6b2a7e9c3d1b0a8f7e6d5c4b3a2918/26.4-rc-2.json",
+      "time": "2026-12-15T07:04:53+00:00",
+      "releaseTime": "2026-12-03T11:20:10+00:00",
+      "sha1": "5d8e1a4c0f6b2a7e9c3d1b0a8f7e6d5c4b3a2918",
+      "complianceLevel": 1
+    },
+    {
+      "id": "26.3",
+      "type": "release",
+      "url": "https://piston-meta.mojang.com/v1/packages/2c9e8f7a6b5d4c3b2a1908f7e6d5c4b3a2918076/26.3.json",
+      "time": "2026-12-15T07:04:53+00:00",
+      "releaseTime": "2026-09-16T10:02:31+00:00",
+      "sha1": "2c9e8f7a6b5d4c3b2a1908f7e6d5c4b3a2918076",
+      "complianceLevel": 1
+    }
+  ]
+}

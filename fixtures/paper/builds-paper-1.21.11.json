@@ -1,0 +1,24 @@
+[
+  {
+    "id": 130,
+    "time": "2026-07-01T10:00:00Z",
+    "channel": "STABLE",
+    "commits": [
+      {
+        "sha": "1f0289c0fb4ee09305f07053638e58b2a015975c",
+        "time": "2026-07-01T10:00:00Z",
+        "message": "Backport security fixes (#13002)"
+      }
+    ],
+    "downloads": {
+      "server:default": {
+        "name": "paper-1.21.11-130.jar",
+        "checksums": {
+          "sha256": "1f0289c0fb4ee09305f07053638e58b2a015975c"
+        },
+        "size": 55686036,
+        "url": "https://fill-data.papermc.io/v1/objects/1f0289c0fb4ee09305f07053638e58b2a015975c/paper-1.21.11-130.jar"
+      }
+    }
+  }
+]

@@ -1,5 +1,9 @@
 import type { SQLInputValue, SQLOutputValue, StatementSync } from 'node:sqlite';
-import type { Destination, OutgoingMessage } from '../core/message.js';
+import type {
+  Destination,
+  MessageAction,
+  OutgoingMessage,
+} from '../core/message.js';
 import { type Db, transaction } from './database.js';
 
 // All SQL lives here. Rows come back as plain typed objects.
@@ -77,6 +81,8 @@ export interface DeliveryRow {
   followId: number | null;
   noticeKey: string | null;
   noticeText: string | null;
+  /** Notices only: buttons under the text, such as Approve and Decline. */
+  noticeActions: MessageAction[];
   destination: Destination;
   status: DeliveryStatus;
   dueAt: number;
@@ -93,6 +99,20 @@ export interface DeliveryRow {
   digestId: number | null;
   /** Edits only: the delivery whose message this one changes. */
   editOf: number | null;
+}
+
+/** A friend's page watch, waiting for the owner (PLAN.md section 5). */
+export interface WatchRequestRow {
+  id: number;
+  userId: string;
+  channelId: string;
+  /** The page, part and ignores: providers/sites/page.ts watchId(). */
+  watchId: string;
+  title: string;
+  link: string;
+  status: 'pending' | 'approved' | 'declined';
+  createdAt: number;
+  decidedAt: number | null;
 }
 
 export interface FollowSummary {
@@ -727,21 +747,86 @@ export class Store {
       destination: Destination;
       text: string;
       nonce: string;
+      actions?: MessageAction[];
     },
     now: number,
   ): boolean {
     return (
       this.run(
-        `INSERT INTO deliveries (kind, notice_key, notice_text, destination, due_at, next_attempt_at, nonce, created_at)
-         VALUES ('notice', ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO deliveries (kind, notice_key, notice_text, notice_actions, destination, due_at, next_attempt_at, nonce, created_at)
+         VALUES ('notice', ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT DO NOTHING`,
         input.key,
         input.text,
+        input.actions?.length ? JSON.stringify(input.actions) : null,
         input.destination,
         now,
         now,
         input.nonce,
         now,
+      ).changes > 0
+    );
+  }
+
+  // ---- page watches waiting for the owner -----------------------------------
+
+  /** Saves a friend's page watch for the owner to decide on. Returns its ID. */
+  insertWatchRequest(
+    input: {
+      userId: string;
+      channelId: string;
+      watchId: string;
+      title: string;
+      link: string;
+    },
+    now: number,
+  ): number {
+    const waiting = this.get(
+      `SELECT id FROM watch_requests
+       WHERE status = 'pending' AND user_id = ? AND channel_id = ? AND watch_id = ?`,
+      input.userId,
+      input.channelId,
+      input.watchId,
+    );
+    if (waiting) return num(waiting.id);
+    return Number(
+      this.run(
+        `INSERT INTO watch_requests (user_id, channel_id, watch_id, title, link, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        input.userId,
+        input.channelId,
+        input.watchId,
+        input.title,
+        input.link,
+        now,
+      ).lastInsertRowid,
+    );
+  }
+
+  getWatchRequest(id: number): WatchRequestRow | undefined {
+    const row = this.get('SELECT * FROM watch_requests WHERE id = ?', id);
+    return row && toWatchRequest(row);
+  }
+
+  pendingWatchRequests(): WatchRequestRow[] {
+    return this.all(
+      `SELECT * FROM watch_requests WHERE status = 'pending' ORDER BY id`,
+    ).map(toWatchRequest);
+  }
+
+  /** Approves or declines a waiting request. False if it was already decided. */
+  decideWatchRequest(
+    id: number,
+    status: 'approved' | 'declined',
+    now: number,
+  ): boolean {
+    return (
+      this.run(
+        `UPDATE watch_requests SET status = ?, decided_at = ?
+         WHERE id = ? AND status = 'pending'`,
+        status,
+        now,
+        id,
       ).changes > 0
     );
   }
@@ -1179,6 +1264,20 @@ function toUpcoming(row: Row): UpcomingRow {
   };
 }
 
+function toWatchRequest(row: Row): WatchRequestRow {
+  return {
+    id: num(row.id),
+    userId: str(row.user_id),
+    channelId: str(row.channel_id),
+    watchId: str(row.watch_id),
+    title: str(row.title),
+    link: str(row.link),
+    status: str(row.status) as WatchRequestRow['status'],
+    createdAt: num(row.created_at),
+    decidedAt: optNum(row.decided_at),
+  };
+}
+
 function toDelivery(row: Row): DeliveryRow {
   return {
     id: num(row.id),
@@ -1187,6 +1286,7 @@ function toDelivery(row: Row): DeliveryRow {
     followId: optNum(row.follow_id),
     noticeKey: optStr(row.notice_key),
     noticeText: optStr(row.notice_text),
+    noticeActions: json<MessageAction[]>(row.notice_actions, []),
     destination: str(row.destination) as Destination,
     status: str(row.status) as DeliveryStatus,
     dueAt: num(row.due_at),

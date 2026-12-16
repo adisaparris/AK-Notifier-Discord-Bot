@@ -1,0 +1,8 @@
+# Tiny Workshop
+User-agent: *
+Disallow: /cart
+Disallow: /private/
+
+User-agent: AK-Notifier
+Disallow: /admin
+Allow: /

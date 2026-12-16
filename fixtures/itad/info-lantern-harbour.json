@@ -1,0 +1,54 @@
+{
+  "id": "01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10",
+  "slug": "lantern-harbour",
+  "title": "Lantern Harbour",
+  "type": "game",
+  "mature": false,
+  "assets": {
+    "banner145": "https://assets.isthereanydeal.com/01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10/banner145.jpg?t=1765800000",
+    "banner300": "https://assets.isthereanydeal.com/01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10/banner300.jpg?t=1765800000",
+    "banner400": "https://assets.isthereanydeal.com/01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10/banner400.jpg?t=1765800000",
+    "banner600": "https://assets.isthereanydeal.com/01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10/banner600.jpg?t=1765800000",
+    "boxart": "https://assets.isthereanydeal.com/01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10/boxart.jpg?t=1765800000"
+  },
+  "earlyAccess": false,
+  "achievements": true,
+  "tradingCards": true,
+  "appid": 4100010,
+  "tags": ["Simulation", "Cozy", "Fishing"],
+  "releaseDate": "2025-04-17",
+  "developers": [
+    {
+      "id": 90001,
+      "name": "Tiny Workshop"
+    }
+  ],
+  "publishers": [
+    {
+      "id": 90002,
+      "name": "Tiny Workshop"
+    }
+  ],
+  "reviews": [
+    {
+      "score": 91,
+      "source": "Steam",
+      "count": 18342,
+      "url": "https://store.steampowered.com/app/4100010/"
+    }
+  ],
+  "stats": {
+    "rank": 812,
+    "waitlisted": 5120,
+    "collected": 20311
+  },
+  "players": {
+    "recent": 3120,
+    "day": 3301,
+    "week": 4410,
+    "peak": 11800
+  },
+  "urls": {
+    "game": "https://isthereanydeal.com/game/lantern-harbour/"
+  }
+}

@@ -180,4 +180,22 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX upcoming_airs ON upcoming (airs_at);
   `,
+
+  // Phase 5: page watches friends ask for, which wait for the owner, and
+  // buttons on notices (the owner's Approve and Decline).
+  `
+  CREATE TABLE watch_requests (
+    id          INTEGER PRIMARY KEY,
+    user_id     TEXT    NOT NULL,
+    channel_id  TEXT    NOT NULL,
+    watch_id    TEXT    NOT NULL,                 -- the page, part and ignores
+    title       TEXT    NOT NULL,
+    link        TEXT    NOT NULL,
+    status      TEXT    NOT NULL DEFAULT 'pending', -- pending, approved, declined
+    created_at  INTEGER NOT NULL,
+    decided_at  INTEGER
+  );
+  CREATE INDEX watch_requests_pending ON watch_requests (status, user_id);
+  ALTER TABLE deliveries ADD COLUMN notice_actions TEXT;
+  `,
 ];

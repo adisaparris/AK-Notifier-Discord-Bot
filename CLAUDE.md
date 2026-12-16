@@ -66,5 +66,18 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
 - MangaDex turns hotlinked images away: covers are downloaded when the card is drawn, never given
   to Discord as a link. Every MangaDex request sends our User-Agent and no Via header. Alerts
   credit the group, and MangaDex unless the button already does.
+- Links people give (feeds, watched pages) only ever go through `src/net/safe-fetch.ts`: http and
+  https on ports 80 and 443, the resolved address checked at connection time and after every
+  redirect (no private, loopback, link-local, Tailscale or reserved address), 5 MB and 15 s at most.
+  `test/safe-fetch.test.ts` enforces it. Never fetch a user's link with plain `fetch`.
+- `fixtures/itad`, `fixtures/gamerpower`, `fixtures/steam`, `fixtures/mojang`, `fixtures/paper` and
+  `fixtures/sites` are Phase 5's saved answers (`games-fixtures.ts`, `sites/fixtures.ts`).
+  `src/demo-games-sites.ts` runs on its own clock from 16 December 2026.
+- IsThereAnyDeal's terms: credit it ("· IsThereAnyDeal" on deal alerts) and never change its data
+  or links. GamerPower asks for a link back ("via GamerPower"). PaperMC's Fill v3 refuses requests
+  without a User-Agent that has contact details: keep the repo URL in `USER_AGENT`.
+- Watched pages respect `robots.txt` (feeds don't need to) and are never checked more often than
+  every 15 minutes. A friend's page watch waits in `watch_requests` until the owner approves it
+  from the DM.
 - TMDB's logo and notice ("This product uses the TMDB API but is not endorsed or certified by
   TMDB."), and TVmaze's CC BY-SA credit, go on the dashboard's About page in Phase 6.

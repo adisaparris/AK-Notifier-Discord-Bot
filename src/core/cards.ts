@@ -109,7 +109,7 @@ export function cardFor(
   choices: CardChoices,
   art?: Buffer,
 ): Card {
-  const layout = LAYOUT_FOR[choices.category];
+  const layout = data.plain ? 'plain' : LAYOUT_FOR[choices.category];
   const words =
     layout === 'backdrop'
       ? { heading: data.name, subtitle: data.title }
@@ -125,7 +125,7 @@ export function cardFor(
     label: data.label,
     ...words,
     facts: data.facts.slice(0, 3),
-    ...(art ? { art: { data: art } } : {}),
+    ...(art && !data.plain ? { art: { data: art } } : {}),
     ...(data.spotify ? { spotify: true } : {}),
     // ドーン for episodes, movies and games; キター for a stream going live.
     soundEffect: choices.soundEffects
@@ -199,7 +199,7 @@ export class CardMaker {
   ): Promise<AttachedCard | undefined> {
     if (data.list) return this.makeList(listCardFor(data, choices), choices);
     return this.cached({ version: 1, data, choices }, async () =>
-      cardFor(data, choices, await this.art(data.art)),
+      cardFor(data, choices, await this.art(data.plain ? undefined : data.art)),
     );
   }
 

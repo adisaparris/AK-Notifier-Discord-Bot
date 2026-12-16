@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createSafeFetch } from '../net/safe-fetch.js';
 import type { Fetch } from './http.js';
 
 // The web, offline: each source's saved sample responses (fixtures/<source>/)
@@ -57,6 +58,47 @@ export class FixtureWeb {
     const response = route ? await route(url, init) : undefined;
     return response ?? json({ error: 'Not found in the fixtures' }, 404);
   };
+}
+
+/** An address on the public internet that fixture hosts pretend to have. */
+export const FIXTURE_PUBLIC_ADDRESS = '93.184.215.14';
+
+export interface FixtureSafeFetch {
+  fetch: Fetch;
+  /** Each connection: "<address> <url>". */
+  connections: string[];
+}
+
+/**
+ * The safe fetch over FixtureWeb: the real address checks and redirect
+ * handling, with `dns` answering for host names (anything else is public)
+ * and FixtureWeb answering the requests.
+ */
+export function fixtureSafeFetch(
+  web: FixtureWeb,
+  dns: Record<string, string[]> = {},
+  options: { timeoutMs?: number } = {},
+): FixtureSafeFetch {
+  const connections: string[] = [];
+  const fetch = createSafeFetch({
+    ...options,
+    resolve: (hostname) =>
+      Promise.resolve(
+        (dns[hostname] ?? [FIXTURE_PUBLIC_ADDRESS]).map((address) => ({
+          address,
+          family: address.includes(':') ? (6 as const) : (4 as const),
+        })),
+      ),
+    transport: (url, address, init) => {
+      connections.push(`${address.address} ${url.toString()}`);
+      return web.fetch(url.toString(), {
+        method: init.method,
+        headers: init.headers,
+        signal: init.signal,
+      });
+    },
+  });
+  return { fetch, connections };
 }
 
 export function json(

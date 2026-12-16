@@ -40,7 +40,7 @@ describe('npm run demo', () => {
       await runDemo(write, { renderer: new InlineRenderer(), cardsOut });
       const output = lines.join('\n');
       expect(output).toContain('Demo finished: every check passed.');
-      expect(output.match(/✓/g)).toHaveLength(27);
+      expect(output.match(/✓/g)).toHaveLength(34);
       // Phase 4's done-when checks, on fixtures.
       for (const check of [
         '✓ posted within 2 minutes of its listed air time',
@@ -285,6 +285,7 @@ describe('npm run doctor: the source keys', () => {
     OWNER_TAILSCALE_LOGIN: 'owner@example.com',
     APP_SECRET: 'FAKE_app_secret_never_print_0123456789abcdef',
     TMDB_API_KEY: 'FAKE_tmdb_key_never_print_0123',
+    ITAD_API_KEY: 'FAKE_itad_key_never_print_0123',
   };
 
   async function check(
@@ -318,6 +319,7 @@ describe('npm run doctor: the source keys', () => {
     expect(output).toContain('ok TWITCH_CLIENT_ID: working, with the secret');
     expect(output).toContain('ok SPOTIFY_CLIENT_ID: working, with the secret');
     expect(output).toContain('ok TMDB_API_KEY: working');
+    expect(output).toContain('ok ITAD_API_KEY: working');
     expect(output).toContain('ok MANGA_LANGUAGES: en');
     expect(output).toContain(
       "Spotify's Redirect URI: https://ak.example.ts.net:8443/auth/spotify/callback",
@@ -333,6 +335,7 @@ describe('npm run doctor: the source keys', () => {
       'id.twitch.tv',
       'accounts.spotify.com',
       'api.themoviedb.org',
+      'api.isthereanydeal.com',
     ]);
   });
 
@@ -349,6 +352,7 @@ describe('npm run doctor: the source keys', () => {
     expect(output).toMatch(/fail TWITCH_CLIENT_ID: rejected/);
     expect(output).toMatch(/fail SPOTIFY_CLIENT_ID: rejected/);
     expect(output).toMatch(/fail TMDB_API_KEY: rejected/);
+    expect(output).toMatch(/fail ITAD_API_KEY: rejected/);
 
     const quota = await check(
       { YOUTUBE_API_KEY: KEYS.YOUTUBE_API_KEY },

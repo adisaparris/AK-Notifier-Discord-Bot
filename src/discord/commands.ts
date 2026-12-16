@@ -18,6 +18,14 @@ export const FOLLOW_TYPES: { value: string; name: string }[] = [
   { value: 'anime', name: 'Anime' },
   { value: 'movie', name: 'Movie' },
   { value: 'manga', name: 'Manga' },
+  { value: 'deals', name: 'Game deals' },
+  { value: 'freegames', name: 'Free games' },
+  { value: 'patches', name: 'Patch notes (Steam)' },
+  { value: 'minecraft', name: 'Minecraft releases' },
+  { value: 'paper', name: 'Paper builds' },
+  // Last: any link at all is a website, so the others are tried first.
+  { value: 'feed', name: 'Website or feed' },
+  { value: 'page', name: 'Web page changes' },
 ];
 
 /** The kinds of alert that have sources, in the order /setup and /theme list them. */
@@ -29,6 +37,8 @@ export const ALERT_CATEGORIES = [
   'anime',
   'movies',
   'manga',
+  'games',
+  'sites',
 ] as const satisfies readonly Category[];
 
 export const CATEGORY_NAMES: Record<Category, string> = {

@@ -50,6 +50,8 @@ const schema = z.object({
   ),
   // Phase 4: TV, anime, movies and manga. Only movies need a key.
   TMDB_API_KEY: optionalText,
+  // Phase 5: games and websites. Only game deals need a key.
+  ITAD_API_KEY: optionalText,
   MANGA_LANGUAGES: z
     .string()
     .trim()
@@ -101,6 +103,8 @@ export interface Config {
   ownerTailscaleLogin: string | undefined;
   appSecret: string | undefined;
   tmdbApiKey: string | undefined;
+  /** IsThereAnyDeal, for game deals and patch-note search by name. */
+  itadApiKey: string | undefined;
   /** Chapter languages MangaDex alerts are for, such as ["en"]. */
   mangaLanguages: string[];
   webHost: string;
@@ -153,6 +157,7 @@ export function loadConfig(
     ownerTailscaleLogin: values.OWNER_TAILSCALE_LOGIN,
     appSecret: values.APP_SECRET,
     tmdbApiKey: values.TMDB_API_KEY,
+    itadApiKey: values.ITAD_API_KEY,
     mangaLanguages: values.MANGA_LANGUAGES,
     webHost: values.WEB_HOST,
     webPort: values.WEB_PORT,

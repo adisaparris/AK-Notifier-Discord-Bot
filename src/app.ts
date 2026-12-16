@@ -105,6 +105,7 @@ export async function startApp(
       cards,
       checkNow: (sourceId) => engine.scheduler.checkNow(sourceId),
       spotify: sources.spotify,
+      pages: sources.pages,
       publicUrl: config.publicUrl,
     });
   }

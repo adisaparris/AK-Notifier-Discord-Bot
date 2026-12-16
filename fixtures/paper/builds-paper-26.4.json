@@ -1,0 +1,46 @@
+[
+  {
+    "id": 70,
+    "time": "2026-12-14T20:36:27Z",
+    "channel": "ALPHA",
+    "commits": [
+      {
+        "sha": "a9c57203d755e7d713cc5d3026f01a9526d9bfca",
+        "time": "2026-12-14T20:36:27Z",
+        "message": "Fix NPE during server startup crash (#14598)"
+      }
+    ],
+    "downloads": {
+      "server:default": {
+        "name": "paper-26.4-70.jar",
+        "checksums": {
+          "sha256": "a9c57203d755e7d713cc5d3026f01a9526d9bfca"
+        },
+        "size": 55686036,
+        "url": "https://fill-data.papermc.io/v1/objects/a9c57203d755e7d713cc5d3026f01a9526d9bfca/paper-26.4-70.jar"
+      }
+    }
+  },
+  {
+    "id": 69,
+    "time": "2026-12-13T18:01:02Z",
+    "channel": "ALPHA",
+    "commits": [
+      {
+        "sha": "a9c57203d755e7d713cc5d3026f01a9526d9bfca",
+        "time": "2026-12-13T18:01:02Z",
+        "message": "Update to 26.4 (#14590)"
+      }
+    ],
+    "downloads": {
+      "server:default": {
+        "name": "paper-26.4-69.jar",
+        "checksums": {
+          "sha256": "a9c57203d755e7d713cc5d3026f01a9526d9bfca"
+        },
+        "size": 55686036,
+        "url": "https://fill-data.papermc.io/v1/objects/a9c57203d755e7d713cc5d3026f01a9526d9bfca/paper-26.4-69.jar"
+      }
+    }
+  }
+]

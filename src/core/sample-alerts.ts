@@ -5,7 +5,15 @@ import type { CardData, Category } from '../providers/types.js';
 // kinds of alert added later use the sample shows in fixtures/.
 
 export type SampleCategory =
-  'youtube' | 'twitch' | 'podcasts' | 'shows' | 'anime' | 'movies' | 'manga';
+  | 'youtube'
+  | 'twitch'
+  | 'podcasts'
+  | 'shows'
+  | 'anime'
+  | 'movies'
+  | 'manga'
+  | 'games'
+  | 'sites';
 
 export const SAMPLE_ALERTS: Record<SampleCategory, CardData> = {
   youtube: {
@@ -64,6 +72,22 @@ export const SAMPLE_ALERTS: Record<SampleCategory, CardData> = {
     facts: ['Chapter 112', 'Vol. 12', 'Lamplight Scans'],
     art: 'fixture:manga-cover.jpg',
     linkLabel: 'Read on MangaDex',
+  },
+  games: {
+    label: 'All-time low',
+    name: 'Lantern Harbour',
+    title: '$9.99 at Steam',
+    facts: ['-60%', 'Was $24.99', 'Ends Jan 2'],
+    art: 'fixture:scene.jpg',
+    linkLabel: 'View deal',
+  },
+  sites: {
+    label: 'New post',
+    name: 'The Example Blog',
+    title: 'Why we rebuilt our search from scratch',
+    facts: ['8 min read'],
+    linkLabel: 'Read',
+    plain: true,
   },
 };
 

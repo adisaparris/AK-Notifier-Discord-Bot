@@ -1,0 +1,105 @@
+[
+  {
+    "id": "01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10",
+    "historyLow": {
+      "all": {
+        "amount": 9.99,
+        "amountInt": 999,
+        "currency": "USD"
+      },
+      "y1": {
+        "amount": 9.99,
+        "amountInt": 999,
+        "currency": "USD"
+      },
+      "m3": {
+        "amount": 19.99,
+        "amountInt": 1999,
+        "currency": "USD"
+      }
+    },
+    "deals": [
+      {
+        "shop": {
+          "id": 61,
+          "name": "Steam"
+        },
+        "price": {
+          "amount": 9.99,
+          "amountInt": 999,
+          "currency": "USD"
+        },
+        "regular": {
+          "amount": 24.99,
+          "amountInt": 2499,
+          "currency": "USD"
+        },
+        "cut": 60,
+        "voucher": null,
+        "storeLow": {
+          "amount": 9.99,
+          "amountInt": 999,
+          "currency": "USD"
+        },
+        "flag": null,
+        "drm": [
+          {
+            "id": 61,
+            "name": "Steam"
+          }
+        ],
+        "platforms": [
+          {
+            "id": 1,
+            "name": "Windows"
+          },
+          {
+            "id": 2,
+            "name": "Mac"
+          }
+        ],
+        "timestamp": "2026-12-16T19:00:00+00:00",
+        "expiry": "2027-01-02T18:00:00+00:00",
+        "url": "https://itad.link/018e1c5a-0001-7000-8000-000000000001/"
+      },
+      {
+        "shop": {
+          "id": 35,
+          "name": "GOG"
+        },
+        "price": {
+          "amount": 12.49,
+          "amountInt": 1249,
+          "currency": "USD"
+        },
+        "regular": {
+          "amount": 24.99,
+          "amountInt": 2499,
+          "currency": "USD"
+        },
+        "cut": 50,
+        "voucher": null,
+        "storeLow": {
+          "amount": 9.99,
+          "amountInt": 999,
+          "currency": "USD"
+        },
+        "flag": null,
+        "drm": [],
+        "platforms": [
+          {
+            "id": 1,
+            "name": "Windows"
+          },
+          {
+            "id": 2,
+            "name": "Mac"
+          }
+        ],
+        "timestamp": "2026-12-16T19:30:00+00:00",
+        "expiry": null,
+        "url": "https://itad.link/018e1c5a-0002-7000-8000-000000000002/"
+      }
+    ]
+  }
+]

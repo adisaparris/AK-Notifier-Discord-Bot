@@ -14,7 +14,7 @@ import { openDatabase } from './db/database.js';
 import { Store } from './db/store.js';
 import { OfflineDiscord, type OfflineMessage } from './discord/offline.js';
 import { animeFixtures, STARFALL_COURIER } from './providers/anime/fixtures.js';
-import { FixtureWeb } from './providers/fixture-web.js';
+import { FixtureWeb, fixtureSafeFetch } from './providers/fixture-web.js';
 import { createSources } from './providers/index.js';
 import { IRON_LANTERN, mangaFixtures } from './providers/manga/fixtures.js';
 import { LIGHTHOUSE_KEEPERS, tmdbFixtures } from './providers/tmdb-fixtures.js';
@@ -79,9 +79,16 @@ export async function runReleaseDemo(
       appSecret: undefined,
       publicUrl: undefined,
       tmdbApiKey: 'fixture-tmdb-key',
+      itadApiKey: undefined,
       mangaLanguages: ['en'],
     },
-    { store, now: () => clock.now(), fetch: web.fetch, gapMs: 0 },
+    {
+      store,
+      now: () => clock.now(),
+      fetch: web.fetch,
+      safeFetch: fixtureSafeFetch(web).fetch,
+      gapMs: 0,
+    },
   );
   const cards = new CardMaker({
     dataDir,

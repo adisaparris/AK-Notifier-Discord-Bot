@@ -1,0 +1,15 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "Night Signal",
+  "home_page_url": "https://nightsignal.example/",
+  "feed_url": "https://nightsignal.example/feed.json",
+  "items": [
+    {
+      "id": "ns-48",
+      "url": "https://nightsignal.example/episodes/48",
+      "title": "Episode 48: The lighthouse that hums",
+      "date_published": "2026-12-15T06:00:00Z",
+      "authors": [{ "name": "Night Signal" }]
+    }
+  ]
+}

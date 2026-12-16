@@ -1,0 +1,30 @@
+[
+  {
+    "id": "01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10",
+    "slug": "lantern-harbour",
+    "title": "Lantern Harbour",
+    "type": "game",
+    "mature": false,
+    "assets": {
+      "banner145": "https://assets.isthereanydeal.com/01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10/banner145.jpg?t=1765800000",
+      "banner300": "https://assets.isthereanydeal.com/01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10/banner300.jpg?t=1765800000",
+      "banner400": "https://assets.isthereanydeal.com/01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10/banner400.jpg?t=1765800000",
+      "banner600": "https://assets.isthereanydeal.com/01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10/banner600.jpg?t=1765800000",
+      "boxart": "https://assets.isthereanydeal.com/01849f1a-5d2c-7c11-9a3e-2f6e2d4b8c10/boxart.jpg?t=1765800000"
+    }
+  },
+  {
+    "id": "01849f1a-6e3d-7c22-8b4f-3a7f3e5c9d21",
+    "slug": "lantern-harbour-tide-and-timber",
+    "title": "Lantern Harbour: Tide and Timber",
+    "type": "dlc",
+    "mature": false,
+    "assets": {
+      "banner145": "https://assets.isthereanydeal.com/01849f1a-6e3d-7c22-8b4f-3a7f3e5c9d21/banner145.jpg?t=1765800000",
+      "banner300": "https://assets.isthereanydeal.com/01849f1a-6e3d-7c22-8b4f-3a7f3e5c9d21/banner300.jpg?t=1765800000",
+      "banner400": "https://assets.isthereanydeal.com/01849f1a-6e3d-7c22-8b4f-3a7f3e5c9d21/banner400.jpg?t=1765800000",
+      "banner600": "https://assets.isthereanydeal.com/01849f1a-6e3d-7c22-8b4f-3a7f3e5c9d21/banner600.jpg?t=1765800000",
+      "boxart": "https://assets.isthereanydeal.com/01849f1a-6e3d-7c22-8b4f-3a7f3e5c9d21/boxart.jpg?t=1765800000"
+    }
+  }
+]

@@ -9,7 +9,7 @@ import { openDatabase } from '../src/db/database.js';
 import { Store } from '../src/db/store.js';
 import { OfflineDiscord, type OfflineMessage } from '../src/discord/offline.js';
 import { animeFixtures } from '../src/providers/anime/fixtures.js';
-import { FixtureWeb } from '../src/providers/fixture-web.js';
+import { FixtureWeb, fixtureSafeFetch } from '../src/providers/fixture-web.js';
 import { createSources, type Sources } from '../src/providers/index.js';
 import { mangaFixtures } from '../src/providers/manga/fixtures.js';
 import { tmdbFixtures } from '../src/providers/tmdb-fixtures.js';
@@ -78,9 +78,16 @@ export function createPhase4(
       publicUrl: undefined,
       tmdbApiKey:
         'tmdbApiKey' in options ? options.tmdbApiKey : 'fixture-tmdb-key',
+      itadApiKey: undefined,
       mangaLanguages: ['en'],
     },
-    { store, now: () => clock.now(), fetch: web.fetch, gapMs: 0 },
+    {
+      store,
+      now: () => clock.now(),
+      fetch: web.fetch,
+      safeFetch: fixtureSafeFetch(web).fetch,
+      gapMs: 0,
+    },
   );
   const engine = createEngine({
     store,
@@ -169,7 +176,7 @@ export function createPhase4(
 }
 
 /** When the next followed source check or delivery attempt is due. */
-function nextDue(store: Store): number | undefined {
+export function nextDue(store: Store): number | undefined {
   const row = store.db
     .prepare(
       `SELECT MIN(t) AS t FROM (

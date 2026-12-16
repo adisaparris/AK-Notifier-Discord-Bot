@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+  <title>Tiny Workshop</title>
+  <link>https://blog.tiny-workshop.example/</link>
+  <description>Notes from a two-person game studio.</description>
+  <item>
+    <title>Postcards from the lantern festival</title>
+    <link>https://blog.tiny-workshop.example/posts/lantern-festival</link>
+    <guid isPermaLink="false">tw-post-0013</guid>
+    <pubDate>Wed, 16 Dec 2026 09:00:00 GMT</pubDate>
+    <description>&lt;p&gt;Postcards from the lantern festival&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Why we rebuilt our search from scratch</title>
+    <link>https://blog.tiny-workshop.example/posts/why-we-rebuilt-search</link>
+    <guid isPermaLink="false">tw-post-0012</guid>
+    <pubDate>Mon, 14 Dec 2026 15:00:00 GMT</pubDate>
+    <description>&lt;p&gt;Why we rebuilt our search from scratch&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Lantern Harbour 1.4 is out</title>
+    <link>https://blog.tiny-workshop.example/posts/lantern-harbour-1-4</link>
+    <guid isPermaLink="false">tw-post-0011</guid>
+    <pubDate>Fri, 11 Dec 2026 10:00:00 GMT</pubDate>
+    <description>&lt;p&gt;Lantern Harbour 1.4 is out&lt;/p&gt;</description>
+  </item>
+</channel>
+</rss>

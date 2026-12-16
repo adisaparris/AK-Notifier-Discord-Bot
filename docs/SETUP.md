@@ -523,6 +523,84 @@ TVmaze updates its answers about once an hour, so a schedule change made in
 the last hour can still be missed. If AniList or MangaDex is down, episodes
 already listed still post on time from the saved schedule.
 
+## 12. Set up Phase 5
+
+Phase 5 adds game deals (from IsThereAnyDeal), free games (GamerPower), Steam
+patch notes, Minecraft releases and Paper builds, website feeds, and
+watching a web page for changes. Only IsThereAnyDeal needs a key. Without
+it, game deals say they aren't set up, and patch notes need the game's
+Steam store link instead of its name.
+
+### 12.1 IsThereAnyDeal
+
+1. Make a free account at [isthereanydeal.com](https://isthereanydeal.com)
+   and sign in.
+2. Open [isthereanydeal.com/apps/my/](https://isthereanydeal.com/apps/my/)
+   and register an app: name it `AK Notifier`, and say it posts game deal
+   alerts in a private Discord server.
+3. Copy the app's **API key** into `.env` as `ITAD_API_KEY`.
+
+Prices are in US dollars. IsThereAnyDeal asks to be credited, so deal
+alerts end with "IsThereAnyDeal", and their links are left exactly as it
+gives them.
+
+### 12.2 Let `/setup` create the new channels (optional)
+
+`/setup` now offers `#games` and `#websites` as well. With **Manage
+Channels** on (section 8.5), **Create** makes the ones not set yet.
+
+### 12.3 Deploy and check
+
+```bash
+scripts/deploy.sh
+```
+
+It adds `ITAD_API_KEY` to the end of `.env`, with its note, if it isn't
+there yet. Fill it in, then run it again:
+
+```bash
+scripts/deploy.sh
+```
+
+The doctor should say `✓ ITAD_API_KEY working`.
+
+## 13. Check Phase 5
+
+1. **`/setup`.** Pick a channel for Games and for Websites, or select
+   **Create**.
+2. **A game deal.** `/follow` a game with **type** set to **Game deals**, by
+   name, Steam store link or isthereanydeal.com link. Nothing posts for a
+   sale already on. In `/edit`, **Alert for** picks the rule: any sale, at
+   least 25 to 90% off, an all-time low, or **At or below a price I set**,
+   which asks for the price. A sale alerts once, however many times it's
+   checked (every 2 hours); a new, lower price is a new alert.
+3. **Free games.** `/follow` anything with **type** set to **Free games**.
+   In `/edit`, choose full games, in-game loot, or betas and playtests, and
+   which stores (none picked means any store).
+4. **Patch notes.** `/follow` a game's Steam store link with **type** set to
+   **Patch notes (Steam)**. In `/edit`, other news from the developer can be
+   turned on as well.
+5. **Minecraft and Paper.** `/follow` with **type** set to **Minecraft
+   releases** (snapshots are a switch in `/edit`) or **Paper builds** (stable
+   builds only, unless `/edit` says beta or every build).
+6. **A website.** `/follow` any site's link. The bot finds its feed (RSS,
+   Atom or JSON Feed) and posts new items. A Reddit link gets a plain answer:
+   Reddit has no feeds any more.
+7. **Watching a page.** `/follow` a page with no feed, such as a shop page.
+   The bot offers to watch it: **Pick a part, or ignore dates…** takes a CSS
+   selector (such as `#price`) and what to ignore, then shows the exact text
+   it will compare. Pages are checked every 30 minutes (never more often than
+   every 15), and an alert shows the lines that changed. A friend's watch is
+   sent to you as a DM with **Approve** and **Decline**; nothing is checked
+   until you approve it.
+8. **Your home network stays private.** `/follow http://192.168.1.1` (or
+   your Jellyfin's address) is refused, and so is any public link that
+   redirects there. The bot only opens public web addresses on ports 80 and
+   443, reads at most 5 MB, and gives up after 15 seconds.
+
+The bot respects a site's `robots.txt` for watched pages: if the site asks
+bots to stay away, the page can't be watched.
+
 ## Everyday use
 
 These commands run from `~/ak-notifier`.

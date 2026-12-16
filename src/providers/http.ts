@@ -6,7 +6,11 @@ import { VERSION } from '../version.js';
 export type Fetch = typeof fetch;
 
 export const HTTP_TIMEOUT_MS = 15_000;
-export const USER_AGENT = `AK-Notifier/${VERSION} (self-hosted Discord bot)`;
+/**
+ * Names the software and where to find it, as PaperMC and MangaDex ask. Its
+ * first word is the product token that robots.txt files can name.
+ */
+export const USER_AGENT = `AK-Notifier/${VERSION} (self-hosted Discord bot; +https://github.com/adisaparris/AK-Notifier-Discord-Bot)`;
 
 export class HttpError extends Error {
   /** 0 when the service could not be reached at all. */

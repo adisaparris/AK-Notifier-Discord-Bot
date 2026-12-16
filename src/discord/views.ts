@@ -22,6 +22,11 @@ import type {
   FollowSummary,
   SourceRow,
 } from '../db/store.js';
+import {
+  IGNORE_DATES,
+  IGNORE_NUMBERS,
+  type PageWatch,
+} from '../providers/sites/page.js';
 import type { Candidate, FilterChoice, Provider } from '../providers/types.js';
 import { THEMES, type ThemeId } from '../render/themes.js';
 
@@ -314,6 +319,8 @@ export interface EditInfo {
   serverDropTime: number;
   subscribers: number;
   now: number;
+  /** A watched page: which part, and what is ignored. */
+  watch?: PageWatch;
   /** Asking "really remove?" */
   confirmRemove?: boolean;
   /** What just changed, shown at the top. */
@@ -338,6 +345,7 @@ export function editView(info: EditInfo): ContainerBuilder {
     summary.push(`Only titles with: ${plainText(include.join(', '))}`);
   if (exclude.length > 0)
     summary.push(`Never titles with: ${plainText(exclude.join(', '))}`);
+  if (info.watch) summary.push(...watchLines(info.watch));
   if (info.saved) summary.push(`✅ ${info.saved}`);
   summary.push('-# Changes apply to everyone who follows it in that channel.');
 
@@ -451,6 +459,29 @@ export function editView(info: EditInfo): ContainerBuilder {
     );
   }
 
+  for (const set of provider.filterSets ?? []) {
+    const picked = wordsOf(filters[set.key]);
+    container.addActionRowComponents(
+      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+        new StringSelectMenuBuilder()
+          .setCustomId(`ed:set-${set.key}:${id}`)
+          .setPlaceholder(`${set.label}: ${set.none}`)
+          .setMinValues(0)
+          .setMaxValues(set.options.length)
+          .setOptions(
+            set.options.map((option) =>
+              new StringSelectMenuOptionBuilder()
+                .setLabel(
+                  truncate(`${set.label}: ${option.label}`, LABEL_LIMIT),
+                )
+                .setValue(option.value)
+                .setDefault(picked.includes(option.value)),
+            ),
+          ),
+      ),
+    );
+  }
+
   container.addActionRowComponents(
     new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
       new StringSelectMenuBuilder().setCustomId(`ed:delay:${id}`).setOptions(
@@ -474,6 +505,9 @@ export function editView(info: EditInfo): ContainerBuilder {
   buttons(container, [
     // Only sources whose filters have title words.
     ...('include' in filters ? [button(`ed:words:${id}`, 'Title words…')] : []),
+    ...(provider.filterForms ?? []).map((form) =>
+      button(`ed:form-${form.key}:${id}`, form.button),
+    ),
     button(`ed:pause:${id}`, paused ? 'Resume' : 'Pause a week'),
     button(`ed:remove:${id}`, 'Remove…', ButtonStyle.Danger),
   ]);
@@ -533,6 +567,26 @@ export function themeSelect(
         .setDefault(current === theme.id),
     ),
   );
+}
+
+/** What a page watch looks at, for /edit and the follow form. */
+export function watchLines(watch: PageWatch): string[] {
+  const kinds = [
+    ...(watch.ignore.includes(IGNORE_DATES) ? ['dates and times'] : []),
+    ...(watch.ignore.includes(IGNORE_NUMBERS) ? ['numbers'] : []),
+  ];
+  const typed = watch.ignore.filter(
+    (each) => each !== IGNORE_DATES && each !== IGNORE_NUMBERS,
+  );
+  return [
+    watch.selector
+      ? `Watching the part of the page matching \`${watch.selector.replace(/`/g, "'")}\``
+      : 'Watching the whole page',
+    ...(kinds.length > 0 ? [`Ignoring ${kinds.join(' and ')}`] : []),
+    ...(typed.length > 0
+      ? [`Ignoring lines like: ${plainText(typed.join(', '))}`]
+      : []),
+  ];
 }
 
 function wordsOf(value: unknown): string[] {

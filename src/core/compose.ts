@@ -33,8 +33,12 @@ export async function composeMessage(
   delivery: DeliveryRow,
   cards?: CardMaker,
 ): Promise<BuiltMessage> {
-  if (delivery.kind === 'notice')
-    return buildNoticeMessage(delivery.noticeText ?? '');
+  if (delivery.kind === 'notice') {
+    const notice = buildNoticeMessage(delivery.noticeText ?? '');
+    return delivery.noticeActions.length > 0
+      ? { ...notice, actions: delivery.noticeActions }
+      : notice;
+  }
   if (delivery.kind === 'digest')
     return composeDigest(store, providers, delivery, cards);
 

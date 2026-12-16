@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Store } from '../db/store.js';
 import type { Clock } from './clock.js';
-import { dmDestination } from './message.js';
+import { dmDestination, type MessageAction } from './message.js';
 
 /** A Discord nonce: at most 25 characters, the same on every try of one delivery. */
 export function newNonce(): string {
@@ -24,13 +24,24 @@ export class Notices {
     this.clock = clock;
   }
 
-  notifyOwner(key: string, text: string): boolean {
+  notifyOwner(key: string, text: string, actions?: MessageAction[]): boolean {
+    return this.notify(this.ownerId, key, text, actions);
+  }
+
+  /** A DM to anyone, such as a friend whose page watch was approved. */
+  notify(
+    userId: string,
+    key: string,
+    text: string,
+    actions?: MessageAction[],
+  ): boolean {
     return this.store.insertNotice(
       {
         key,
-        destination: dmDestination(this.ownerId),
+        destination: dmDestination(userId),
         text,
         nonce: newNonce(),
+        ...(actions ? { actions } : {}),
       },
       this.clock.now(),
     );

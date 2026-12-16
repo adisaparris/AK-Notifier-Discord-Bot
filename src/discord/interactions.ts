@@ -37,7 +37,9 @@ import {
 } from '../core/release.js';
 import type { FollowRow } from '../db/store.js';
 import { filtersFor, parseWords } from '../providers/filters.js';
-import type { Candidate, Provider } from '../providers/types.js';
+import { PAGE_ID } from '../providers/sites/index.js';
+import { parseWatchId } from '../providers/sites/page.js';
+import type { Candidate, FilterForm, Provider } from '../providers/types.js';
 import { isThemeId } from '../render/themes.js';
 import { FOLLOW_TYPES } from './commands.js';
 import type { BotDeps } from './deps.js';
@@ -45,6 +47,7 @@ import { channelProblem } from './channels.js';
 import { Pending } from './pending.js';
 import { hold, respond, say } from './respond.js';
 import { SetupMenus } from './setup.js';
+import { PageWatches } from './watches.js';
 import { upcomingView } from './upcoming-view.js';
 import {
   choiceOptions,
@@ -81,11 +84,17 @@ export class Interactions {
   private readonly deps: BotDeps;
   private readonly searches: Pending<Search>;
   private readonly setup: SetupMenus;
+  private readonly watches: PageWatches;
 
   constructor(deps: BotDeps) {
     this.deps = deps;
     this.searches = new Pending(() => deps.clock.now());
     this.setup = new SetupMenus(deps);
+    this.watches = new PageWatches(
+      deps,
+      (interaction, provider, candidate, channelId) =>
+        this.followCandidate(interaction, provider, candidate, channelId),
+    );
   }
 
   async handle(interaction: Interaction): Promise<void> {
@@ -202,6 +211,8 @@ export class Interactions {
       return say(interaction, found.text, 'problem');
     const [only] = found.candidates;
     if (found.exact && only) {
+      if (PageWatches.isWatch(provider, only))
+        return this.watches.offer(interaction, only, destination.id);
       return this.followCandidate(interaction, provider, only, destination.id);
     }
     const token = this.searches.put(interaction.user.id, {
@@ -413,6 +424,9 @@ export class Interactions {
           unknown
         >,
         inheritedTheme: resolveTheme(store, null, provider.category),
+        ...(provider.id === PAGE_ID
+          ? { watch: parseWatchId(source.externalId) }
+          : {}),
         serverDropTime: serverDropTime(store),
         subscribers: store
           .subscribers(follow.id)
@@ -472,6 +486,7 @@ export class Interactions {
       return this.following(interaction, what, Number(arg) || 0);
     if (area === 'ed') return this.editButton(interaction, what, Number(arg));
     if (area === 'su' || area === 'th') return this.setup.button(interaction);
+    if (area === 'pw' || area === 'wr') return this.watches.button(interaction);
   }
 
   /** The buttons under alerts, and the same actions in the More menu. */
@@ -573,9 +588,50 @@ export class Interactions {
         );
       case 'words':
         return interaction.showModal(this.wordsModal(follow));
-      default:
-        return undefined;
+      default: {
+        if (!what?.startsWith('form-')) return undefined;
+        const provider = this.provider(
+          store.getSource(follow.sourceId)?.provider,
+        );
+        const form = provider?.filterForms?.find(
+          (each) => each.key === what.slice('form-'.length),
+        );
+        if (!provider || !form) return this.showEdit(interaction, follow);
+        return interaction.showModal(this.formModal(follow, provider, form));
+      }
     }
+  }
+
+  /** A filter typed into a form, such as a target price. */
+  private formModal(
+    follow: FollowRow,
+    provider: Provider,
+    form: FilterForm,
+  ): ModalBuilder {
+    const source = this.deps.store.getSource(follow.sourceId);
+    const values = form.values(filtersFor(provider, follow.filters));
+    return new ModalBuilder()
+      .setCustomId(`ed:formsave-${form.key}:${follow.id}`)
+      .setTitle(truncate(form.title || source?.title || 'Settings', 45))
+      .addLabelComponents(
+        form.fields.map((field) => {
+          const input = new TextInputBuilder()
+            .setCustomId(field.key)
+            .setStyle(
+              field.paragraph ? TextInputStyle.Paragraph : TextInputStyle.Short,
+            )
+            .setRequired(field.required === true)
+            .setMaxLength(field.maxLength);
+          if (field.placeholder) input.setPlaceholder(field.placeholder);
+          const value = values[field.key];
+          if (value) input.setValue(value);
+          const label = new LabelBuilder()
+            .setLabel(field.label)
+            .setTextInputComponent(input);
+          if (field.description) label.setDescription(field.description);
+          return label;
+        }),
+      );
   }
 
   private wordsModal(follow: FollowRow): ModalBuilder {
@@ -644,6 +700,8 @@ export class Interactions {
       if (!provider || !candidate || !search.destination)
         return say(interaction, EXPIRED, 'problem');
       this.searches.delete(token);
+      if (PageWatches.isWatch(provider, candidate))
+        return this.watches.offer(interaction, candidate, search.destination);
       await hold(interaction, 'update');
       return this.followCandidate(
         interaction,
@@ -713,6 +771,26 @@ export class Interactions {
         break;
       }
       default:
+        if (what?.startsWith('choice-')) {
+          const key = what.slice('choice-'.length);
+          const form = provider.filterForms?.find(
+            (each) =>
+              each.opensFrom?.key === key && each.opensFrom.value === value,
+          );
+          if (form)
+            return interaction.showModal(
+              this.formModal(follow, provider, form),
+            );
+        }
+        if (what?.startsWith('set-')) {
+          saved = this.saveSet(
+            follow,
+            provider,
+            what.slice('set-'.length),
+            interaction.values,
+          );
+          break;
+        }
         if (what?.startsWith('choice-'))
           saved = this.saveChoice(
             follow,
@@ -724,6 +802,28 @@ export class Interactions {
     await this.showEdit(interaction, store.getFollow(followId) ?? follow, {
       ...(saved ? { saved } : {}),
     });
+  }
+
+  /** A several-of-a-list filter from /edit, such as stores. */
+  private saveSet(
+    follow: FollowRow,
+    provider: Provider,
+    key: string,
+    values: readonly string[],
+  ): string | undefined {
+    const set = provider.filterSets?.find((each) => each.key === key);
+    if (!set) return undefined;
+    const picked = set.options.filter((option) =>
+      values.includes(option.value),
+    );
+    this.deps.store.updateFollow(follow.id, {
+      filters: withFilters(provider, follow.filters, {
+        [key]: picked.map((option) => option.value),
+      }),
+    });
+    return picked.length > 0
+      ? `${set.label}: ${picked.map((option) => option.label).join(', ')}.`
+      : `${set.none}.`;
   }
 
   /** A one-of-a-list filter from /edit. Returns what to say, or undefined if nothing changed. */
@@ -788,6 +888,13 @@ export class Interactions {
 
   private async modal(interaction: ModalSubmitInteraction): Promise<void> {
     const [area, what, arg] = interaction.customId.split(':');
+    if (area === 'pw') return this.watches.modal(interaction);
+    if (area === 'ed' && what?.startsWith('formsave-'))
+      return this.formSave(
+        interaction,
+        what.slice('formsave-'.length),
+        Number(arg),
+      );
     if (area !== 'ed' || what !== 'wordsave') return;
     const { store, config } = this.deps;
     const follow = store.getFollow(Number(arg));
@@ -804,6 +911,38 @@ export class Interactions {
     });
     await this.showEdit(interaction, store.getFollow(follow.id) ?? follow, {
       saved: 'Title words saved.',
+    });
+  }
+
+  private async formSave(
+    interaction: ModalSubmitInteraction,
+    key: string,
+    followId: number,
+  ): Promise<void> {
+    const { store, config } = this.deps;
+    const follow = store.getFollow(followId);
+    if (!follow) return say(interaction, 'That follow was removed.', 'problem');
+    if (!canManage(follow, interaction.user.id, config.ownerId))
+      return this.showEdit(interaction, follow);
+    const provider = this.provider(store.getSource(follow.sourceId)?.provider);
+    const form = provider?.filterForms?.find((each) => each.key === key);
+    if (!provider || !form) return this.showEdit(interaction, follow);
+    const values = Object.fromEntries(
+      form.fields.map((field) => [
+        field.key,
+        interaction.fields.getTextInputValue(field.key),
+      ]),
+    );
+    const result = form.parse(values, filtersFor(provider, follow.filters));
+    if ('problem' in result)
+      return this.showEdit(interaction, follow, {
+        saved: `Not saved: ${result.problem}`,
+      });
+    store.updateFollow(follow.id, {
+      filters: withFilters(provider, follow.filters, result.filters),
+    });
+    await this.showEdit(interaction, store.getFollow(follow.id) ?? follow, {
+      saved: result.saved,
     });
   }
 
