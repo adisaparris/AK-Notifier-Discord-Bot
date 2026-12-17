@@ -151,10 +151,16 @@ function runningFollow(store: Store, sourceId: number): FollowRow | undefined {
   return store.followsOf(sourceId).find((follow) => follow.endedAt === null);
 }
 
-/** The owner moves Rob Run to another channel: every Rob Run follow goes there. */
-export function setRobRunChannel(store: Store, channelId: string): void {
+/**
+ * The owner moves Rob Run to another channel, or back to the games channel
+ * (null): every Rob Run follow goes there.
+ */
+export function setRobRunChannel(store: Store, chosen: string | null): void {
   store.transaction(() => {
-    store.setSetting(SETTINGS.channel, channelId);
+    if (chosen === null) store.deleteSetting(SETTINGS.channel);
+    else store.setSetting(SETTINGS.channel, chosen);
+    const channelId = robrunChannel(store);
+    if (!channelId) return;
     for (const provider of [OPENINGS_ID, SERVER_ID])
       for (const source of store.followedSources(provider))
         for (const follow of store.followsOf(source.id))

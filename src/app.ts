@@ -170,6 +170,8 @@ export async function startApp(
       },
       directory: client ? discordDirectory(client, config.guildId) : undefined,
       spotify: sources.spotify,
+      metaforge: sources.metaforge,
+      robrunCycleHours: config.robrunCycleHours,
       checkNow: (sourceId) => engine.scheduler.checkNow(sourceId),
       // Docker starts the bot again after it stops cleanly.
       restart: () => process.kill(process.pid, 'SIGTERM'),

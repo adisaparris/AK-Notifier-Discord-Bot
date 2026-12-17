@@ -91,6 +91,8 @@ export interface MetaForgeOptions {
   now?: () => number;
   /** Counts each request, for /status and the dashboard. */
   count?: () => void;
+  /** After each answer that worked. */
+  onSuccess?: (at: number) => void;
 }
 
 /** MetaForge's client. One is shared by both Rob Run sources. */
@@ -113,6 +115,10 @@ export class MetaForge {
 
   private now(): number {
     return this.options.now?.() ?? Date.now();
+  }
+
+  get hasKey(): boolean {
+    return Boolean(this.options.key);
   }
 
   /** How long to wait after a 429, or 0. */
@@ -167,6 +173,7 @@ export class MetaForge {
           .join('; ')}`,
       );
     this.lastSuccessAt = this.now();
+    this.options.onSuccess?.(this.lastSuccessAt);
     return parsed.data;
   }
 }

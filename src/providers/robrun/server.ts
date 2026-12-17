@@ -221,7 +221,7 @@ export function createServerProvider(options: RobRunOptions): Provider {
 
   return {
     id: SERVER_ID,
-    label: 'Rob Run server',
+    label: 'Rob Run followed servers',
     category: 'games',
     mode: 'schedule',
     filters: z.object({}),

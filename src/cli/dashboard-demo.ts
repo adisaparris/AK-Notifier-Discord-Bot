@@ -9,6 +9,7 @@ import { newThemeId, themeData } from '../core/custom-themes.js';
 import { DAY, HOUR, ManualClock, MINUTE, SECOND } from '../core/clock.js';
 import { createEngine } from '../core/engine.js';
 import { followItem } from '../core/follows.js';
+import { followServer, saveProfile } from '../core/robrun.js';
 import { silentLogger } from '../core/logger.js';
 import { DROP_TIME_SETTING } from '../core/release.js';
 import { saveDigestTimes } from '../core/settings.js';
@@ -22,6 +23,15 @@ import {
 import { FixtureWeb, fixtureSafeFetch } from '../providers/fixture-web.js';
 import { createSources } from '../providers/index.js';
 import { IRON_LANTERN, mangaFixtures } from '../providers/manga/fixtures.js';
+import {
+  ROBRUN_FIXTURE_TIME,
+  RobRunWorld,
+} from '../providers/robrun/fixtures.js';
+import {
+  getLatest,
+  OPENINGS_ID,
+  profileSchema,
+} from '../providers/robrun/model.js';
 import {
   LIGHTHOUSE_KEEPERS,
   tmdbFixtures,
@@ -61,6 +71,7 @@ const CHANNELS = {
   manga: { id: '300000000000000013', name: 'manga' },
   youtube: { id: '300000000000000014', name: 'youtube' },
   twitch: { id: '300000000000000015', name: 'twitch' },
+  games: { id: '300000000000000016', name: 'games' },
 };
 const PEOPLE = new Map([
   [OWNER, 'Owner'],
@@ -81,7 +92,13 @@ tvFixtures(web);
 tmdbFixtures(web);
 animeFixtures(web);
 mangaFixtures(web);
-const { providers } = createSources(
+// MetaForge's saved lists, moved to line up with the demo's clock.
+const robrun = new RobRunWorld(
+  web,
+  () => clock.now(),
+  START - ROBRUN_FIXTURE_TIME,
+);
+const { providers, metaforge } = createSources(
   {
     youtubeApiKey: 'fixture-key',
     twitchClientId: 'fixture-id',
@@ -225,6 +242,42 @@ async function fill(): Promise<void> {
   );
   await engine.worker.runOnce();
 
+  // Rob Run in the games channel: the owner wants every new server, a friend
+  // the daily one and a 15-minute warning; both follow a server of their own.
+  store.setSetting('channel.games', CHANNELS.games.id);
+  for (const [userId, profile] of [
+    [OWNER, { on: true, every: true, limitMinutes: 60 }],
+    [FRIEND, { on: true, soon: true, reminders: [360, 60] }],
+  ] as const) {
+    const saved = saveProfile(
+      store,
+      userId,
+      profileSchema.parse(profile),
+      clock.now(),
+    );
+    if (!saved.ok) throw new Error(saved.reason);
+  }
+  for (const source of store.followedSources(OPENINGS_ID))
+    await engine.scheduler.checkNow(source.id);
+  const mine = getLatest(store, 'na', 'first-timers')?.newest[2];
+  if (mine)
+    for (const userId of [OWNER, FRIEND]) {
+      const followed = followServer(
+        store,
+        {
+          region: 'na',
+          type: 'first-timers',
+          id: mine.id,
+          startTs: mine.startTs,
+          name: mine.name,
+          userId,
+          ownerId: OWNER,
+        },
+        clock.now(),
+      );
+      if (!followed.ok) throw new Error(followed.reason);
+    }
+
   // A video, then a Short (filtered: Shorts are off), then a stream.
   clock.advance(HOUR);
   youtube.publish('twVideo0011', clock.now());
@@ -232,6 +285,9 @@ async function fill(): Promise<void> {
   await runUntil(clock.now() + 30 * MINUTE);
   twitch.goLive(LANTERN_FIELDS, clock.now());
   await runUntil(clock.now() + 30 * MINUTE);
+  // A new Rob Run server opens.
+  robrun.open('na', 'first-timers', { id: 6402, name: 'Dos Pinos' });
+  await runUntil(clock.now() + 10 * MINUTE);
   // A day goes by: TV and anime air on schedule.
   await runUntil(START + DAY - 3 * HOUR);
   // Friend's quiet hours have started again: their DM is held.
@@ -305,6 +361,8 @@ async function main(): Promise<void> {
           ),
       },
       checkNow: (sourceId) => engine.scheduler.checkNow(sourceId),
+      metaforge,
+      robrunCycleHours: 168,
     },
   });
   await app.listen({ host: '127.0.0.1', port: 0 });

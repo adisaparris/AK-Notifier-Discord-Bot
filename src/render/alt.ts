@@ -4,7 +4,8 @@ import type { Card } from './card.js';
 export function altText(card: Card): string {
   const parts = [card.what ?? `${card.label}: ${card.heading}`];
   if (card.subtitle) parts.push(card.subtitle);
-  if (card.name && !parts[0]?.includes(card.name)) parts.push(card.name);
+  const name = card.name;
+  if (name && !parts.some((part) => part.includes(name))) parts.push(name);
   if (card.facts.length > 0) parts.push(card.facts.join(', '));
   // Each part ends a sentence, once: "…as before." gets no second stop.
   const text = parts

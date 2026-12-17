@@ -134,6 +134,12 @@ export function Connections() {
           </dl>
           <p className="hint">Running since {time.when(data.startedAt)}.</p>
         </Section>
+
+        {data.metaforge && (
+          <Section title="MetaForge">
+            <MetaForge metaforge={data.metaforge} when={time.when} />
+          </Section>
+        )}
       </div>
     </Page>
   );
@@ -184,6 +190,53 @@ function Spotify({
       <a className="button" href={spotify.connectUrl}>
         Reconnect now
       </a>
+    </>
+  );
+}
+
+function MetaForge({
+  metaforge,
+  when,
+}: {
+  metaforge: NonNullable<ConnectionsData['metaforge']>;
+  when: (time: number) => string;
+}) {
+  return (
+    <>
+      <p>
+        Rob Run’s server lists.{' '}
+        <a href={metaforge.link} target="_blank" rel="noreferrer">
+          Data: {metaforge.name}
+        </a>
+      </p>
+      <dl className="facts">
+        <div>
+          <dt>Last answer</dt>
+          <dd>
+            {metaforge.lastSuccessAt
+              ? when(metaforge.lastSuccessAt)
+              : 'None yet'}
+          </dd>
+        </div>
+        <div>
+          <dt>Requests today</dt>
+          <dd>{metaforge.requestsToday.toLocaleString('en-US')}</dd>
+        </div>
+        <div>
+          <dt>Limit</dt>
+          <dd>At most {metaforge.perMinute} a minute</dd>
+        </div>
+        <div>
+          <dt>Key</dt>
+          <dd>{metaforge.keySet ? 'Set' : 'Not set (optional)'}</dd>
+        </div>
+      </dl>
+      {metaforge.waitingUntil && (
+        <p>
+          <Badge tone="warn">Slowed down</Badge> MetaForge asked us to wait
+          until {when(metaforge.waitingUntil)}.
+        </p>
+      )}
     </>
   );
 }

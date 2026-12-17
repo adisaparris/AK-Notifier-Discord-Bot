@@ -47,6 +47,8 @@ export const SETTINGS = {
   maintenance: 'robrun:maintenance',
   /** Parts of MetaForge's answer found missing, already told to the owner. */
   missing: 'robrun:missing',
+  /** When a MetaForge request last worked, for the dashboard's Connections. */
+  lastSuccess: 'robrun:metaforge-ok',
 } as const;
 
 // ---- server types -----------------------------------------------------------

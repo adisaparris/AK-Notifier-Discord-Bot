@@ -5,6 +5,7 @@ import { Connections } from './pages/Connections.js';
 import { FollowEditor } from './pages/FollowEditor.js';
 import { Follows } from './pages/Follows.js';
 import { Home } from './pages/Home.js';
+import { RobRun } from './pages/RobRun.js';
 import { Settings } from './pages/Settings.js';
 import { ThemeEditor } from './pages/ThemeEditor.js';
 import { Themes } from './pages/Themes.js';
@@ -15,6 +16,7 @@ const NAV = [
   { to: '/', label: 'Home' },
   { to: '/follows', label: 'Follows' },
   { to: '/activity', label: 'Activity' },
+  { to: '/robrun', label: 'Rob Run' },
   { to: '/themes', label: 'Themes' },
   { to: '/connections', label: 'Connections' },
   { to: '/settings', label: 'Settings' },
@@ -77,6 +79,7 @@ function Route({ path }: { path: string }) {
   const theme = /^\/themes\/([\w-]+)$/.exec(path);
   if (theme?.[1]) return <ThemeEditor key={theme[1]} id={theme[1]} />;
   if (path === '/activity') return <Activity />;
+  if (path === '/robrun') return <RobRun />;
   if (path === '/connections') return <Connections />;
   if (path === '/settings') return <Settings />;
   if (path === '/about') return <About />;

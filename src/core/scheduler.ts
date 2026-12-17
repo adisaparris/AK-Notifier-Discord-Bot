@@ -386,6 +386,8 @@ export class Scheduler {
       const nextRelease = schedule ? ahead?.[0]?.at : undefined;
       if (nextRelease !== undefined)
         nextCheckAt = Math.min(nextCheckAt, nextRelease);
+      if (result.checkAgainAt !== undefined && result.checkAgainAt > now)
+        nextCheckAt = Math.min(nextCheckAt, result.checkAgainAt);
       const { recovered } = store.recordCheckSuccess(source.id, {
         now,
         nextCheckAt,

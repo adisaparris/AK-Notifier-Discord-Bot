@@ -50,6 +50,12 @@ import {
 import { templateProblem } from '../core/templates.js';
 import { backupTo, stageRestore } from '../db/backup.js';
 import type { DeliveryStatus } from '../db/store.js';
+import {
+  METAFORGE_LINK,
+  METAFORGE_NAME,
+  METAFORGE_PER_MINUTE,
+} from '../providers/robrun/api.js';
+import { SETTINGS as ROBRUN_SETTINGS } from '../providers/robrun/model.js';
 import type { Category } from '../providers/types.js';
 import { THEME_IDS } from '../render/themes.js';
 import type {
@@ -86,6 +92,7 @@ const SERVICE_NAMES: Record<string, string> = {
   steam: 'Steam',
   minecraft: 'Mojang',
   paper: 'PaperMC',
+  metaforge: 'MetaForge',
 };
 /** YouTube's daily allowance, in units: a search costs 100, anything else 1. */
 const YOUTUBE_UNITS = 10_000;
@@ -281,8 +288,24 @@ export function registerSettingsApi(
           unit: 'requests',
         });
     const spotify = deps.spotify?.auth.status();
+    const metaforge = deps.metaforge;
+    const waitMs = metaforge?.waitMs() ?? 0;
     return {
       services,
+      metaforge: metaforge
+        ? {
+            name: METAFORGE_NAME,
+            link: METAFORGE_LINK,
+            keySet: metaforge.hasKey,
+            lastSuccessAt:
+              metaforge.lastSuccessAt ??
+              store.getSettingJson<number>(ROBRUN_SETTINGS.lastSuccess) ??
+              null,
+            requestsToday: used.metaforge ?? 0,
+            perMinute: METAFORGE_PER_MINUTE,
+            waitingUntil: waitMs > 0 ? now + waitMs : null,
+          }
+        : null,
       spotify: {
         configured:
           deps.spotify !== undefined &&

@@ -294,8 +294,24 @@ export interface Usage {
   unit: string;
 }
 
+/** MetaForge, which Rob Run reads (PLAN-ROBRUN.md section 6). */
+export interface MetaForgeStatus {
+  name: string;
+  link: string;
+  keySet: boolean;
+  /** When a request last worked; null: not yet. */
+  lastSuccessAt: number | null;
+  requestsToday: number;
+  /** The bot's own cap, under MetaForge's 20 a minute without a key. */
+  perMinute: number;
+  /** After MetaForge asked us to slow down: no request until then. */
+  waitingUntil: number | null;
+}
+
 export interface Connections {
   services: ServiceStatus[];
+  /** Null when Rob Run isn't built in (the demo without it). */
+  metaforge: MetaForgeStatus | null;
   spotify: {
     configured: boolean;
     connected: boolean;
@@ -416,4 +432,64 @@ export interface RunReport {
   /** How often the bot started in the window, and its longest gap. */
   starts: number;
   longestGap: { minutes: number; at: number } | null;
+}
+
+// ---- Rob Run (PLAN-ROBRUN.md section 6) -----------------------------------------
+
+/** One person's Rob Run settings, as /robrun alerts saves them. */
+export interface RobRunProfile {
+  on: boolean;
+  open: boolean;
+  soon: boolean;
+  /** Minutes before the wipe. */
+  reminders: number[];
+  wiped: boolean;
+  maintenance: boolean;
+  types: string[];
+  regions: string[];
+  every: boolean;
+  limitMinutes: number;
+  dm: boolean;
+}
+
+export interface RobRunServer {
+  followId: number;
+  /** "US 6330 Nuevo Cerro" */
+  title: string;
+  /** "Fresh Fish" */
+  type: string;
+  startTs: number;
+  wipeAt: number;
+  /** "6 days 23 hours" */
+  left: string;
+  people: string[];
+  /** The owner follows it, so the owner can stop following it here. */
+  mine: boolean;
+}
+
+export interface RobRunOpenings {
+  /** "US Fresh Fish" */
+  label: string;
+  /** When the bot last saved what MetaForge said. */
+  at: number;
+  nextScheduledAt: number | null;
+  unavailable: boolean;
+  newest: { label: string; name: string; startTs: number; daily: boolean }[];
+}
+
+export interface RobRunPage {
+  profile: RobRunProfile;
+  channel: Named | null;
+  /** True when no channel was picked and Rob Run uses the games channel. */
+  channelIsGames: boolean;
+  types: Named[];
+  regions: Named[];
+  reminders: { minutes: number; label: string }[];
+  limits: { minutes: number; label: string }[];
+  /** How many people have Rob Run alerts on. */
+  peopleOn: number;
+  maintenance: { active: boolean; since: number | null } | null;
+  servers: RobRunServer[];
+  openings: RobRunOpenings[];
+  metaforge: { name: string; link: string };
 }

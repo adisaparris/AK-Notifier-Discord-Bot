@@ -74,6 +74,11 @@ export type SourceResult =
        * with a time still ahead are saved as upcoming instead of posting.
        */
       upcoming?: FoundItem[];
+      /**
+       * Check again by then at the latest, for a moment the source must not
+       * miss (Rob Run's "opening soon"). Ignored when the next check is sooner.
+       */
+      checkAgainAt?: number;
     }
   | {
       sourceId: number;

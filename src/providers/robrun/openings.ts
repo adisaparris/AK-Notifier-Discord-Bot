@@ -336,6 +336,14 @@ export function createOpeningsProvider(options: RobRunOptions): Provider {
       ...(fetchedAt === undefined ? {} : { fetchedAt }),
       frozen,
     };
+    // On time for "opening soon", and a minute after each daily server
+    // is due: MetaForge's next daily time moves on as soon as it opens.
+    const soonAt =
+      next !== undefined && wanted(source.id, 'soon') ? [next - SOON_MS] : [];
+    const openAt = [...(next === undefined ? [] : [next]), ...watch].map(
+      (at) => at + MINUTE,
+    );
+    const moments = [...soonAt, ...openAt].filter((at) => at > now);
     return {
       result: {
         sourceId: source.id,
@@ -344,6 +352,7 @@ export function createOpeningsProvider(options: RobRunOptions): Provider {
         checkState,
         title: `${label(region, type)} openings`,
         link: METAFORGE_LINK,
+        ...(moments.length > 0 ? { checkAgainAt: Math.min(...moments) } : {}),
       },
       notes: found,
     };
@@ -419,7 +428,7 @@ export function createOpeningsProvider(options: RobRunOptions): Provider {
 
   return {
     id: OPENINGS_ID,
-    label: 'Rob Run servers',
+    label: 'Rob Run openings',
     category: 'games',
     mode: 'poll',
     filters: z.object({}),

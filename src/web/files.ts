@@ -24,7 +24,7 @@ const TYPES: Record<string, string> = {
 
 /** Pages of the app: each answers with index.html, and the app shows the page. */
 export const APP_PAGES =
-  /^\/(?:follows(?:\/\d+)?|themes(?:\/[\w-]+)?|activity|connections|settings|about)?\/?$/;
+  /^\/(?:follows(?:\/\d+)?|themes(?:\/[\w-]+)?|activity|robrun|connections|settings|about)?\/?$/;
 const ASSET = /^\/(?:assets\/[\w.-]+|[\w.-]+\.(?:svg|png|ico|webmanifest))$/;
 const CARD = /^[0-9a-f]{32}\.png$/;
 const FONT = /^([a-z-]+)-latin-(\d{3})-normal\.woff$/;

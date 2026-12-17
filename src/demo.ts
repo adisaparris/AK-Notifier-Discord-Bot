@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { createArtLoader } from './core/art-loader.js';
 import { runBackupDemo } from './demo-backup.js';
 import { runGamesSitesDemo } from './demo-games-sites.js';
+import { runRobRunDemo } from './demo-robrun.js';
 import { runReleaseDemo } from './demo-releases.js';
 import { CardMaker, resolveTheme, SETTINGS } from './core/cards.js';
 import { HOUR, MINUTE, ManualClock, SECOND } from './core/clock.js';
@@ -580,10 +581,18 @@ export async function runDemo(
       firstStep: 22,
     });
 
+    write('\nRob Run, from MetaForge’s saved server lists:');
+    await runRobRunDemo(write, {
+      renderer,
+      cardsOut,
+      expect,
+      firstStep: 28,
+    });
+
     write(
       '\nThe nightly backup, a failed disk, and a restore onto a clean folder:',
     );
-    await runBackupDemo(write, { expect, firstStep: 28 });
+    await runBackupDemo(write, { expect, firstStep: 33 });
 
     write('\nDemo finished: every check passed.');
   } finally {

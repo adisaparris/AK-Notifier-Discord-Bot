@@ -35,6 +35,7 @@ import type {
   FollowSummary,
   Store,
 } from '../db/store.js';
+import type { MetaForge } from '../providers/robrun/api.js';
 import type { SpotifyAuth } from '../providers/spotify/auth.js';
 import type { Candidate, Category, Provider } from '../providers/types.js';
 import { CARD } from '../render/card.js';
@@ -56,6 +57,7 @@ import { type Directory, noDirectory } from './directory.js';
 import { fontFaces } from './files.js';
 import { applyDraft } from './follow-draft.js';
 import { registerFollowsApi } from './follows-api.js';
+import { registerRobRunApi } from './robrun-api.js';
 import { registerSettingsApi } from './settings-api.js';
 
 // The dashboard's API (PLAN.md section 8). Every route sits behind the web
@@ -100,6 +102,9 @@ export interface DashboardDeps {
   checkNow?: ((sourceId: number) => Promise<void>) | undefined;
   /** After a restore is staged: stop, so Docker starts the bot again. */
   restart?: (() => void) | undefined;
+  /** Rob Run's MetaForge client, for Connections. */
+  metaforge?: MetaForge | undefined;
+  robrunCycleHours?: number | undefined;
 }
 
 /** What the API routes share. */
@@ -530,6 +535,7 @@ export function registerDashboard(
 
   registerFollowsApi(app, dash);
   registerSettingsApi(app, dash);
+  registerRobRunApi(app, dash);
   return dash;
 }
 

@@ -41,7 +41,15 @@ describe('npm run demo', () => {
       await runDemo(write, { renderer: new InlineRenderer(), cardsOut });
       const output = lines.join('\n');
       expect(output).toContain('Demo finished: every check passed.');
-      expect(output.match(/✓/g)).toHaveLength(41);
+      expect(output.match(/✓/g)).toHaveLength(46);
+      // Rob Run (PLAN-ROBRUN.md), on MetaForge's saved lists.
+      for (const check of [
+        '✓ the first check records the 25 servers listed and posts nothing',
+        '✓ one message, pinging only the owner; the late listing is recorded quietly',
+        '✓ the 1-hour reminder, then “wiped” once it closed; the follow is finished',
+        '✓ under 10 requests a minute, and only for what someone switched on',
+      ])
+        expect(output).toContain(check);
       // Phase 7's done-when check: a restore onto a clean folder.
       for (const check of [
         '✓ one DM to the owner, and nothing posted again',

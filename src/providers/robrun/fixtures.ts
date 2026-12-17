@@ -63,9 +63,20 @@ export class RobRunWorld {
   /** Moves the daily server's time, as if MetaForge's schedule changed. */
   readonly dailyShift: Partial<Record<Region, number>> = {};
 
-  constructor(web: FixtureWeb, now: () => number) {
+  /**
+   * `shiftMs` moves every saved time by that much, so the lists line up
+   * with a clock that doesn't start when they were saved.
+   */
+  constructor(web: FixtureWeb, now: () => number, shiftMs = 0) {
     this.web = web;
     this.now = now;
+    const shift = <T extends Record<string, unknown>>(entry: T): T => {
+      if (shiftMs === 0) return entry;
+      const moved: Record<string, unknown> = { ...entry };
+      for (const key of ['startTs', 'firstSeen', 'fullAt', 'lastSeen'])
+        if (typeof moved[key] === 'number') moved[key] += shiftMs;
+      return moved as T;
+    };
     for (const region of ['na', 'eu'] as const)
       for (const type of ['first-timers', 'veterans']) {
         const saved = loadJson<Saved>(
@@ -78,8 +89,11 @@ export class RobRunWorld {
             ...loadJson<Saved>('robrun', 'servers-eu-first-timers-page2.json')
               .servers,
           );
-        this.servers.set(`${region}:${type}`, servers);
-        this.closed.set(`${region}:${type}`, saved.region.closed ?? []);
+        this.servers.set(`${region}:${type}`, servers.map(shift));
+        this.closed.set(
+          `${region}:${type}`,
+          (saved.region.closed ?? []).map(shift),
+        );
       }
     web.route(METAFORGE_HOST, (url, init) => {
       this.lastHeaders = new Headers(init.headers);

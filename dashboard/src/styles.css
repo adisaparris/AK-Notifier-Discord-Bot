@@ -1268,6 +1268,32 @@ meter {
   }
 }
 
+/* ---- MetaForge and Rob Run ---------------------------------------------------- */
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.robrun-group + .robrun-group {
+  margin-top: 1.25rem;
+}
+
+.robrun-group h3 {
+  margin: 0 0 0.25rem;
+}
+
 /* ---- About ---------------------------------------------------------------- */
 
 .about-mark {
