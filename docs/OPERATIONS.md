@@ -183,6 +183,7 @@ Where each key comes from:
 | `SPOTIFY_CLIENT_SECRET` | [Spotify dashboard](https://developer.spotify.com/dashboard), the app, **Settings**, **View client secret**, **Rotate client secret**. If **Connections** then says Spotify needs a login, log in again there.      |
 | `TMDB_API_KEY`          | TMDB, **Settings**, **API**, where the key was made. Copy the new **API Read Access Token**.                                                                                                                        |
 | `ITAD_API_KEY`          | IsThereAnyDeal, your app's page, where the key was made.                                                                                                                                                            |
+| `METAFORGE_API_KEY`     | Optional. [metaforge.app/profile#api-keys](https://metaforge.app/profile#api-keys). MetaForge doesn't say whether a key is right, so the doctor can only say it answers.                                            |
 | `APP_SECRET`            | Only if you think it leaked. Empty it in `.env` (`APP_SECRET=`); `deploy.sh` makes a new one. The saved Spotify login can't be read with the new one: log in to Spotify again from the dashboard's **Connections**. |
 | `OWNER_TAILSCALE_LOGIN` | Not a secret: change it if your Tailscale login changes, or the dashboard turns you away.                                                                                                                           |
 

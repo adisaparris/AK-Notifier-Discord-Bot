@@ -80,6 +80,19 @@ export function About() {
             </li>
             <li>
               <p>
+                Rob Run servers: data from{' '}
+                <a
+                  href="https://metaforge.app/rob-run/servers"
+                  rel="noreferrer noopener"
+                  target="_blank"
+                >
+                  MetaForge
+                </a>
+                .
+              </p>
+            </li>
+            <li>
+              <p>
                 Anime from{' '}
                 <a
                   href="https://anilist.co/"

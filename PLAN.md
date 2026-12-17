@@ -193,6 +193,7 @@ Store every time in UTC. Show times in Discord with `<t:...>` so each person see
 | Minecraft | Mojang version manifest, PaperMC Fill v3 | No | 15 min | Release, snapshot, Paper build |
 | Feeds | RSS, Atom, JSON Feed | No | 15 min | New item |
 | Web pages | Direct fetch | No | 30 min | Page changed |
+| Rob Run | MetaForge | Optional | 3 min (5 if its data stops moving); followed servers every 10 min, then 3 min near the wipe | Server open, opening soon, wipe reminders, wiped, maintenance |
 
 ### Podcasts (Spotify)
 
@@ -258,6 +259,11 @@ Store every time in UTC. Show times in Discord with `<t:...>` so each person see
 - **Security, required:** friends can submit links and the bot sits inside the owner's home network. Block every private, loopback, link-local and Tailscale address, check the resolved IP at connection time and after every redirect, allow only http and https, and cap size (5 MB) and time (15 s). Without this, someone could use the bot to reach the router or Jellyfin.
 - New page watches from friends wait for the owner's approval.
 - **Reddit is not supported.** Reddit switched off its RSS feeds on 13 November 2026 and closed self-service API access in 2025. If someone pastes a Reddit link, say so plainly.
+
+### Rob Run (MetaForge)
+
+- Added after Phase 7. `PLAN-ROBRUN.md` is its plan: new servers, the daily server, reminders before your own server wipes, and maintenance, from `metaforge.app/api/rob-run/servers`.
+- No key needed (20 requests a minute per address); an optional `METAFORGE_API_KEY` gets its own limit. The bot stays under 10 a minute and credits MetaForge with a **Data: MetaForge** link on every Rob Run alert.
 
 ---
 
@@ -420,6 +426,7 @@ Claude Code writes `docs/SETUP.md` with exact steps for each. `npm run doctor` t
 | Twitch app | Twitch Developer Console | Phase 3 |
 | TMDB key | themoviedb.org | Phase 4 |
 | IsThereAnyDeal key | isthereanydeal.com/apps | Phase 5 |
+| MetaForge key (optional) | metaforge.app/profile#api-keys | Rob Run |
 
 The bot needs the `Guilds` intent only, with no privileged intents. Permissions: View Channels, Send Messages, Embed Links, Attach Files, Read Message History. Add Manage Channels only if `/setup` should create channels.
 

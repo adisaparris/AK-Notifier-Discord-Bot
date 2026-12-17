@@ -1,6 +1,7 @@
 # AK Notifier
 
-The build plan is `PLAN.md`. These working rules are copied from its section 1.
+The build plan is `PLAN.md`; Rob Run, added after Phase 7, has its own, `PLAN-ROBRUN.md`.
+These working rules are copied from `PLAN.md`'s section 1.
 
 ## Working rules
 
@@ -19,7 +20,7 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
 | `npm run check`          | Lint, format check, type check and tests, as in CI |
 | `npm run lint`           | ESLint, with type-aware rules                      |
 | `npm run lint:sh`        | ShellCheck on `scripts/*.sh`                       |
-| `npm run format`         | Prettier (skips `brand/`, `design/` and `PLAN.md`) |
+| `npm run format`         | Prettier (skips `brand/`, `design/` and the plans) |
 | `npm run typecheck`      | `tsc --noEmit` on the bot, then on the dashboard   |
 | `npm test`               | Vitest                                             |
 | `npm run build`          | Compile `src/` and the dashboard to `dist/`        |
@@ -110,3 +111,17 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
   whether Docker starts at boot; it never enables it.
 - `docs/OPERATIONS.md` (update, back up, restore, change a key, reboots) and `docs/ADD-A-SOURCE.md`
   are for the owner and the next person to add a service: keep them current.
+- Rob Run (`PLAN-ROBRUN.md`, `src/providers/robrun/`, `src/core/robrun.ts`, `src/discord/robrun*.ts`):
+  two sources share one MetaForge client capped at 10 requests a minute. `robrun-openings` keeps
+  one follow per region and type in the Rob Run channel (`robrun:channel`, else the games
+  channel); each person's settings (`robrun:person:<id>`, from `/robrun alerts`) make them a
+  subscriber with options. The provider's `audience` hook picks who an alert is for: the
+  channel message pings only them, and nothing posts if nobody matches. `robrun-server` follows
+  one server (`region:type:id:startTs`) until it wipes, then ends the follow (`ended_at`).
+- MetaForge's `closed`, `maintenance` and `firstSeen` are undocumented: every answer is
+  schema-checked, and without them Rob Run carries on with less and DMs the owner once.
+  Unavailable, failed or empty is never proof of a wipe. Every Rob Run alert, `/robrun next`
+  and the dashboard link to MetaForge ("Data: MetaForge"). No Rob Run or MetaForge logos.
+- `fixtures/robrun` are MetaForge's saved lists; `RobRunWorld` (`src/providers/robrun/fixtures.ts`)
+  opens and closes servers, starts maintenance and answers 429 in tests, `npm run demo`
+  (`src/demo-robrun.ts`, on its own clock from 17 December 2026 21:11 UTC) and the dashboard demo.

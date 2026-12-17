@@ -57,6 +57,7 @@ which returns a `Provider` (`src/providers/types.ts`). The parts:
 | `card(event, source, filters)`           | What the alert shows: label, name, title, up to three facts, art, the button.                                                                                                             |
 | `filters`, `filterToggles`, …, `accepts` | The follow's options in `/edit` and the dashboard, as a zod schema; `accepts` says why an item was filtered out, for Activity.                                                            |
 | `unavailable()`                          | Why it can't be used now, such as a missing key. The source is still listed and says so.                                                                                                  |
+| `audience(event, follow, people, now)`   | Optional. For a follow shared by people with their own settings (Rob Run): who of them this alert is for. The channel message pings only them, and nothing posts if nobody matches.       |
 
 Rules every source follows:
 
@@ -69,6 +70,9 @@ Rules every source follows:
   `src/providers/pace.ts`, and honour `Retry-After`. A whole-service failure
   (down, out of quota, key refused) is `scope: 'service'`, so the owner gets one
   message, not one per follow.
+- **A moment not to miss** (Rob Run's warning 15 minutes before the daily
+  server): return `checkAgainAt` with the check's result, and the next check is
+  no later than that.
 - **Images** the service turns away when hotlinked (as MangaDex does) are
   downloaded when the card is drawn, never given to Discord as a link.
 - **Credits** a service's terms ask for go in the card's `credit`, and on the

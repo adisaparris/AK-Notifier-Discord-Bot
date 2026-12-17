@@ -763,6 +763,96 @@ and then (`docs/OPERATIONS.md`, "Back up").
    bot started and the longest it was off. Anything listed there links to
    the follow it is about.
 
+## 18. Set up Rob Run
+
+Rob Run alerts come from [MetaForge](https://metaforge.app/rob-run/servers)'s
+server lists: a new server opening, a warning before the daily server, your
+own server about to wipe, and maintenance. Each person picks their own in
+`/robrun alerts`. MetaForge needs no key.
+
+### 18.1 A MetaForge key (optional)
+
+Without a key, the bot shares MetaForge's limit of 20 requests a minute with
+everything else on your network. The bot uses at most 10, so this is usually
+fine. A free key gets a limit of its own:
+
+1. Sign in at [metaforge.app](https://metaforge.app).
+2. Open [metaforge.app/profile#api-keys](https://metaforge.app/profile#api-keys)
+   and make a key.
+3. Put it in `.env` as `METAFORGE_API_KEY`.
+
+Leave `ROBRUN_CYCLE_HOURS=168` as it is: servers wipe 7 days after they
+open. The bot compares this with real servers every day and DMs you if it
+seems to have changed. It never changes it by itself.
+
+### 18.2 Deploy and check
+
+```bash
+scripts/deploy.sh
+```
+
+It adds `METAFORGE_API_KEY` and `ROBRUN_CYCLE_HOURS` to the end of `.env`,
+with their notes. The doctor then says:
+
+- `· METAFORGE_API_KEY not set: …` without a key, which is fine. It doesn't
+  call MetaForge then.
+- `✓ METAFORGE_API_KEY MetaForge answers for Rob Run` with one. MetaForge
+  doesn't say whether a key is right (a wrong key counts as none), so this
+  can't tell you that.
+
+### 18.3 Where it posts
+
+Rob Run posts in your Games channel (`/setup`). To use another channel, open
+`/robrun alerts` and pick one under **Channel for Rob Run alerts** (only you
+see that menu), or use the dashboard's **Rob Run** page. Every Rob Run alert,
+followed servers included, moves there.
+
+## 19. Check Rob Run
+
+1. **Turn it on.** `/robrun alerts` opens a private panel: **Turn Rob Run
+   alerts on**, then pick server types (Fresh Fish is on, Seasoned is off),
+   regions (US, Europe or both), **The daily server only** or **Every new
+   server** with a limit (one alert an hour unless you change it), the
+   reminders before your server wipes (24 hours and 1 hour unless you change
+   them), and **Opening soon**, **My server wiped** and **Maintenance**.
+   **DM me instead** sends yours by DM. Turning it on with servers already
+   running posts nothing.
+2. **A real daily server.** The US daily server opens at 01:00 UTC (7:00 PM
+   in Chicago in winter), Europe's at 17:00 UTC. Within 10 minutes the
+   channel gets "Fresh Fish server open: US … Wipes …", pinging only the
+   people who want it, with **This is my server**, **Ping me for these**,
+   **More** and **Data: MetaForge**. Check it on your phone's lock screen
+   too.
+3. **Your server.** Press **This is my server**, or use `/robrun server`
+   with what the game shows, such as `US-0 6330` (`us-0 6330`, `eu-0 5450`
+   and just `6330` work too). A name alone gives a menu to pick from. You get
+   the reminders you chose, then "Your server wiped: … Next daily server
+   opens …" with **Pick my next server**. After that the bot stops checking
+   it. A reminder that had already passed when you followed it is skipped.
+4. **`/robrun next`.** Shows the next daily servers and your servers with
+   the time they have left, from what the bot saved. It never asks MetaForge.
+5. **The dashboard.** **Rob Run** shows your alerts, the channel, followed
+   servers with time left, and the newest openings. **Connections** has
+   MetaForge's last answer and today's requests.
+6. **8 days.** Leave it running for 8 days, long enough for a server to
+   open and wipe. Then **Activity**'s **Last 7 days** should say "Nothing
+   missed or posted twice".
+
+You may get a DM about Rob Run:
+
+- **A new server type.** MetaForge listed one the bot didn't know. It's
+  switched off for everyone; turn it on in `/robrun alerts` if you want it.
+- **Something missing from MetaForge's answer.** MetaForge doesn't
+  document which servers have closed, or maintenance. If either goes, the
+  bot carries on: wiped servers are noticed when they stop being listed, and
+  the maintenance alert stops.
+- **The wipe cycle looks different.** Servers have been closing after
+  about some other number of hours. If the game changed it, set
+  `ROBRUN_CYCLE_HOURS` to match and run `scripts/deploy.sh`.
+- **MetaForge isn't answering.** As for any service. No server is called
+  wiped while MetaForge is down; if it stays down, you get "should have
+  wiped by now" 2 hours after the wipe time.
+
 ## Everyday use
 
 These commands run from `~/ak-notifier`. `docs/OPERATIONS.md` covers
