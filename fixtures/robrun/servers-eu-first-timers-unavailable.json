@@ -1,0 +1,49 @@
+{
+  "updatedAt": 1797541870000,
+  "type": "first-timers",
+  "types": [
+    {
+      "id": "first-timers",
+      "name": "First-timers",
+      "count": 353
+    },
+    {
+      "id": "veterans",
+      "name": "Veterans",
+      "count": 76
+    }
+  ],
+  "regions": [
+    {
+      "id": "eu",
+      "name": "Europe",
+      "count": 353,
+      "nextScheduledTs": 1797613200000
+    },
+    {
+      "id": "na",
+      "name": "North America",
+      "count": 116,
+      "nextScheduledTs": 1797555600000
+    }
+  ],
+  "region": {
+    "id": "eu",
+    "name": "Europe",
+    "fetchedAt": 1797539139000,
+    "unavailable": true,
+    "nextScheduledTs": 1797613200000,
+    "trackedSince": 1794816633000
+  },
+  "servers": [],
+  "total": 0,
+  "page": 1,
+  "pages": 0,
+  "pageSize": 25,
+  "maintenance": {
+    "active": false,
+    "since": null,
+    "endedAt": null,
+    "notice": null
+  }
+}

@@ -1,6 +1,7 @@
 import type { Config } from './core/config.js';
 import { HttpError, query, requestJson, type Fetch } from './providers/http.js';
 import { ItadClient, ItadKeyRejected } from './providers/itad.js';
+import { MetaForge, MetaForgeChanged } from './providers/robrun/api.js';
 import { ACCOUNTS, CALLBACK_PATH } from './providers/spotify/auth.js';
 import { TmdbClient, TmdbKeyRejected } from './providers/tmdb.js';
 import { TOKEN_URL } from './providers/twitch/index.js';
@@ -30,6 +31,7 @@ export async function checkSourceSettings(
   await checkSpotifyApp(config, doFetch, report);
   await checkTmdb(config, doFetch, report);
   await checkItad(config, doFetch, report);
+  await checkMetaForge(config, doFetch, report);
   report(
     'ok',
     'MANGA_LANGUAGES',
@@ -98,6 +100,60 @@ async function checkItad(
       );
     else
       report('fail', 'ITAD_API_KEY', `could not check: ${problemText(error)}`);
+  }
+}
+
+/**
+ * Rob Run's data. MetaForge needs no key, and answers a wrong key as if there
+ * were none, so this checks that it answers in the shape the bot reads.
+ */
+async function checkMetaForge(
+  config: Config,
+  doFetch: Fetch,
+  report: Report,
+): Promise<void> {
+  // Like the other services, MetaForge is called only when its key is set.
+  // Rob Run works without one; the bot DMs the owner if MetaForge stops answering.
+  if (!config.metaforgeApiKey) {
+    report(
+      'info',
+      'METAFORGE_API_KEY',
+      'not set: Rob Run uses MetaForge’s 20 requests a minute without a key (optional, docs/SETUP.md, section 18)',
+    );
+    return;
+  }
+  const keyNote =
+    'key set (MetaForge doesn’t say whether a key is right: a wrong one counts as none)';
+  try {
+    const answer = await new MetaForge({
+      fetch: doFetch,
+      key: config.metaforgeApiKey,
+      gapMs: 0,
+    }).servers({ region: 'na', type: 'first-timers' });
+    const missing = [
+      answer.region.closed ? undefined : 'closed servers',
+      answer.maintenance ? undefined : 'maintenance',
+    ].filter((part) => part !== undefined);
+    if (missing.length > 0)
+      report(
+        'warn',
+        'METAFORGE_API_KEY',
+        `MetaForge answers, without ${missing.join(' or ')}: Rob Run works with less (PLAN-ROBRUN.md section 3); ${keyNote}`,
+      );
+    else
+      report(
+        'ok',
+        'METAFORGE_API_KEY',
+        `MetaForge answers for Rob Run; ${keyNote}`,
+      );
+  } catch (error) {
+    report(
+      'fail',
+      'METAFORGE_API_KEY',
+      error instanceof MetaForgeChanged
+        ? `${error.message}. Rob Run alerts stop until the bot is updated`
+        : `could not check MetaForge: ${problemText(error)}`,
+    );
   }
 }
 

@@ -103,7 +103,7 @@ export async function composeMessage(
   } else if (toChannel) {
     ({ pings, quiet } = splitQuiet(
       store,
-      pingedUsers(store, follow.id),
+      pingedUsers(store, follow.id, delivery.pings),
       composing,
     ));
   } else {
@@ -202,18 +202,34 @@ export async function renderAlert(
     {
       template: look.template,
       publishedAt: event.publishedAt,
-      linkButton: look.buttons.includes('link'),
+      linkButton: look.buttons.includes('link') || data.creditLink === true,
     },
   );
   const toChannel =
     input.destination === undefined ||
     parseDestination(input.destination).type === 'channel';
-  const actions = alertActions(follow.id, toChannel, look.buttons);
+  const actions = [
+    ...(data.actions ?? []),
+    ...alertActions(
+      follow.id,
+      toChannel,
+      data.hidePing
+        ? look.buttons.filter((button) => button !== 'ping')
+        : look.buttons,
+      data.pingLabel,
+    ),
+  ];
   if (actions.length > 0) message.actions = actions;
+  // A source's own accent (Rob Run's server types) shows on the built-in
+  // Cinematic theme only, and only when the follow has no accent of its own.
+  const theme =
+    data.accent && look.theme === 'cinematic' && !isHexColor(follow.accent)
+      ? withAccent(look.theme, data.accent)
+      : look.theme;
   if (look.cardSize !== 'none') {
     const card = await input.cards?.make(data, {
       category: provider.category,
-      theme: look.theme,
+      theme,
       soundEffects: soundEffectsOn(store),
       ...(look.cardSize === 'small' ? { size: 'small' as const } : {}),
     });
@@ -227,10 +243,11 @@ export function alertActions(
   followId: number,
   toChannel: boolean,
   shown: readonly ButtonKind[] = ['ping', 'more'],
+  pingLabel = 'Ping me for this',
 ): MessageAction[] {
   return [
     ...(toChannel && shown.includes('ping')
-      ? [{ id: actionId('ping', followId), label: 'Ping me for this' }]
+      ? [{ id: actionId('ping', followId), label: pingLabel }]
       : []),
     ...(shown.includes('more')
       ? [{ id: actionId('more', followId), label: 'More' }]
@@ -238,10 +255,25 @@ export function alertActions(
   ];
 }
 
-function pingedUsers(store: Store, followId: number): string[] {
+/**
+ * Who an alert pings: everyone pinged on the follow, or, when the source
+ * chose (`chosen`, from the delivery), those of them it chose who are
+ * still on it.
+ */
+function pingedUsers(
+  store: Store,
+  followId: number,
+  chosen?: readonly string[] | null,
+): string[] {
   return store
     .subscribers(followId)
-    .filter((subscriber) => subscriber.mode === 'ping')
+    .filter(
+      (subscriber) =>
+        subscriber.mode === 'ping' &&
+        (chosen === null ||
+          chosen === undefined ||
+          chosen.includes(subscriber.userId)),
+    )
     .map((subscriber) => subscriber.userId);
 }
 
@@ -322,7 +354,8 @@ async function composeDigest(
       category: found.provider.category,
     });
     if (toChannel)
-      for (const user of pingedUsers(store, found.follow.id)) pinged.add(user);
+      for (const user of pingedUsers(store, found.follow.id, member.pings))
+        pinged.add(user);
   }
   if (entries.length === 0)
     return { skip: 'Everything in this digest was removed.' };
@@ -364,6 +397,7 @@ async function composeDigest(
       items: entries.map(({ data, category: itemCategory }) => ({
         title: data.row?.title ?? data.title,
         category: itemCategory,
+        ...(data.icon ? { icon: data.icon } : {}),
         ...((data.row?.detail ?? data.facts[0])
           ? { detail: data.row?.detail ?? data.facts[0] }
           : {}),

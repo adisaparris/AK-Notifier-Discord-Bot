@@ -52,6 +52,20 @@ const schema = z.object({
   TMDB_API_KEY: optionalText,
   // Phase 5: games and websites. Only game deals need a key.
   ITAD_API_KEY: optionalText,
+  // Rob Run (PLAN-ROBRUN.md): works without a key; a key gets its own limit.
+  METAFORGE_API_KEY: optionalText,
+  // How long a Rob Run server lasts before it wipes. The developer has said
+  // the 7 days may change: the bot checks it daily and DMs the owner.
+  ROBRUN_CYCLE_HOURS: z.preprocess(
+    (value) =>
+      typeof value === 'string' && value.trim() === '' ? undefined : value,
+    z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 60)
+      .default(168),
+  ),
   MANGA_LANGUAGES: z
     .string()
     .trim()
@@ -107,6 +121,10 @@ export interface Config {
   itadApiKey: string | undefined;
   /** Chapter languages MangaDex alerts are for, such as ["en"]. */
   mangaLanguages: string[];
+  /** MetaForge, for Rob Run. Optional: without it the limit is shared. */
+  metaforgeApiKey: string | undefined;
+  /** How long a Rob Run server lasts, in hours (168, 7 days). */
+  robrunCycleHours: number;
   webHost: string;
   webPort: number;
 }
@@ -159,6 +177,8 @@ export function loadConfig(
     tmdbApiKey: values.TMDB_API_KEY,
     itadApiKey: values.ITAD_API_KEY,
     mangaLanguages: values.MANGA_LANGUAGES,
+    metaforgeApiKey: values.METAFORGE_API_KEY,
+    robrunCycleHours: values.ROBRUN_CYCLE_HOURS,
     webHost: values.WEB_HOST,
     webPort: values.WEB_PORT,
   };

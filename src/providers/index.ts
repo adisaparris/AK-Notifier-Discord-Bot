@@ -15,6 +15,8 @@ import {
 } from './minecraft/index.js';
 import { createMovieProvider } from './movies/index.js';
 import { createPatchesProvider } from './patches/index.js';
+import type { MetaForge } from './robrun/api.js';
+import { createRobRun } from './robrun/index.js';
 import {
   createFeedProvider,
   createPageProvider,
@@ -36,6 +38,8 @@ export interface Sources {
   spotify: { auth: SpotifyAuth; savedShows(): Promise<Candidate[]> };
   /** Reads pages for watches, for the follow form's preview. */
   pages: PageReader;
+  /** Rob Run's MetaForge client, for /robrun server's search. */
+  metaforge: MetaForge;
 }
 
 export function createSources(
@@ -51,7 +55,8 @@ export function createSources(
     | 'tmdbApiKey'
     | 'itadApiKey'
     | 'mangaLanguages'
-  >,
+  > &
+    Partial<Pick<Config, 'metaforgeApiKey' | 'robrunCycleHours'>>,
   options: {
     store: Store;
     now: () => number;
@@ -99,6 +104,12 @@ export function createSources(
     ...shared,
     ...(options.gapMs === undefined ? {} : { gapMs: options.gapMs }),
   };
+  const robrun = createRobRun({
+    store,
+    key: config.metaforgeApiKey,
+    cycleHours: config.robrunCycleHours,
+    ...paced,
+  });
   return {
     providers: [
       createFakeProvider(
@@ -124,8 +135,11 @@ export function createSources(
       createPaperProvider(shared),
       createFeedProvider({ safeFetch, now }),
       createPageProvider({ reader: pages, now }),
+      robrun.openings,
+      robrun.server,
     ],
     spotify: { auth, savedShows: () => spotify.savedShows() },
     pages,
+    metaforge: robrun.client,
   };
 }

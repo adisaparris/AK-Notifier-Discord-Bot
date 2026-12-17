@@ -556,7 +556,7 @@ export function plain(scene: Scene): Promise<Drawn> {
         `<g fill="${ink}" transform="translate(${CARD.width} 0) scale(-1 1)">${dots}</g>` +
           `<path d="M24 24H740L640 606H24Z" fill="${paper}" stroke="${ink}" stroke-width="10"/>` +
           `<circle cx="${ring.x}" cy="${ring.y}" r="${ring.r + 10}" fill="${ink}"/><circle cx="${ring.x}" cy="${ring.y}" r="${ring.r}" fill="${paper}"/>` +
-          iconSvg(card.category, {
+          iconSvg(card.icon ?? card.category, {
             x: ring.x - iconSize / 2,
             y: ring.y - iconSize / 2,
             size: iconSize,

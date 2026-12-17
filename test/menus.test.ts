@@ -288,6 +288,7 @@ describe('menus stay inside Discord’s limits', () => {
       'theme',
       'upcoming',
       'me',
+      'robrun',
       'test',
       'status',
     ]);

@@ -468,7 +468,7 @@ export async function plain(scene: Scene): Promise<Drawn> {
     {
       kind: 'svg',
       svg: svg(
-        `<rect width="${CARD.width}" height="28" fill="${background}"/><rect y="${CARD.height - 28}" width="${CARD.width}" height="28" fill="${background}"/>${iconSvg(card.category, { ...icon, color: accent, stroke: 7 })}`,
+        `<rect width="${CARD.width}" height="28" fill="${background}"/><rect y="${CARD.height - 28}" width="${CARD.width}" height="28" fill="${background}"/>${iconSvg(card.icon ?? card.category, { ...icon, color: accent, stroke: 7 })}`,
       ),
     },
   ];

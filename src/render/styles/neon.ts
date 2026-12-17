@@ -414,7 +414,7 @@ export function plain(scene: Scene): Promise<Drawn> {
   const glow = glowOf(theme);
   const icon = { x: 1174 - 84 - 132, y: 84, size: 132 };
   const iconMarkup = (extra?: string) =>
-    iconSvg(card.category, {
+    iconSvg(card.icon ?? card.category, {
       ...icon,
       color: theme.colors.accent,
       stroke: 6,

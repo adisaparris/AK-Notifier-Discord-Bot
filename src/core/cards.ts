@@ -14,6 +14,7 @@ import type { Store } from '../db/store.js';
 import type { CardData, Category } from '../providers/types.js';
 import { altText } from '../render/alt.js';
 import type { Card } from '../render/card.js';
+import type { IconName } from '../render/icons.js';
 import type { Renderer } from '../render/pool.js';
 import type { Layout, ThemeId } from '../render/themes.js';
 import sharp from 'sharp';
@@ -108,6 +109,8 @@ export interface ListCard {
     title: string;
     detail?: string;
     category: Category;
+    /** The icon, if not the category's (Rob Run's safe). */
+    icon?: IconName;
     /** A link, or "fixture:<file>". */
     art?: string;
   }[];
@@ -155,6 +158,7 @@ export function cardFor(
     layout,
     theme: choices.theme,
     category: choices.category,
+    ...(data.icon ? { icon: data.icon } : {}),
     label: data.label,
     ...words,
     facts: data.facts.slice(0, 3),
@@ -267,6 +271,7 @@ export class CardMaker {
             return {
               title: item.title,
               category: item.category,
+              ...(item.icon ? { icon: item.icon } : {}),
               ...(item.detail ? { detail: item.detail } : {}),
               ...(art ? { art } : {}),
             };

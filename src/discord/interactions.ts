@@ -51,6 +51,8 @@ import { SetupMenus } from './setup.js';
 import { PageWatches } from './watches.js';
 import { type LookDefaults, lookModal, parseLook } from './look-view.js';
 import { MeMenus } from './me.js';
+import { RobRunMenus } from './robrun.js';
+import { OPENINGS_ID } from '../providers/robrun/model.js';
 import {
   buttonsFor,
   cardSizeFor,
@@ -96,12 +98,14 @@ export class Interactions {
   private readonly setup: SetupMenus;
   private readonly watches: PageWatches;
   private readonly me: MeMenus;
+  private readonly robrun: RobRunMenus;
 
   constructor(deps: BotDeps) {
     this.deps = deps;
     this.searches = new Pending(() => deps.clock.now());
     this.setup = new SetupMenus(deps);
     this.me = new MeMenus(deps);
+    this.robrun = new RobRunMenus(deps);
     this.watches = new PageWatches(
       deps,
       (interaction, provider, candidate, channelId) =>
@@ -159,6 +163,8 @@ export class Interactions {
         return this.upcoming(interaction);
       case 'me':
         return this.me.open(interaction);
+      case 'robrun':
+        return this.robrun.command(interaction);
       default:
         return undefined;
     }
@@ -505,6 +511,7 @@ export class Interactions {
     if (area === 'su' || area === 'th') return this.setup.button(interaction);
     if (area === 'pw' || area === 'wr') return this.watches.button(interaction);
     if (area === 'me') return this.me.button(interaction);
+    if (area === 'rr') return this.robrun.button(interaction);
   }
 
   /** The buttons under alerts, and the same actions in the More menu. */
@@ -522,6 +529,10 @@ export class Interactions {
 
     switch (action) {
       case 'ping': {
+        // Rob Run: each person picks types and regions, so "Ping me for
+        // these" turns this one on in their own settings.
+        if (store.getSource(follow.sourceId)?.provider === OPENINGS_ID)
+          return this.robrun.pingMe(interaction, follow);
         const result = togglePing(
           store,
           { followId, userId: user, ownerId: config.ownerId },
@@ -700,6 +711,7 @@ export class Interactions {
     if (area === 'ed') return this.editSelect(interaction, what, Number(arg));
     if (area === 'su' || area === 'th') return this.setup.select(interaction);
     if (area === 'me') return this.me.select(interaction);
+    if (area === 'rr') return this.robrun.select(interaction);
   }
 
   private async followSelect(
@@ -909,6 +921,7 @@ export class Interactions {
   ): Promise<void> {
     const [area, what, arg] = interaction.customId.split(':');
     if (area === 'su') return this.setup.channel(interaction);
+    if (area === 'rr') return this.robrun.channel(interaction);
     if (area !== 'ed' || what !== 'channel') return;
     const { store, config } = this.deps;
     const follow = store.getFollow(Number(arg));

@@ -75,6 +75,7 @@ export function queueDeliveries(
   const zone = options.timeZone ?? 'UTC';
   const stale = !options.listedLate && isStale(event.publishedAt, now);
   for (const follow of store.followsOf(event.sourceId)) {
+    if (follow.endedAt !== null) continue;
     if (follow.pausedUntil !== null && follow.pausedUntil > now) {
       store.insertAlertDelivery(
         {
@@ -160,11 +161,60 @@ export function queueDeliveries(
       );
       continue;
     }
+    const subscribers = store.subscribers(follow.id);
+    // Some sources pick who gets each event from people's own settings.
+    const audience = provider?.audience?.(
+      event,
+      { id: follow.id, filters: filtersFor(provider, follow.filters) },
+      subscribers
+        .filter((subscriber) => subscriber.mode !== 'silent')
+        .map((subscriber) => ({
+          userId: subscriber.userId,
+          mode: subscriber.mode === 'dm' ? ('dm' as const) : ('ping' as const),
+          options: subscriber.options,
+          lastAlertAt: store.lastAlertTo(follow.id, subscriber.userId),
+        })),
+      now,
+    );
+    if (audience && 'none' in audience) {
+      store.insertAlertDelivery(
+        {
+          eventId: event.id,
+          followId: follow.id,
+          destination: channelDestination(follow.channelId),
+          dueAt: now,
+          nonce: newNonce(),
+          skipped: `Not sent: ${audience.none}`,
+        },
+        now,
+      );
+      continue;
+    }
+    if (audience?.details)
+      store.updateEventDetails(event.id, {
+        ...(store.getEvent(event.id)?.details ?? event.details),
+        ...audience.details,
+      });
+    const chosen = audience ? new Set(audience.users) : undefined;
+    const pings = chosen
+      ? subscribers
+          .filter(
+            (subscriber) =>
+              subscriber.mode === 'ping' && chosen.has(subscriber.userId),
+          )
+          .map((subscriber) => subscriber.userId)
+      : undefined;
     const destinations = [
-      channelDestination(follow.channelId),
-      ...store
-        .subscribers(follow.id)
-        .filter((subscriber) => subscriber.mode === 'dm')
+      // With an audience, the channel message posts only if it pings someone.
+      ...(pings === undefined || pings.length > 0
+        ? [channelDestination(follow.channelId)]
+        : []),
+      ...subscribers
+        .filter(
+          (subscriber) =>
+            subscriber.mode === 'dm' &&
+            (chosen === undefined || chosen.has(subscriber.userId)),
+        )
         .map((subscriber) => dmDestination(subscriber.userId)),
     ];
     for (const destination of destinations) {
@@ -177,6 +227,7 @@ export function queueDeliveries(
           nonce: newNonce(),
           ...(hold ? { hold } : {}),
           ...(note ? { note } : {}),
+          ...(pings && destination.startsWith('channel:') ? { pings } : {}),
         },
         now,
       );

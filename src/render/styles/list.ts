@@ -99,7 +99,7 @@ export async function drawList(
       const inset = artSize * 0.22;
       shapes.push(
         `<rect x="${box.left}" y="${box.top}" width="${artSize}" height="${artSize}" rx="${look.art.radius}" fill="${look.art.tile}"/>` +
-          iconSvg(item.category, {
+          iconSvg(item.icon ?? item.category, {
             x: box.left + inset,
             y: box.top + inset,
             size: artSize - inset * 2,

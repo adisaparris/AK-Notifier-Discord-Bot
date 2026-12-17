@@ -181,7 +181,7 @@ export function nextDue(store: Store): number | undefined {
     .prepare(
       `SELECT MIN(t) AS t FROM (
          SELECT MIN(next_check_at) AS t FROM sources s
-           WHERE EXISTS (SELECT 1 FROM follows f WHERE f.source_id = s.id)
+           WHERE EXISTS (SELECT 1 FROM follows f WHERE f.source_id = s.id AND f.ended_at IS NULL)
          UNION ALL
          SELECT MIN(next_attempt_at) FROM deliveries WHERE status = 'pending')`,
     )

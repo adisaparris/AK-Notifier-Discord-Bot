@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -413,6 +413,57 @@ describe('npm run doctor: the source keys', () => {
     );
     expect(half.output).toMatch(/fail TWITCH_CLIENT_SECRET: missing/);
     expect(half.output).toMatch(/fail OWNER_TAILSCALE_LOGIN: missing/);
+  });
+});
+
+describe('npm run doctor: MetaForge', () => {
+  const KEY = 'FAKE_metaforge_key_never_print_0123';
+  const saved = JSON.parse(
+    readFileSync('fixtures/robrun/servers-na-first-timers.json', 'utf8'),
+  ) as { region: Record<string, unknown>; maintenance?: unknown };
+
+  async function check(body: unknown) {
+    const seen: { url: string; key: string | null }[] = [];
+    const fakeFetch = (input: string | URL, init?: RequestInit) => {
+      seen.push({
+        url: input.toString(),
+        key: new Headers(init?.headers).get('x-api-key'),
+      });
+      return Promise.resolve(
+        new Response(JSON.stringify(body), { status: 200 }),
+      );
+    };
+    const lines: string[] = [];
+    await checkSourceSettings(
+      loadConfig({ DISCORD_MODE: 'offline', METAFORGE_API_KEY: KEY }),
+      fakeFetch as unknown as typeof fetch,
+      (status, name, text) => lines.push(`${status} ${name}: ${text}`),
+    );
+    return { seen, output: lines.join('\n') };
+  }
+
+  it('with a key, makes one request that sends it, and says MetaForge answers', async () => {
+    const { seen, output } = await check(saved);
+    expect(seen).toHaveLength(1);
+    expect(new URL(seen[0]!.url).host).toBe('metaforge.app');
+    expect(seen[0]!.key).toBe(KEY);
+    expect(output).toMatch(/ok METAFORGE_API_KEY: MetaForge answers/);
+    expect(output).not.toContain(KEY);
+  });
+
+  it('warns when closed servers or maintenance are missing, and fails on a new shape', async () => {
+    const { region } = saved;
+    const bare = {
+      ...saved,
+      region: { ...region, closed: undefined },
+      maintenance: undefined,
+    };
+    const { output } = await check(bare);
+    expect(output).toMatch(
+      /warn METAFORGE_API_KEY: MetaForge answers, without closed servers or maintenance/,
+    );
+    const changed = await check({ servers: 'not a list' });
+    expect(changed.output).toMatch(/fail METAFORGE_API_KEY: /);
   });
 });
 

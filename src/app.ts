@@ -132,6 +132,7 @@ export async function startApp(
       checkNow: (sourceId) => engine.scheduler.checkNow(sourceId),
       spotify: sources.spotify,
       pages: sources.pages,
+      metaforge: sources.metaforge,
       publicUrl: config.publicUrl,
     });
   }

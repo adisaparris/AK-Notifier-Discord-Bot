@@ -167,6 +167,43 @@ export const meCommand = new SlashCommandBuilder()
   )
   .setContexts(InteractionContextType.Guild);
 
+export const robrunCommand = new SlashCommandBuilder()
+  .setName('robrun')
+  .setDescription('Rob Run: new servers, your server’s wipe, and what’s next')
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((sub) =>
+    sub
+      .setName('alerts')
+      .setDescription(
+        'Your Rob Run alerts: server types, region, reminders and more',
+      ),
+  )
+  .addSubcommand((sub) =>
+    sub
+      .setName('server')
+      .setDescription('Follow your server, for reminders before it wipes')
+      .addStringOption((option) =>
+        option
+          .setName('server')
+          .setDescription('Its ID, such as US-0 6330 or 6330, or its name')
+          .setRequired(true)
+          .setMaxLength(60),
+      )
+      .addStringOption((option) =>
+        option
+          .setName('type')
+          .setDescription('Only this server type, such as Fresh Fish')
+          .setMaxLength(40),
+      ),
+  )
+  .addSubcommand((sub) =>
+    sub
+      .setName('next')
+      .setDescription(
+        'The next daily servers, the newest openings and your servers',
+      ),
+  );
+
 export const commands = [
   setupCommand,
   followCommand,
@@ -176,6 +213,7 @@ export const commands = [
   themeCommand,
   upcomingCommand,
   meCommand,
+  robrunCommand,
   testCommand,
   statusCommand,
 ];

@@ -1,0 +1,414 @@
+{
+  "updatedAt": 1797541870000,
+  "type": "first-timers",
+  "types": [
+    {
+      "id": "first-timers",
+      "name": "First-timers",
+      "count": 116
+    },
+    {
+      "id": "veterans",
+      "name": "Veterans",
+      "count": 63
+    }
+  ],
+  "regions": [
+    {
+      "id": "eu",
+      "name": "Europe",
+      "count": 353,
+      "nextScheduledTs": 1797613200000
+    },
+    {
+      "id": "na",
+      "name": "North America",
+      "count": 116,
+      "nextScheduledTs": 1797555600000
+    }
+  ],
+  "region": {
+    "id": "na",
+    "name": "North America",
+    "fetchedAt": 1797541839000,
+    "unavailable": false,
+    "nextScheduledTs": 1797555600000,
+    "trackedSince": 1794816633000,
+    "closed": [
+      {
+        "id": 6181,
+        "name": "Santa Bahia",
+        "startTs": 1796931102000,
+        "lastSeen": 1797535862000,
+        "peak": 0
+      },
+      {
+        "id": 4703,
+        "name": "Grand Mirador",
+        "startTs": 1796928179000,
+        "lastSeen": 1797532837000,
+        "peak": 0
+      },
+      {
+        "id": 5032,
+        "name": "Burning Mirador",
+        "startTs": 1796920465000,
+        "lastSeen": 1797525057000,
+        "peak": 0
+      },
+      {
+        "id": 3239,
+        "name": "Alta Rios",
+        "startTs": 1796914297000,
+        "lastSeen": 1797519021000,
+        "peak": 0
+      },
+      {
+        "id": 6988,
+        "name": "Grand Rocas",
+        "startTs": 1796906065000,
+        "lastSeen": 1797510635000,
+        "peak": 0
+      },
+      {
+        "id": 4917,
+        "name": "Nuevo Rocas",
+        "startTs": 1796893208000,
+        "lastSeen": 1797497425000,
+        "peak": 0
+      },
+      {
+        "id": 5974,
+        "name": "Shadow Mesa",
+        "startTs": 1796884407000,
+        "lastSeen": 1797489034000,
+        "peak": 0
+      },
+      {
+        "id": 5973,
+        "name": "Crimson Laguna",
+        "startTs": 1796878138000,
+        "lastSeen": 1797482451000,
+        "peak": 0
+      },
+      {
+        "id": 1990,
+        "name": "Grand Cerro",
+        "startTs": 1796873336000,
+        "lastSeen": 1797477643000,
+        "peak": 0
+      },
+      {
+        "id": 5327,
+        "name": "Crimson Mesa",
+        "startTs": 1796870822000,
+        "lastSeen": 1797475246000,
+        "peak": 0
+      },
+      {
+        "id": 1111,
+        "name": "Burning Plains",
+        "startTs": 1796868525000,
+        "lastSeen": 1797472843000,
+        "peak": 0
+      },
+      {
+        "id": 5250,
+        "name": "Desert Creek",
+        "startTs": 1796864400000,
+        "lastSeen": 1797468649000,
+        "peak": 0
+      },
+      {
+        "id": 3337,
+        "name": "Lone Mirador",
+        "startTs": 1796862644000,
+        "lastSeen": 1797467422000,
+        "peak": 0
+      },
+      {
+        "id": 3471,
+        "name": "Nuevo Loma",
+        "startTs": 1796858618000,
+        "lastSeen": 1797463224000,
+        "peak": 0
+      },
+      {
+        "id": 2593,
+        "name": "Coastal Creek",
+        "startTs": 1796856524000,
+        "lastSeen": 1797460850000,
+        "peak": 0
+      },
+      {
+        "id": 2772,
+        "name": "Desert Costa",
+        "startTs": 1796853261000,
+        "lastSeen": 1797457831000,
+        "peak": 0
+      },
+      {
+        "id": 4954,
+        "name": "Nuevo Valley",
+        "startTs": 1796847236000,
+        "lastSeen": 1797451854000,
+        "peak": 0
+      },
+      {
+        "id": 3153,
+        "name": "Alta Monte",
+        "startTs": 1796843932000,
+        "lastSeen": 1797448245000,
+        "peak": 0
+      },
+      {
+        "id": 4345,
+        "name": "Broken Pueblo",
+        "startTs": 1796836396000,
+        "lastSeen": 1797441040000,
+        "peak": 0
+      },
+      {
+        "id": 4614,
+        "name": "Shadow Rio",
+        "startTs": 1796829532000,
+        "lastSeen": 1797433835000,
+        "peak": 0
+      },
+      {
+        "id": 6841,
+        "name": "Sunny Bahia",
+        "startTs": 1796821137000,
+        "lastSeen": 1797425452000,
+        "peak": 0
+      },
+      {
+        "id": 1080,
+        "name": "Broken Mirador",
+        "startTs": 1796806737000,
+        "lastSeen": 1797411040000,
+        "peak": 0
+      },
+      {
+        "id": 3449,
+        "name": "Grand Plains",
+        "startTs": 1796796833000,
+        "lastSeen": 1797401449000,
+        "peak": 0
+      },
+      {
+        "id": 4701,
+        "name": "Silver Pueblo",
+        "startTs": 1796792337000,
+        "lastSeen": 1797396644000,
+        "peak": 0
+      },
+      {
+        "id": 3740,
+        "name": "Nuevo Laguna",
+        "startTs": 1796788372000,
+        "lastSeen": 1797393042000,
+        "peak": 0
+      },
+      {
+        "id": 3327,
+        "name": "Golden Rocas",
+        "startTs": 1796785474000,
+        "lastSeen": 1797390030000,
+        "peak": 0
+      },
+      {
+        "id": 2584,
+        "name": "Shady Laguna",
+        "startTs": 1796783058000,
+        "lastSeen": 1797387625000,
+        "peak": 0
+      },
+      {
+        "id": 3033,
+        "name": "Alta Laguna",
+        "startTs": 1796779415000,
+        "lastSeen": 1797384044000,
+        "peak": 0
+      },
+      {
+        "id": 1487,
+        "name": "Burning Monte",
+        "startTs": 1796778000000,
+        "lastSeen": 1797382258000,
+        "peak": 0
+      },
+      {
+        "id": 3819,
+        "name": "Shadow Falls",
+        "startTs": 1796774881000,
+        "lastSeen": 1797379366000,
+        "peak": 0
+      },
+      {
+        "id": 5146,
+        "name": "Golden Monte",
+        "startTs": 1796770924000,
+        "lastSeen": 1797375675000,
+        "peak": 0
+      },
+      {
+        "id": 5685,
+        "name": "Shadow Rocas",
+        "startTs": 1796768466000,
+        "lastSeen": 1797373241000,
+        "peak": 0
+      },
+      {
+        "id": 1529,
+        "name": "Los Ridge",
+        "startTs": 1796765082000,
+        "lastSeen": 1797369643000,
+        "peak": 0
+      },
+      {
+        "id": 2556,
+        "name": "Sunny Mesa",
+        "startTs": 1796759416000,
+        "lastSeen": 1797363651000,
+        "peak": 0
+      },
+      {
+        "id": 1903,
+        "name": "Coastal Heights",
+        "startTs": 1796756523000,
+        "lastSeen": 1797361253000,
+        "peak": 0
+      },
+      {
+        "id": 6582,
+        "name": "Shadow Desierto",
+        "startTs": 1796750080000,
+        "lastSeen": 1797354648000,
+        "peak": 0
+      },
+      {
+        "id": 4939,
+        "name": "San Mesa",
+        "startTs": 1796743964000,
+        "lastSeen": 1797348660000,
+        "peak": 0
+      },
+      {
+        "id": 5613,
+        "name": "San Sol",
+        "startTs": 1796735680000,
+        "lastSeen": 1797340256000,
+        "peak": 0
+      },
+      {
+        "id": 3617,
+        "name": "Burning Rios",
+        "startTs": 1796721279000,
+        "lastSeen": 1797325278000,
+        "peak": 0
+      },
+      {
+        "id": 5724,
+        "name": "Iron Sol",
+        "startTs": 1796711117000,
+        "lastSeen": 1797315642000,
+        "peak": 0
+      },
+      {
+        "id": 2423,
+        "name": "Los Springs",
+        "startTs": 1796706879000,
+        "lastSeen": 1797311448000,
+        "peak": 0
+      },
+      {
+        "id": 6915,
+        "name": "San Tierra",
+        "startTs": 1796703128000,
+        "lastSeen": 1797307872000,
+        "peak": 0
+      },
+      {
+        "id": 6359,
+        "name": "Iron Mesa",
+        "startTs": 1796698748000,
+        "lastSeen": 1797303502000,
+        "peak": 0
+      },
+      {
+        "id": 3111,
+        "name": "Alta Mirador",
+        "startTs": 1796696636000,
+        "lastSeen": 1797301263000,
+        "peak": 0
+      },
+      {
+        "id": 5608,
+        "name": "Alta Plains",
+        "startTs": 1796694146000,
+        "lastSeen": 1797298864000,
+        "peak": 0
+      },
+      {
+        "id": 5944,
+        "name": "Los Rocas",
+        "startTs": 1796691600000,
+        "lastSeen": 1797295846000,
+        "peak": 0
+      },
+      {
+        "id": 5321,
+        "name": "Rocky Falls",
+        "startTs": 1796688955000,
+        "lastSeen": 1797293468000,
+        "peak": 0
+      },
+      {
+        "id": 4818,
+        "name": "Wild Mirador",
+        "startTs": 1796685211000,
+        "lastSeen": 1797289866000,
+        "peak": 0
+      },
+      {
+        "id": 3310,
+        "name": "Desert Canyon",
+        "startTs": 1796683003000,
+        "lastSeen": 1797287733000,
+        "peak": 0
+      },
+      {
+        "id": 4254,
+        "name": "Wild Desierto",
+        "startTs": 1796679724000,
+        "lastSeen": 1797284440000,
+        "peak": 0
+      }
+    ]
+  },
+  "servers": [
+    {
+      "id": 2873,
+      "name": "Silver Plains",
+      "occupancy": 2,
+      "startTs": 1797469200000,
+      "scheduled": true,
+      "peak": 0,
+      "fullAt": 1797472843000,
+      "wipes": 0,
+      "firstSeen": 1797469234000,
+      "recordedSince": null
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "pages": 1,
+  "pageSize": 25,
+  "maintenance": {
+    "active": false,
+    "since": null,
+    "endedAt": null,
+    "notice": null
+  }
+}

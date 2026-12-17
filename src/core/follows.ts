@@ -150,7 +150,7 @@ export function togglePause(
   return { pausedUntil };
 }
 
-function overLimit(
+export function overLimit(
   store: Store,
   userId: string,
   ownerId: string,

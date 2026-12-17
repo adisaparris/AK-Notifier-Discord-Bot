@@ -445,7 +445,7 @@ export function plain(scene: Scene): Promise<Drawn> {
       {
         kind: 'svg',
         svg: svg(
-          iconSvg(card.category, {
+          iconSvg(card.icon ?? card.category, {
             ...icon,
             color: theme.colors.text,
             stroke: 5,

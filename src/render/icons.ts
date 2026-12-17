@@ -38,6 +38,26 @@ export const ICONS: Record<Category, string> = {
     '<circle cx="24" cy="24" r="19"/><ellipse cx="24" cy="24" rx="8" ry="19"/><path d="M5 24h38M8 14h32M8 34h32"/>',
 };
 
+/**
+ * Icons for cards that aren't a category's: Rob Run's cracked safe
+ * (PLAN-ROBRUN.md section 7), drawn on the same grid and strokes as the nine.
+ * Not in brand/icons: `npm run brand` draws only the category icons.
+ */
+export const EXTRA_ICONS = {
+  // A safe on two feet, with a dial, a handle, and a crack down from the top.
+  robrun:
+    '<rect x="5" y="6" width="38" height="32" rx="4"/><path d="M11 38v4M37 38v4"/><circle cx="19" cy="23" r="8"/><path d="M19 15v3M27 23h-3M19 31v-3M11 23h3"/><path d="M38 17v12"/><path d="M33 6l-3 5.5 4 3.5-3.5 5"/>',
+} as const;
+
+/** A category's icon, or one of the extra ones. */
+export type IconName = Category | keyof typeof EXTRA_ICONS;
+
+function iconElements(icon: IconName): string {
+  return icon in EXTRA_ICONS
+    ? EXTRA_ICONS[icon as keyof typeof EXTRA_ICONS]
+    : ICONS[icon as Category];
+}
+
 export interface IconOptions {
   x: number;
   y: number;
@@ -51,13 +71,13 @@ export interface IconOptions {
 }
 
 /** An icon placed on a card, as SVG markup. */
-export function iconSvg(category: Category, options: IconOptions): string {
+export function iconSvg(icon: IconName, options: IconOptions): string {
   const scale = options.size / ICON_GRID;
   const stroke = (options.stroke ?? ICON_STROKE * scale) / scale;
-  return `<g transform="translate(${options.x} ${options.y}) scale(${scale})" fill="none" stroke="${options.color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"${options.extra ? ` ${options.extra}` : ''}>${ICONS[category]}</g>`;
+  return `<g transform="translate(${options.x} ${options.y}) scale(${scale})" fill="none" stroke="${options.color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"${options.extra ? ` ${options.extra}` : ''}>${iconElements(icon)}</g>`;
 }
 
 /** A standalone icon file. */
-export function iconFile(category: Category, color = 'currentColor'): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${ICON_GRID}" height="${ICON_GRID}" viewBox="0 0 ${ICON_GRID} ${ICON_GRID}" fill="none" stroke="${color}" stroke-width="${ICON_STROKE}" stroke-linecap="round" stroke-linejoin="round">${ICONS[category]}</svg>\n`;
+export function iconFile(icon: IconName, color = 'currentColor'): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${ICON_GRID}" height="${ICON_GRID}" viewBox="0 0 ${ICON_GRID} ${ICON_GRID}" fill="none" stroke="${color}" stroke-width="${ICON_STROKE}" stroke-linecap="round" stroke-linejoin="round">${iconElements(icon)}</svg>\n`;
 }

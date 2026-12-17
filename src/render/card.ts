@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import sharp, { type OverlayOptions } from 'sharp';
 import type { Category } from '../providers/types.js';
+import type { IconName } from './icons.js';
 import type { ArtInfo, Placed } from './art.js';
 import { artInfo, grainLayer } from './art.js';
 import type { FontFile, TextStyle } from './fonts.js';
@@ -37,6 +38,8 @@ export interface Card {
   layout: Layout;
   theme: ThemeId | Theme;
   category: Category;
+  /** The icon when there is no art, if not the category's (Rob Run's safe). */
+  icon?: IconName;
   /** "New episode" */
   label: string;
   /** The big text: the show's name on Backdrop, the item's title elsewhere. */
@@ -67,6 +70,8 @@ export interface ListItem {
   detail?: string;
   /** Shown as an icon when there is no art. */
   category: Category;
+  /** The icon, if not the category's. */
+  icon?: IconName;
   art?: Buffer;
 }
 

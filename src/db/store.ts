@@ -51,6 +51,8 @@ export interface FollowRow {
   accent: string | null;
   /** Which buttons the alert shows; null: the server's. */
   buttons: string[] | null;
+  /** When it finished, such as a Rob Run server that wiped: kept, no longer checked. */
+  endedAt: number | null;
 }
 
 export type SubscriberMode = 'ping' | 'dm' | 'silent';
@@ -60,6 +62,8 @@ export interface SubscriberRow {
   followId: number;
   userId: string;
   mode: SubscriberMode;
+  /** This person's own settings on a shared follow (Rob Run): {} for most. */
+  options: Record<string, unknown>;
 }
 
 export interface EventRow {
@@ -112,6 +116,11 @@ export interface DeliveryRow {
   hold: DeliveryHold | null;
   /** Why it waits, or what happened, for Activity. */
   note: string | null;
+  /**
+   * Alerts: who it pings, chosen when it was queued by the source's
+   * audience (Rob Run). Null: everyone pinged on the follow.
+   */
+  pings: string[] | null;
 }
 
 export type DeliveryHold = 'daily' | 'weekly' | 'quiet';
@@ -293,7 +302,7 @@ export class Store {
     return this.all(
       `SELECT * FROM sources s
        WHERE provider = ? AND next_check_at <= ?
-         AND EXISTS (SELECT 1 FROM follows f WHERE f.source_id = s.id)
+         AND EXISTS (SELECT 1 FROM follows f WHERE f.source_id = s.id AND f.ended_at IS NULL)
        ORDER BY next_check_at, id
        LIMIT ?`,
       provider,
@@ -306,7 +315,7 @@ export class Store {
     return this.all(
       `SELECT * FROM sources s
        WHERE (? IS NULL OR provider = ?)
-         AND EXISTS (SELECT 1 FROM follows f WHERE f.source_id = s.id)
+         AND EXISTS (SELECT 1 FROM follows f WHERE f.source_id = s.id AND f.ended_at IS NULL)
        ORDER BY title`,
       provider ?? null,
       provider ?? null,
@@ -427,7 +436,7 @@ export class Store {
     const row = this.get(
       `INSERT INTO follows (source_id, channel_id, created_by, created_at)
        VALUES (?, ?, ?, ?)
-       ON CONFLICT (source_id, channel_id) DO UPDATE SET source_id = source_id
+       ON CONFLICT (source_id, channel_id) DO UPDATE SET ended_at = NULL
        RETURNING *`,
       input.sourceId,
       input.channelId,
@@ -471,6 +480,7 @@ export class Store {
               s.missing_since, s.renamed_from, s.renamed_at,
               (SELECT COUNT(*) FROM subscribers u WHERE u.follow_id = f.id) AS subscribers
        FROM follows f JOIN sources s ON s.id = f.source_id
+       WHERE f.ended_at IS NULL
        ORDER BY s.title COLLATE NOCASE, f.channel_id`,
     ).map((row) => ({
       followId: num(row.follow_id),
@@ -578,6 +588,37 @@ export class Store {
     );
   }
 
+  /** Changes one person's own settings on a follow. False if they aren't on it. */
+  setSubscriberOptions(
+    followId: number,
+    userId: string,
+    options: Record<string, unknown>,
+  ): boolean {
+    return (
+      this.run(
+        'UPDATE subscribers SET options = ? WHERE follow_id = ? AND user_id = ?',
+        JSON.stringify(options),
+        followId,
+        userId,
+      ).changes > 0
+    );
+  }
+
+  /**
+   * Marks a source's follows finished, such as a Rob Run server that wiped:
+   * the rows stay for Activity, but /following hides them and the source is
+   * no longer checked. Returns how many were still running.
+   */
+  endFollows(sourceId: number, now: number): number {
+    return Number(
+      this.run(
+        'UPDATE follows SET ended_at = ? WHERE source_id = ? AND ended_at IS NULL',
+        now,
+        sourceId,
+      ).changes,
+    );
+  }
+
   subscribers(followId: number): SubscriberRow[] {
     return this.all(
       'SELECT * FROM subscribers WHERE follow_id = ? ORDER BY id',
@@ -607,7 +648,8 @@ export class Store {
   /** How many follows someone is attached to: what the follow limit counts. */
   subscriptionCount(userId: string): number {
     const row = this.get(
-      'SELECT COUNT(*) AS n FROM subscribers WHERE user_id = ?',
+      `SELECT COUNT(*) AS n FROM subscribers s JOIN follows f ON f.id = s.follow_id
+       WHERE s.user_id = ? AND f.ended_at IS NULL`,
       userId,
     );
     return num(row?.n);
@@ -626,7 +668,7 @@ export class Store {
        FROM subscribers s
        JOIN follows f ON f.id = s.follow_id
        JOIN sources src ON src.id = f.source_id
-       WHERE s.user_id = ?
+       WHERE s.user_id = ? AND f.ended_at IS NULL
        ORDER BY src.title COLLATE NOCASE, s.follow_id`,
       userId,
     ).map((row) => ({
@@ -687,6 +729,60 @@ export class Store {
     return row && toEvent(row);
   }
 
+  /** Replaces an event's details, such as "+3 more since the last alert". */
+  updateEventDetails(id: number, details: Record<string, unknown>): void {
+    this.run(
+      'UPDATE events SET details = ? WHERE id = ?',
+      JSON.stringify(details),
+      id,
+    );
+  }
+
+  /** A source's events of one kind since a time, newest first. */
+  eventsSince(
+    sourceId: number,
+    kind: string,
+    since: number,
+    limit = 50,
+  ): EventRow[] {
+    return this.all(
+      `SELECT * FROM events WHERE source_id = ? AND kind = ? AND published_at >= ?
+       ORDER BY published_at DESC, id DESC LIMIT ?`,
+      sourceId,
+      kind,
+      since,
+      limit,
+    ).map(toEvent);
+  }
+
+  /**
+   * When someone was last sent an alert from a follow (pinged in the
+   * channel, or DMed): what a Rob Run limit counts from.
+   */
+  lastAlertTo(followId: number, userId: string): number | undefined {
+    const row = this.get(
+      `SELECT MAX(e.published_at) AS at FROM deliveries d JOIN events e ON e.id = d.event_id
+       WHERE d.kind = 'alert' AND d.follow_id = ? AND d.status != 'skipped'
+         AND (d.destination = ? OR EXISTS (SELECT 1 FROM json_each(d.pings) p WHERE p.value = ?))`,
+      followId,
+      `dm:${userId}`,
+      userId,
+    );
+    return row?.at === null || row?.at === undefined ? undefined : num(row.at);
+  }
+
+  /** The newest event a follow posted (or will post) to its channel. */
+  lastPostedEvent(followId: number): EventRow | undefined {
+    const row = this.get(
+      `SELECT e.* FROM deliveries d JOIN events e ON e.id = d.event_id
+       WHERE d.kind = 'alert' AND d.follow_id = ? AND d.status != 'skipped'
+         AND d.destination LIKE 'channel:%'
+       ORDER BY e.published_at DESC, e.id DESC LIMIT 1`,
+      followId,
+    );
+    return row && toEvent(row);
+  }
+
   findEvent(
     sourceId: number,
     kind: string,
@@ -738,13 +834,15 @@ export class Store {
       hold?: DeliveryHold;
       /** Why it waits, for Activity. */
       note?: string;
+      /** Who it pings, when the source chose (Rob Run). */
+      pings?: readonly string[];
     },
     now: number,
   ): boolean {
     return (
       this.run(
-        `INSERT INTO deliveries (kind, event_id, follow_id, destination, status, last_error, due_at, next_attempt_at, nonce, created_at, hold, note)
-         VALUES ('alert', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO deliveries (kind, event_id, follow_id, destination, status, last_error, due_at, next_attempt_at, nonce, created_at, hold, note, pings)
+         VALUES ('alert', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT DO NOTHING`,
         input.eventId,
         input.followId,
@@ -757,6 +855,7 @@ export class Store {
         now,
         input.hold ?? null,
         input.note?.slice(0, 500) ?? null,
+        input.pings === undefined ? null : JSON.stringify(input.pings),
       ).changes > 0
     );
   }
@@ -1406,6 +1505,15 @@ export class Store {
     this.run('DELETE FROM settings WHERE key = ?', key);
   }
 
+  /** The keys of settings that start with `prefix`, in order. */
+  settingKeys(prefix: string): string[] {
+    return this.all(
+      'SELECT key FROM settings WHERE substr(key, 1, ?) = ? ORDER BY key',
+      prefix.length,
+      prefix,
+    ).map((row) => str(row.key));
+  }
+
   // ---- the run report (Phase 7) ---------------------------------------------
 
   /** What happened to alerts since `since`: sent, in digests, filtered, failed. */
@@ -1756,6 +1864,7 @@ function toFollow(row: Row): FollowRow {
     cardSize: optStr(row.card_size),
     accent: optStr(row.accent),
     buttons: json<string[] | null>(row.buttons, null),
+    endedAt: optNum(row.ended_at),
   };
 }
 
@@ -1787,6 +1896,7 @@ function toSubscriber(row: Row): SubscriberRow {
     followId: num(row.follow_id),
     userId: str(row.user_id),
     mode: str(row.mode) as SubscriberMode,
+    options: json<Record<string, unknown>>(row.options, {}),
   };
 }
 
@@ -1859,5 +1969,6 @@ function toDelivery(row: Row): DeliveryRow {
     editOf: optNum(row.edit_of),
     hold: optStr(row.hold) as DeliveryHold | null,
     note: optStr(row.note),
+    pings: json<string[] | null>(row.pings, null),
   };
 }

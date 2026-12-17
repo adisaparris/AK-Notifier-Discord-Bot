@@ -237,4 +237,13 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE deliveries ADD COLUMN note TEXT;
   CREATE INDEX deliveries_hold ON deliveries (hold, destination, status);
   `,
+
+  // Rob Run (PLAN-ROBRUN.md section 4): each person's own settings on a
+  // shared follow, follows that finished (a wiped server: kept, no longer
+  // checked), and who an alert pings, chosen when it is queued.
+  `
+  ALTER TABLE subscribers ADD COLUMN options TEXT NOT NULL DEFAULT '{}';
+  ALTER TABLE follows ADD COLUMN ended_at INTEGER;  -- NULL: still running
+  ALTER TABLE deliveries ADD COLUMN pings TEXT;     -- JSON user IDs; NULL: everyone pinged on the follow
+  `,
 ];

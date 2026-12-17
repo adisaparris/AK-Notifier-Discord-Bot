@@ -1,0 +1,702 @@
+{
+  "updatedAt": 1797541870000,
+  "type": "veterans",
+  "types": [
+    {
+      "id": "first-timers",
+      "name": "First-timers",
+      "count": 116
+    },
+    {
+      "id": "veterans",
+      "name": "Veterans",
+      "count": 63
+    }
+  ],
+  "regions": [
+    {
+      "id": "eu",
+      "name": "Europe",
+      "count": 76,
+      "nextScheduledTs": 1797613200000
+    },
+    {
+      "id": "na",
+      "name": "North America",
+      "count": 63,
+      "nextScheduledTs": 1797555600000
+    }
+  ],
+  "region": {
+    "id": "na",
+    "name": "North America",
+    "fetchedAt": 1797541870000,
+    "unavailable": false,
+    "nextScheduledTs": 1797555600000,
+    "trackedSince": 1796147504000,
+    "closed": [
+      {
+        "id": 6045,
+        "name": "Sunny Costa",
+        "startTs": 1796922196000,
+        "lastSeen": 1797526845000,
+        "peak": 0
+      },
+      {
+        "id": 4941,
+        "name": "Santa Falls",
+        "startTs": 1796907796000,
+        "lastSeen": 1797512488000,
+        "peak": 0
+      },
+      {
+        "id": 6905,
+        "name": "Los Plains",
+        "startTs": 1796893396000,
+        "lastSeen": 1797498069000,
+        "peak": 0
+      },
+      {
+        "id": 3551,
+        "name": "Coastal Creek",
+        "startTs": 1796878995000,
+        "lastSeen": 1797483681000,
+        "peak": 0
+      },
+      {
+        "id": 2034,
+        "name": "Santa Pueblo",
+        "startTs": 1796868966000,
+        "lastSeen": 1797473489000,
+        "peak": 0
+      },
+      {
+        "id": 6158,
+        "name": "Alta Mesa",
+        "startTs": 1796864400000,
+        "lastSeen": 1797468679000,
+        "peak": 0
+      },
+      {
+        "id": 6044,
+        "name": "Nuevo Campos",
+        "startTs": 1796859904000,
+        "lastSeen": 1797464458000,
+        "peak": 0
+      },
+      {
+        "id": 4985,
+        "name": "Shadow Springs",
+        "startTs": 1796855732000,
+        "lastSeen": 1797460266000,
+        "peak": 0
+      },
+      {
+        "id": 2981,
+        "name": "Nuevo Canyon",
+        "startTs": 1796844880000,
+        "lastSeen": 1797449476000,
+        "peak": 0
+      },
+      {
+        "id": 6107,
+        "name": "Coastal Monte",
+        "startTs": 1796830479000,
+        "lastSeen": 1797435064000,
+        "peak": 0
+      },
+      {
+        "id": 2213,
+        "name": "Sunny Creek",
+        "startTs": 1796816079000,
+        "lastSeen": 1797420671000,
+        "peak": 0
+      },
+      {
+        "id": 6367,
+        "name": "Dusty Bahia",
+        "startTs": 1796801679000,
+        "lastSeen": 1797406278000,
+        "peak": 0
+      },
+      {
+        "id": 2923,
+        "name": "Wild Bahia",
+        "startTs": 1796789302000,
+        "lastSeen": 1797393686000,
+        "peak": 0
+      },
+      {
+        "id": 3086,
+        "name": "Golden Springs",
+        "startTs": 1796780171000,
+        "lastSeen": 1797384695000,
+        "peak": 0
+      },
+      {
+        "id": 5350,
+        "name": "Iron Canyon",
+        "startTs": 1796778000000,
+        "lastSeen": 1797382288000,
+        "peak": 0
+      },
+      {
+        "id": 5018,
+        "name": "Santa Mesa",
+        "startTs": 1796770580000,
+        "lastSeen": 1797375058000,
+        "peak": 0
+      },
+      {
+        "id": 1972,
+        "name": "Grand Mesa",
+        "startTs": 1796767837000,
+        "lastSeen": 1797372073000,
+        "peak": 0
+      },
+      {
+        "id": 3170,
+        "name": "Alta Cerro",
+        "startTs": 1796753437000,
+        "lastSeen": 1797357702000,
+        "peak": 0
+      },
+      {
+        "id": 3866,
+        "name": "Hidden Cerro",
+        "startTs": 1796739037000,
+        "lastSeen": 1797343252000,
+        "peak": 0
+      },
+      {
+        "id": 5005,
+        "name": "Grand Ridge",
+        "startTs": 1796724637000,
+        "lastSeen": 1797328886000,
+        "peak": 0
+      },
+      {
+        "id": 2101,
+        "name": "Desert Mesa",
+        "startTs": 1796710236000,
+        "lastSeen": 1797314468000,
+        "peak": 0
+      },
+      {
+        "id": 2302,
+        "name": "Sunny Tierra",
+        "startTs": 1796702295000,
+        "lastSeen": 1797305469000,
+        "peak": 0
+      },
+      {
+        "id": 3275,
+        "name": "Sunny Costa",
+        "startTs": 1796693123000,
+        "lastSeen": 1797297662000,
+        "peak": 0
+      },
+      {
+        "id": 6462,
+        "name": "Iron Plains",
+        "startTs": 1796691600000,
+        "lastSeen": 1797295876000,
+        "peak": 0
+      },
+      {
+        "id": 6422,
+        "name": "Grand Peak",
+        "startTs": 1796682024000,
+        "lastSeen": 1797286260000,
+        "peak": 0
+      },
+      {
+        "id": 3781,
+        "name": "Grand Plains",
+        "startTs": 1796678539000,
+        "lastSeen": 1797283243000,
+        "peak": 0
+      },
+      {
+        "id": 5789,
+        "name": "Broken Tierra",
+        "startTs": 1796664139000,
+        "lastSeen": 1797268891000,
+        "peak": 0
+      },
+      {
+        "id": 4055,
+        "name": "Dusty Canyon",
+        "startTs": 1796649739000,
+        "lastSeen": 1797254461000,
+        "peak": 0
+      },
+      {
+        "id": 5599,
+        "name": "Crimson Heights",
+        "startTs": 1796635339000,
+        "lastSeen": 1797240065000,
+        "peak": 0
+      },
+      {
+        "id": 6723,
+        "name": "Dusty Rocas",
+        "startTs": 1796620939000,
+        "lastSeen": 1797225652000,
+        "peak": 0
+      },
+      {
+        "id": 5333,
+        "name": "Nuevo Rio",
+        "startTs": 1796609764000,
+        "lastSeen": 1797214252000,
+        "peak": 0
+      },
+      {
+        "id": 4987,
+        "name": "Golden Pueblo",
+        "startTs": 1796605200000,
+        "lastSeen": 1797209480000,
+        "peak": 0
+      },
+      {
+        "id": 2893,
+        "name": "San Costa",
+        "startTs": 1796599269000,
+        "lastSeen": 1797204051000,
+        "peak": 0
+      },
+      {
+        "id": 3904,
+        "name": "Desert Desierto",
+        "startTs": 1796594119000,
+        "lastSeen": 1797198659000,
+        "peak": 0
+      },
+      {
+        "id": 1907,
+        "name": "Coastal Ridge",
+        "startTs": 1796585424000,
+        "lastSeen": 1797189682000,
+        "peak": 0
+      },
+      {
+        "id": 4763,
+        "name": "Golden Creek",
+        "startTs": 1796578080000,
+        "lastSeen": 1797182488000,
+        "peak": 0
+      },
+      {
+        "id": 6674,
+        "name": "Silver Tierra",
+        "startTs": 1796563679000,
+        "lastSeen": 1797168082000,
+        "peak": 0
+      },
+      {
+        "id": 2548,
+        "name": "Shady Rocas",
+        "startTs": 1796549279000,
+        "lastSeen": 1797153687000,
+        "peak": 0
+      },
+      {
+        "id": 1586,
+        "name": "Pine Valley",
+        "startTs": 1796534879000,
+        "lastSeen": 1797139262000,
+        "peak": 0
+      },
+      {
+        "id": 2275,
+        "name": "Golden Falls",
+        "startTs": 1796529711000,
+        "lastSeen": 1797134456000,
+        "peak": 0
+      },
+      {
+        "id": 4868,
+        "name": "Hidden Mesa",
+        "startTs": 1796520176000,
+        "lastSeen": 1797124886000,
+        "peak": 0
+      },
+      {
+        "id": 2385,
+        "name": "Lone Ridge",
+        "startTs": 1796518800000,
+        "lastSeen": 1797123065000,
+        "peak": 0
+      },
+      {
+        "id": 2607,
+        "name": "Nuevo Falls",
+        "startTs": 1796504945000,
+        "lastSeen": 1797109279000,
+        "peak": 0
+      },
+      {
+        "id": 5741,
+        "name": "Santa Laguna",
+        "startTs": 1796501239000,
+        "lastSeen": 1797105675000,
+        "peak": 0
+      },
+      {
+        "id": 3076,
+        "name": "Shadow Rocas",
+        "startTs": 1796486839000,
+        "lastSeen": 1797091276000,
+        "peak": 0
+      },
+      {
+        "id": 1927,
+        "name": "Shady Canyon",
+        "startTs": 1796472438000,
+        "lastSeen": 1797076871000,
+        "peak": 0
+      },
+      {
+        "id": 3861,
+        "name": "Rocky Campos",
+        "startTs": 1796458038000,
+        "lastSeen": 1797062472000,
+        "peak": 0
+      },
+      {
+        "id": 4496,
+        "name": "Frosty Laguna",
+        "startTs": 1796444487000,
+        "lastSeen": 1797049259000,
+        "peak": 0
+      },
+      {
+        "id": 4960,
+        "name": "Rocky Campos",
+        "startTs": 1796441510000,
+        "lastSeen": 1797046302000,
+        "peak": 0
+      },
+      {
+        "id": 1028,
+        "name": "Shadow Cerro",
+        "startTs": 1796433623000,
+        "lastSeen": 1797037891000,
+        "peak": 0
+      }
+    ]
+  },
+  "servers": [
+    {
+      "id": 4246,
+      "name": "Hidden Cerro",
+      "occupancy": 1,
+      "startTs": 1797540091000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797540141000,
+      "recordedSince": null
+    },
+    {
+      "id": 4004,
+      "name": "Lone Loma",
+      "occupancy": 1,
+      "startTs": 1797525691000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797525732000,
+      "recordedSince": null
+    },
+    {
+      "id": 3028,
+      "name": "Dusty Mirador",
+      "occupancy": 1,
+      "startTs": 1797511291000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797511310000,
+      "recordedSince": null
+    },
+    {
+      "id": 4332,
+      "name": "Pine Heights",
+      "occupancy": 1,
+      "startTs": 1797496891000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797496930000,
+      "recordedSince": null
+    },
+    {
+      "id": 1338,
+      "name": "Frosty Laguna",
+      "occupancy": 1,
+      "startTs": 1797482490000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797482541000,
+      "recordedSince": null
+    },
+    {
+      "id": 3226,
+      "name": "Wild Ridge",
+      "occupancy": 1,
+      "startTs": 1797471507000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797471511000,
+      "recordedSince": null
+    },
+    {
+      "id": 4665,
+      "name": "Desert Monte",
+      "occupancy": 1,
+      "startTs": 1797469200000,
+      "scheduled": true,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797469265000,
+      "recordedSince": null
+    },
+    {
+      "id": 4911,
+      "name": "Grand Valley",
+      "occupancy": 1,
+      "startTs": 1797460663000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797460690000,
+      "recordedSince": null
+    },
+    {
+      "id": 6237,
+      "name": "Dusty Canyon",
+      "occupancy": 1,
+      "startTs": 1797453330000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797453364000,
+      "recordedSince": null
+    },
+    {
+      "id": 2568,
+      "name": "Coastal Desierto",
+      "occupancy": 1,
+      "startTs": 1797438930000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797438940000,
+      "recordedSince": null
+    },
+    {
+      "id": 6054,
+      "name": "Coastal Campos",
+      "occupancy": 0,
+      "startTs": 1797424530000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797424582000,
+      "recordedSince": null
+    },
+    {
+      "id": 2978,
+      "name": "Iron Mesa",
+      "occupancy": 0,
+      "startTs": 1797410130000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797410174000,
+      "recordedSince": null
+    },
+    {
+      "id": 6239,
+      "name": "Burning Desierto",
+      "occupancy": 1,
+      "startTs": 1797395729000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797395778000,
+      "recordedSince": null
+    },
+    {
+      "id": 4767,
+      "name": "Alta Rocas",
+      "occupancy": 1,
+      "startTs": 1797384659000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797384695000,
+      "recordedSince": null
+    },
+    {
+      "id": 2674,
+      "name": "Lone Mesa",
+      "occupancy": 1,
+      "startTs": 1797382800000,
+      "scheduled": true,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797382903000,
+      "recordedSince": null
+    },
+    {
+      "id": 4277,
+      "name": "Desert Desierto",
+      "occupancy": 1,
+      "startTs": 1797373993000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797374039000,
+      "recordedSince": null
+    },
+    {
+      "id": 3211,
+      "name": "Alta Desierto",
+      "occupancy": 1,
+      "startTs": 1797368293000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797368304000,
+      "recordedSince": null
+    },
+    {
+      "id": 2294,
+      "name": "Santa Cerro",
+      "occupancy": 1,
+      "startTs": 1797353893000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797353902000,
+      "recordedSince": null
+    },
+    {
+      "id": 5960,
+      "name": "Hidden Desierto",
+      "occupancy": 0,
+      "startTs": 1797339493000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797339503000,
+      "recordedSince": null
+    },
+    {
+      "id": 3004,
+      "name": "Wild Loma",
+      "occupancy": 0,
+      "startTs": 1797325093000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797325309000,
+      "recordedSince": null
+    },
+    {
+      "id": 7053,
+      "name": "Dusty Ridge",
+      "occupancy": 1,
+      "startTs": 1797310692000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797310702000,
+      "recordedSince": null
+    },
+    {
+      "id": 5213,
+      "name": "Frosty Springs",
+      "occupancy": 1,
+      "startTs": 1797298738000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797298895000,
+      "recordedSince": null
+    },
+    {
+      "id": 6442,
+      "name": "Burning Mirador",
+      "occupancy": 1,
+      "startTs": 1797296400000,
+      "scheduled": true,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797296462000,
+      "recordedSince": null
+    },
+    {
+      "id": 4040,
+      "name": "Santa Peak",
+      "occupancy": 1,
+      "startTs": 1797287575000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797287581000,
+      "recordedSince": null
+    },
+    {
+      "id": 1984,
+      "name": "Crimson Ridge",
+      "occupancy": 1,
+      "startTs": 1797284712000,
+      "scheduled": false,
+      "peak": 0,
+      "fullAt": null,
+      "wipes": 0,
+      "firstSeen": 1797284713000,
+      "recordedSince": null
+    }
+  ],
+  "total": 63,
+  "page": 1,
+  "pages": 3,
+  "pageSize": 25,
+  "maintenance": {
+    "active": false,
+    "since": null,
+    "endedAt": null,
+    "notice": null
+  }
+}

@@ -121,6 +121,33 @@ export interface Event {
   details: Record<string, unknown>;
 }
 
+/** Someone attached to a follow, as handed to audience(). */
+export interface Person {
+  userId: string;
+  /** 'ping' in the channel, or 'dm'. Nobody 'silent' is handed over. */
+  mode: 'ping' | 'dm';
+  /** Their own settings on this follow (Rob Run): {} for most. */
+  options: Record<string, unknown>;
+  /** When they were last sent an alert from this follow. */
+  lastAlertAt: number | undefined;
+}
+
+/**
+ * Who of the people on a follow get an event: their user IDs, and details
+ * to add to the event for its alert (such as "+3 more since the last alert").
+ * `none`: nobody's settings match, so nothing is posted, and the reason goes
+ * to Activity.
+ */
+export type Audience =
+  { users: string[]; details?: Record<string, unknown> } | { none: string };
+
+/** Extra buttons on an alert, before "Ping me" and "More". */
+export interface CardAction {
+  /** What the bot does when it is pressed: see discord/robrun.ts. */
+  id: string;
+  label: string;
+}
+
 /** What an alert shows. The renderer (Phase 2) draws the card from it. */
 export interface CardData {
   /** "New episode" */
@@ -169,6 +196,24 @@ export interface CardData {
   credit?: string;
   /** Its row in a digest's List card. Defaults to the title and first fact. */
   row?: { title: string; detail?: string };
+  /** A card icon other than the category's: Rob Run's cracked safe. */
+  icon?: 'robrun';
+  /**
+   * The label colour on the built-in Cinematic theme, such as Rob Run's
+   * Fresh Fish teal. Other themes, and a follow's own accent, win.
+   */
+  accent?: string;
+  /**
+   * The link is a credit a service's terms require ("Data: MetaForge"), so
+   * its button shows even when the follow hides link buttons.
+   */
+  creditLink?: true;
+  /** Buttons before "Ping me" and "More", such as "This is my server". */
+  actions?: CardAction[];
+  /** "Ping me for this" reads this instead, such as "Ping me for these". */
+  pingLabel?: string;
+  /** No "Ping me" button, such as on a Rob Run reminder. */
+  hidePing?: true;
   /**
    * Several releases in one alert, such as a season's episodes out at once:
    * the card is a List with these rows, under `name` as the heading.
@@ -272,6 +317,18 @@ export interface Provider {
    * when it doesn't, for the activity log.
    */
   accepts?(event: Event, filters: unknown): string | undefined;
+  /**
+   * When people on one follow want different things (Rob Run: each person's
+   * server type, limit and reminders), which of them get this event. Called
+   * after accepts(), with everyone who is pinged or DMed. Leave it out and
+   * everyone attached gets everything.
+   */
+  audience?(
+    event: Event,
+    follow: { id: number; filters: unknown },
+    people: readonly Person[],
+    now: number,
+  ): Audience;
   /** Most sources one check() call takes at once. */
   batchSize?: number;
   /** 0 to 1: how much to spread check times. Defaults to the scheduler's. */

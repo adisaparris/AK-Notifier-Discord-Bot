@@ -4,7 +4,14 @@ import sharp from 'sharp';
 import type { Category } from '../providers/types.js';
 import type { Card } from '../render/card.js';
 import { compareImages } from '../render/compare.js';
-import { ICONS, iconFile } from '../render/icons.js';
+import { cardFor } from '../core/cards.js';
+import { withAccent } from '../core/custom-themes.js';
+import { openDatabase } from '../db/database.js';
+import { Store } from '../db/store.js';
+import { openingsCard } from '../providers/robrun/openings.js';
+import { serverCard } from '../providers/robrun/server.js';
+import type { CardData, Event } from '../providers/types.js';
+import { EXTRA_ICONS, ICONS, iconFile } from '../render/icons.js';
 import { renderCard } from '../render/index.js';
 import type { SampleCard } from '../render/samples.js';
 import {
@@ -47,8 +54,18 @@ class Gallery {
     this.dir = dir;
   }
 
-  async shoot(name: string, theme: ThemeId, sample: SampleCard): Promise<Shot> {
-    const card: Card = { ...sample, theme };
+  async shoot(
+    name: string,
+    theme: ThemeId,
+    sample: SampleCard,
+    /** A source's own label colour, shown on the built-in Cinematic only. */
+    accent?: string,
+  ): Promise<Shot> {
+    const card: Card = {
+      ...sample,
+      theme:
+        accent && theme === 'cinematic' ? withAccent(theme, accent) : theme,
+    };
     const started = performance.now();
     try {
       const { png, alt } = await renderCard(card);
@@ -154,6 +171,25 @@ export async function buildGallery(root: string): Promise<{
     'For alerts with no picture: posts, patch notes, anything from a site. The category icon stands in for the art.',
     ['plain-site', 'plain-patch'],
   );
+  // Rob Run's alerts, drawn from the same code that posts them.
+  const robrunRows: string[] = [];
+  for (const [key, data] of Object.entries(robrunSamples())) {
+    const shots: Shot[] = [];
+    for (const theme of THEME_IDS) {
+      const card = cardFor(data, {
+        category: 'games',
+        theme,
+        soundEffects: false,
+      });
+      shots.push(
+        await gallery.shoot(`${theme}-${key}`, theme, card, data.accent),
+      );
+    }
+    robrunRows.push(`<h4>${esc(key)}</h4>${themeRow(shots)}`);
+  }
+  designRows.push(
+    `<h3>Rob Run</h3><p>PLAN-ROBRUN.md section 7: Plain, with the cracked safe. On Cinematic the label is teal for Fresh Fish, amber for Seasoned and red for wipes; the other themes keep their own colours. No clock times on the picture: the text line has them.</p>${robrunRows.join('\n')}`,
+  );
   await group(
     'List',
     'Several alerts on one card: the digest after the bot was offline, or a whole season at once. Six rows at most, then "+ N more".',
@@ -170,7 +206,10 @@ export async function buildGallery(root: string): Promise<{
   designRows.push(
     `<h3>Manga sound effects</h3><p>The approved file's ゴーン (a bell's toll) fits only that sample. Episodes, movies and games get ドーン (boom); a stream going live gets キター (it's here).</p><div class="row">${effects.map((shot) => figure(shot)).join('')}</div>`,
   );
-  const categories = Object.keys(ICONS) as Category[];
+  const categories = [
+    ...(Object.keys(ICONS) as Category[]),
+    ...(Object.keys(EXTRA_ICONS) as (keyof typeof EXTRA_ICONS)[]),
+  ];
   const icons = (background: string, color: string, size: number) =>
     `<div class="icons" style="background:${background};color:${color}">${categories
       .map(
@@ -179,7 +218,7 @@ export async function buildGallery(root: string): Promise<{
       )
       .join('')}</div>`;
   designRows.push(
-    `<h3>Category icons</h3><p>brand/icons/*.svg, on a 48 grid with a 3 px stroke. Shown at 48 and 24 px.</p>${icons('#0B0B0E', '#FFB65C', 48)}${icons('#F4F1EA', '#14110F', 48)}${icons('#0B0B0E', '#F4F1EA', 24)}`,
+    `<h3>Category icons</h3><p>brand/icons/*.svg, on a 48 grid with a 3 px stroke, and Rob Run's cracked safe (not in brand/icons). Shown at 48 and 24 px.</p>${icons('#0B0B0E', '#FFB65C', 48)}${icons('#F4F1EA', '#14110F', 48)}${icons('#0B0B0E', '#F4F1EA', 24)}`,
   );
   writeFileSync(
     join(dir, 'banner.png'),
@@ -290,4 +329,62 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   );
   console.log(`Open ${file}`);
   if (failed.length > 0) process.exitCode = 1;
+}
+
+/** Rob Run's alerts as they post: an opening, a reminder, a wipe and more. */
+function robrunSamples(): Record<string, CardData> {
+  const store = new Store(openDatabase(':memory:'));
+  const startTs = Date.UTC(2026, 11, 18, 1);
+  const server = {
+    region: 'na',
+    type: 'first-timers',
+    id: 6330,
+    name: 'Nuevo Cerro',
+    startTs,
+    wipeAt: startTs + 168 * 3_600_000,
+  };
+  const event = (kind: string, details: Record<string, unknown>): Event => ({
+    id: 1,
+    kind,
+    externalId: kind,
+    title: 'US 6330 Nuevo Cerro',
+    url: null,
+    publishedAt: startTs,
+    details,
+  });
+  const samples = {
+    'robrun-open-fresh': openingsCard(
+      store,
+      event('opening', { ...server, scheduled: true }),
+    ),
+    'robrun-open-seasoned': openingsCard(
+      store,
+      event('opening', {
+        ...server,
+        type: 'veterans',
+        id: 7101,
+        name: 'Pine Tierra',
+        scheduled: false,
+        more: 3,
+      }),
+    ),
+    'robrun-soon': openingsCard(
+      store,
+      event('soon', { region: 'eu', type: 'first-timers', opensAt: startTs }),
+    ),
+    'robrun-wipes-1h': serverCard(
+      store,
+      event('reminder', { ...server, minutes: 60 }),
+    ),
+    'robrun-wiped': serverCard(store, event('wiped', server)),
+    'robrun-maintenance': openingsCard(
+      store,
+      event('maintenance', {
+        started: true,
+        notice: 'Servers are offline for an update.',
+      }),
+    ),
+  };
+  store.db.close();
+  return samples;
 }
