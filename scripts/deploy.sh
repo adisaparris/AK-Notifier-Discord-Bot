@@ -177,6 +177,15 @@ esac
 mkdir -p data
 [[ $EUID -eq 0 ]] && chown -R "$AK_UID:$AK_GID" data
 
+# A backup before the new version changes anything. Older versions have no
+# backup command, and a bot that isn't running has nothing new to save.
+if [[ -n $(compose ps -q --status running bot 2>/dev/null) ]] &&
+  compose exec -T bot test -f dist/cli/backup.js 2>/dev/null; then
+  step 'Backing up the database before the update'
+  compose exec -T bot node dist/cli/backup.js ||
+    say 'The backup failed. Carrying on: the nightly backups are in data/backups.'
+fi
+
 step 'Building'
 compose build --pull bot
 
@@ -209,6 +218,27 @@ say 'Healthy.'
 
 step 'Checking settings with Discord'
 compose exec -T bot node dist/doctor.js || true
+
+step 'After a reboot'
+# Read-only: whether Docker starts with the server. The bot's container has
+# "restart: unless-stopped", so Docker brings it back if Docker itself starts.
+on_boot=unknown
+if command -v systemctl >/dev/null 2>&1; then
+  on_boot=no
+  for unit in docker.service snap.docker.dockerd.service; do
+    if [[ $(systemctl is-enabled "$unit" 2>/dev/null) == enabled ]]; then
+      on_boot=yes
+    fi
+  done
+fi
+case $on_boot in
+  yes) say 'Docker starts with the server, and brings the bot back by itself.' ;;
+  no)
+    say 'Docker is not set to start with the server, so the bot would stay off after a reboot.'
+    say 'To fix it: sudo systemctl enable docker   (docs/OPERATIONS.md, "After a reboot")'
+    ;;
+  *) say 'Could not tell whether Docker starts with the server (no systemctl).' ;;
+esac
 
 step 'Running'
 compose ps bot

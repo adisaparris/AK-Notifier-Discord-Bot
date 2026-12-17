@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { activityEntry, ACTIVITY_LABELS } from '../core/activity.js';
 import type { CardMaker } from '../core/cards.js';
@@ -12,6 +13,7 @@ import {
   themeNameOf,
   themeOfChoice,
 } from '../core/custom-themes.js';
+import { backupStatus, listBackups } from '../core/housekeeping.js';
 import type { Destination, OutgoingMessage } from '../core/message.js';
 import { channelDestination, dmDestination } from '../core/message.js';
 import type { Logger } from '../core/logger.js';
@@ -74,6 +76,8 @@ export const CATEGORY_NAMES: Record<Category, string> = {
 };
 const CATEGORY_ORDER = Object.keys(CATEGORY_NAMES) as Category[];
 export const DELAY_CHOICES = [0, 5, 15, 30, 60, 120, 360];
+/** Home warns when the newest nightly backup is older than this. */
+const BACKUP_STALE_MS = 48 * 60 * 60 * 1000;
 
 export interface DashboardDeps {
   store: Store;
@@ -384,7 +388,13 @@ export class Dashboard {
       followId: entry.followId,
       url: entry.link,
       content: entry.content,
-      card: entry.card ? `/cards/${entry.card}` : null,
+      // Cards are cleaned up after 30 days: an older alert shows without one.
+      card:
+        entry.card &&
+        this.deps.cards &&
+        existsSync(this.deps.cards.path(entry.card))
+          ? `/cards/${entry.card}`
+          : null,
       canResend: entry.canResend,
     }));
   }
@@ -576,6 +586,8 @@ function attention(dash: Dashboard): AttentionItem[] {
       kind: 'watch',
       text: `${requests} page ${requests === 1 ? 'watch waits' : 'watches wait'} for your approval in your Discord DMs.`,
     });
+  const backup = backupAttention(dash);
+  if (backup) items.push(backup);
   const spotify = deps.spotify?.auth.status();
   if (spotify?.connected && spotify.expiresAt - deps.now() < 14 * 86_400_000)
     items.push({
@@ -584,6 +596,31 @@ function attention(dash: Dashboard): AttentionItem[] {
       href: '/connections',
     });
   return items;
+}
+
+/** Whether the nightly backups need the owner: the last one failed, or none is recent. */
+function backupAttention(dash: Dashboard): AttentionItem | undefined {
+  const { deps } = dash;
+  if (deps.databasePath === ':memory:') return undefined;
+  const last = backupStatus(dash.store);
+  if (last && !last.ok)
+    return {
+      kind: 'backup',
+      text: `The last backup failed: ${last.error ?? 'no reason given'}.`,
+      href: '/settings',
+    };
+  const newest = listBackups(deps.dataDir)[0];
+  // Two nights without one, counting from this start if there's none yet.
+  const since = newest?.at ?? deps.startedAt;
+  if (deps.now() - since > BACKUP_STALE_MS)
+    return {
+      kind: 'backup',
+      text: newest
+        ? `The newest backup is from ${newest.date}. Nightly backups have stopped.`
+        : 'There’s no backup yet. Nightly backups aren’t running.',
+      href: '/settings',
+    };
+  return undefined;
 }
 
 /** Relative luminance, 0 to 1, of "#RRGGBB". */

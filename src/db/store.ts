@@ -1308,6 +1308,22 @@ export class Store {
     );
   }
 
+  /**
+   * After a restore: everything waiting that was due by `cut` is marked as
+   * not sent, with the reason, since the copy before the restore was there
+   * to send it. Returns how many.
+   */
+  skipDueBy(cut: number, reason: string): number {
+    return Number(
+      this.run(
+        `UPDATE deliveries SET status = 'skipped', last_error = ?
+         WHERE status IN ('pending', 'sending') AND due_at <= ?`,
+        reason.slice(0, 500),
+        cut,
+      ).changes,
+    );
+  }
+
   markSkipped(id: number, reason: string): void {
     this.run(
       `UPDATE deliveries SET status = 'skipped', last_error = ? WHERE id = ?`,
@@ -1388,6 +1404,121 @@ export class Store {
 
   deleteSetting(key: string): void {
     this.run('DELETE FROM settings WHERE key = ?', key);
+  }
+
+  // ---- the run report (Phase 7) ---------------------------------------------
+
+  /** What happened to alerts since `since`: sent, in digests, filtered, failed. */
+  reportCounts(
+    since: number,
+    now: number,
+  ): {
+    sent: number;
+    digests: number;
+    filtered: number;
+    held: number;
+    failed: number;
+  } {
+    const row = this.db
+      .prepare(
+        `SELECT
+           SUM(kind = 'alert' AND status = 'sent' AND sent_at >= ?) AS sent,
+           SUM(kind = 'digest' AND status = 'sent' AND sent_at >= ?) AS digests,
+           SUM(kind = 'alert' AND status = 'skipped' AND digest_id IS NULL AND created_at >= ?) AS filtered,
+           SUM(kind IN ('alert', 'digest') AND status = 'pending' AND next_attempt_at > ?) AS held,
+           SUM(kind IN ('alert', 'digest') AND status = 'failed' AND created_at >= ?) AS failed
+         FROM deliveries`,
+      )
+      .get(since, since, since, now, since);
+    return {
+      sent: num(row?.sent ?? 0),
+      digests: num(row?.digests ?? 0),
+      filtered: num(row?.filtered ?? 0),
+      held: num(row?.held ?? 0),
+      failed: num(row?.failed ?? 0),
+    };
+  }
+
+  /**
+   * Alerts that look the same (one source, one title) sent more than once
+   * to one place since `since`, for releases within `withinMs` of each
+   * other: a source that listed the same thing again under a new ID.
+   */
+  repeatedAlerts(
+    since: number,
+    withinMs: number,
+  ): {
+    destination: string;
+    sourceTitle: string;
+    title: string;
+    times: number;
+    lastAt: number;
+    followId: number | null;
+  }[] {
+    return this.all(
+      `SELECT d.destination, s.title AS source_title, e.title, COUNT(*) AS times,
+              MAX(d.sent_at) AS last_at, MAX(d.follow_id) AS follow_id
+       FROM deliveries d
+       JOIN events e ON e.id = d.event_id
+       JOIN sources s ON s.id = e.source_id
+       WHERE d.kind = 'alert' AND d.status = 'sent' AND d.sent_at >= ?
+       GROUP BY d.destination, e.source_id, e.title
+       HAVING COUNT(*) > 1 AND MAX(e.published_at) - MIN(e.published_at) <= ?
+       ORDER BY last_at DESC LIMIT 20`,
+      since,
+      withinMs,
+    ).map((row) => ({
+      destination: str(row.destination),
+      sourceTitle: str(row.source_title),
+      title: str(row.title),
+      times: num(row.times),
+      lastAt: num(row.last_at),
+      followId: optNum(row.follow_id),
+    }));
+  }
+
+  /** Alerts and digests still being retried that were first due before `before`. */
+  stuckDeliveries(before: number): ActivityRow[] {
+    const ids = this.all(
+      `SELECT id FROM deliveries
+       WHERE kind IN ('alert', 'digest') AND status IN ('pending', 'sending')
+         AND attempts > 0 AND due_at < ?
+       ORDER BY id DESC LIMIT 20`,
+      before,
+    ).map((row) => num(row.id));
+    return ids.flatMap((id) => this.activity({ limit: 1, before: id + 1 }));
+  }
+
+  /**
+   * Releases of followed, unpaused sources still saved well after they were
+   * due (`before`): the check at their time hasn't posted them.
+   */
+  overdueUpcoming(
+    before: number,
+    now: number,
+  ): {
+    title: string;
+    sourceTitle: string;
+    airsAt: number;
+    followId: number;
+  }[] {
+    return this.all(
+      `SELECT u.title, u.airs_at, s.title AS source_title, MIN(f.id) AS follow_id
+       FROM upcoming u
+       JOIN sources s ON s.id = u.source_id
+       JOIN follows f ON f.source_id = s.id
+         AND (f.paused_until IS NULL OR f.paused_until <= ?)
+       WHERE u.airs_at < ?
+       GROUP BY u.id
+       ORDER BY u.airs_at LIMIT 20`,
+      now,
+      before,
+    ).map((row) => ({
+      title: str(row.title),
+      sourceTitle: str(row.source_title),
+      airsAt: num(row.airs_at),
+      followId: num(row.follow_id),
+    }));
   }
 
   // ---- upcoming releases ---------------------------------------------------

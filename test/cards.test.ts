@@ -209,16 +209,39 @@ describe('making cards', () => {
     expect(await maker(renderer).make(episode, choices)).toBeUndefined();
   });
 
-  it('deletes cards kept longer than three days', async () => {
+  it('deletes cards kept longer than 30 days', async () => {
+    expect(CARD_KEEP_MS).toBe(30 * 24 * HOUR);
     const clock = new ManualClock(Date.now());
     const cards = maker(new StubRenderer(), () => clock.now());
     mkdirSync(cards.dir, { recursive: true });
     const old = cards.path('old.png');
+    const recent = cards.path('recent.png');
     writeFileSync(old, 'png');
+    writeFileSync(recent, 'png');
     const past = (clock.now() - CARD_KEEP_MS - HOUR) / 1000;
     utimesSync(old, past, past);
+    const days29 = (clock.now() - CARD_KEEP_MS + 24 * HOUR) / 1000;
+    utimesSync(recent, days29, days29);
     await cards.make(episode, choices);
     expect(existsSync(old)).toBe(false);
+    expect(existsSync(recent)).toBe(true);
+  });
+
+  it('starts a card’s 30 days again when it is used again', async () => {
+    const clock = new ManualClock(Date.now());
+    const renderer = new StubRenderer();
+    const cards = maker(renderer, () => clock.now());
+    const first = await cards.make(episode, choices);
+    if (!first) throw new Error('No card');
+    // 29 days on, the same card is wanted again: it is reused, not redrawn.
+    clock.advance(CARD_KEEP_MS - 24 * HOUR);
+    const again = await cards.make(episode, choices);
+    expect(again?.file).toBe(first.file);
+    expect(renderer.drawn).toHaveLength(1);
+    // Another 29 days: it was touched, so the cleanup keeps it.
+    clock.advance(CARD_KEEP_MS - 24 * HOUR);
+    cards.prune();
+    expect(existsSync(cards.path(first.file))).toBe(true);
   });
 });
 

@@ -106,6 +106,7 @@ esac`,
   systemctl: String.raw`
 case "$1" in
   is-active) echo active ;;
+  is-enabled) echo enabled ;;
   list-units)
     if [ "$JELLYFIN_MODE" = service ]; then echo "jellyfin.service loaded active running Jellyfin Media Server"; fi ;;
   show)
@@ -149,7 +150,7 @@ const ALLOWED_CALLS: Record<string, RegExp> = {
     /^docker (--version|compose version --short|compose ls --all|info --format .*|ps -a --format .*|ps --format .*|stats --no-stream --format .*|inspect --format .*)$/s,
   tailscale: /^tailscale (version|status --json|serve status|funnel status)$/,
   systemctl:
-    /^systemctl (is-active tailscaled|list-units --all --type=service --no-legend --plain jellyfin\*|show jellyfin\.service( -p \w+)+)$/,
+    /^systemctl (is-active tailscaled|is-enabled docker\.service|list-units --all --type=service --no-legend --plain jellyfin\*|show jellyfin\.service( -p \w+)+)$/,
   ss: /^ss -H -[tu]lnp$/,
   'dpkg-query': /^dpkg-query -W -f=\S+( \S+)* \S+$/,
   ps: /^ps -C jellyfin -o \S+$/,
@@ -255,6 +256,7 @@ describe('scripts/server-check.sh', () => {
     expect(run.output).toContain('Port 8420 (planned dashboard): free');
     expect(run.output).toMatch(/State:\s+Running/);
     expect(run.output).toMatch(/HTTPS certificates:\s+enabled/);
+    expect(run.output).toMatch(/Starts at boot:\s+enabled/);
     expect(run.output).toContain('- Jellyfin: Docker container "jellyfin"');
     expect(run.output).toContain('<hidden>');
     expect(run.output).toContain('End of report. Nothing was changed.');

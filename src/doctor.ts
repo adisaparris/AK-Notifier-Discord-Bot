@@ -2,6 +2,11 @@ import { accessSync, constants, existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { RouteBases, Routes } from 'discord.js';
 import { ConfigError, loadConfig } from './core/config.js';
+import {
+  BACKUP_SETTING,
+  backupTimeLabel,
+  listBackups,
+} from './core/housekeeping.js';
 import { schemaVersion } from './db/database.js';
 import { MIGRATIONS } from './db/migrations.js';
 import { WorkerRenderer } from './render/pool.js';
@@ -340,6 +345,7 @@ export async function runDoctor(options: DoctorOptions): Promise<number> {
           );
         }
         if (config.spotifyClientId) spotifyLogin(db, now, report);
+        backups(db, config.dataDir, now, report);
       } finally {
         db.close();
       }
@@ -385,6 +391,44 @@ export async function runDoctor(options: DoctorOptions): Promise<number> {
     failed ? 'Something needs fixing: see the ✗ lines above.' : 'All good.',
   );
   return failed ? 1 : 0;
+}
+
+/** The nightly backups: the newest, how many are kept, and any failure. */
+function backups(
+  db: DatabaseSync,
+  dataDir: string,
+  now: number,
+  report: (status: Status, name: string, text: string) => void,
+): void {
+  const row = db
+    .prepare('SELECT value FROM settings WHERE key = ?')
+    .get(BACKUP_SETTING);
+  let last: { ok?: boolean; error?: string } | undefined;
+  try {
+    last = row ? (JSON.parse(String(row.value)) as typeof last) : undefined;
+  } catch {
+    last = undefined;
+  }
+  const files = listBackups(dataDir);
+  const newest = files[0];
+  if (last?.ok === false)
+    report(
+      'warn',
+      'Backups',
+      `the last one failed: ${last.error ?? 'no reason given'}. Run scripts/backup.sh to try now`,
+    );
+  else if (!newest)
+    report(
+      'info',
+      'Backups',
+      `none yet: the bot makes one every night at ${backupTimeLabel()}`,
+    );
+  else
+    report(
+      now - newest.at > 48 * 3_600_000 ? 'warn' : 'ok',
+      'Backups',
+      `newest from ${newest.date}, ${files.length} kept in data/backups`,
+    );
 }
 
 /** The saved Spotify login: when it must be renewed. Never the token. */

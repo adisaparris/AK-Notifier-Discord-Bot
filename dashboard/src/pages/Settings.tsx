@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type {
+  Backups,
   ButtonKind,
   CardSize,
   Category,
@@ -17,6 +18,7 @@ import {
   Section,
   useLoad,
   useNotice,
+  useTime,
 } from '../components/ui.js';
 import { useSession } from '../session.js';
 
@@ -806,24 +808,23 @@ function TextLines({
 }
 
 function Backup() {
+  const loaded = useLoad(() => api.get<Backups>('/api/backups'), []);
+  const time = useTime();
   const [file, setFile] = useState<File>();
-  const [asking, setAsking] = useState(false);
+  /** What a confirm is open for: a nightly backup's name, or "upload". */
+  const [asking, setAsking] = useState<string>();
   const [message, setMessage] = useState<{
     text: string;
     tone: 'ok' | 'bad';
   }>();
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => setAsking(false), [file]);
+  useEffect(() => setAsking(undefined), [file]);
 
-  const restore = async () => {
-    if (!file) return;
+  const act = async (work: () => Promise<{ message: string }>) => {
     setBusy(true);
     try {
-      const answer = await api.upload<{ message: string }>(
-        '/api/restore',
-        file,
-      );
+      const answer = await work();
       setMessage({
         text: `${answer.message} Reload this page in a minute.`,
         tone: 'ok',
@@ -832,23 +833,113 @@ function Backup() {
       setMessage({ text: messageOf(error), tone: 'bad' });
     } finally {
       setBusy(false);
-      setAsking(false);
+      setAsking(undefined);
     }
   };
 
+  const backUpNow = async () => {
+    setBusy(true);
+    try {
+      loaded.set(await api.post<Backups>('/api/backups'));
+      setMessage({ text: 'Backed up.', tone: 'ok' });
+    } catch (error) {
+      setMessage({ text: messageOf(error), tone: 'bad' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirm = (what: string, label: string, run: () => void) =>
+    asking === what ? (
+      <span
+        className="inline confirm"
+        role="group"
+        aria-label="Confirm the restore"
+      >
+        Replace everything with {label}?
+        <button type="button" className="danger" disabled={busy} onClick={run}>
+          {busy ? 'Restoring…' : 'Restore'}
+        </button>
+        <button type="button" onClick={() => setAsking(undefined)}>
+          Cancel
+        </button>
+      </span>
+    ) : (
+      <button
+        type="button"
+        aria-label={`Restore ${label}…`}
+        onClick={() => setAsking(what)}
+      >
+        Restore…
+      </button>
+    );
+
+  const backups = loaded.data;
   return (
     <Section title="Backup and restore">
       <p>
         A backup is the whole database: follows, settings, themes and history.
-        Keep it somewhere safe.
+        {backups &&
+          ` The bot makes one every night at ${backups.time} (${backups.timeZone}) and keeps the last ${backups.keep} on the server, in data/backups.`}
       </p>
-      <p>
+      {loaded.error && (
+        <ErrorNote error={loaded.error} retry={() => void loaded.reload()} />
+      )}
+      {backups?.last && !backups.last.ok && (
+        <p className="notice bad">
+          The backup on {time.when(backups.last.at)} failed:{' '}
+          {backups.last.error ?? 'no reason given'}.
+        </p>
+      )}
+      <p className="actions">
+        <button type="button" disabled={busy} onClick={() => void backUpNow()}>
+          Back up now
+        </button>
         <a className="button" href="/api/backup" download>
           Download a backup
         </a>
       </p>
+      {backups && backups.files.length > 0 && (
+        <ul className="backups">
+          {backups.files.map((each) => (
+            <li key={each.name}>
+              <span>
+                <strong>{time.date(each.at)}</strong>{' '}
+                <span className="muted">
+                  {time.clock(each.at)} · {size(each.bytes)}
+                </span>
+              </span>
+              <span className="actions">
+                <a
+                  className="button"
+                  href={`/api/backups/${encodeURIComponent(each.name)}`}
+                  download
+                  aria-label={`Download the backup from ${time.date(each.at)}`}
+                >
+                  Download
+                </a>
+                {confirm(
+                  each.name,
+                  `the backup from ${time.date(each.at)}`,
+                  () =>
+                    void act(() =>
+                      api.post<{ message: string }>(
+                        `/api/backups/${encodeURIComponent(each.name)}/restore`,
+                      ),
+                    ),
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {backups && backups.files.length === 0 && (
+        <p className="muted">
+          No nightly backups yet. The first is made at {backups.time}.
+        </p>
+      )}
       <Field
-        label="Restore from a backup"
+        label="Restore from a file"
         hint="Replaces everything with the backup, then restarts the bot. The current data is kept beside it."
       >
         {({ id, describedBy }) => (
@@ -862,30 +953,9 @@ function Backup() {
         )}
       </Field>
       {file &&
-        (asking ? (
-          <span
-            className="inline confirm"
-            role="group"
-            aria-label="Confirm the restore"
-          >
-            Replace everything with {file.name}?
-            <button
-              type="button"
-              className="danger"
-              disabled={busy}
-              onClick={() => void restore()}
-            >
-              {busy ? 'Restoring…' : 'Restore'}
-            </button>
-            <button type="button" onClick={() => setAsking(false)}>
-              Cancel
-            </button>
-          </span>
-        ) : (
-          <button type="button" onClick={() => setAsking(true)}>
-            Restore…
-          </button>
-        ))}
+        confirm('upload', file.name, () => {
+          void act(() => api.upload<{ message: string }>('/api/restore', file));
+        })}
       {message && (
         <p className={`notice ${message.tone}`} role="status">
           {message.text}
@@ -893,4 +963,9 @@ function Backup() {
       )}
     </Section>
   );
+}
+
+function size(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }

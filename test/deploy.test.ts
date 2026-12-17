@@ -28,6 +28,7 @@ case "$*" in
   "compose version") echo "Docker Compose version v5.8.0" ;;
   info) echo ok ;;
   *" ps -q bot") echo c0ffee ;;
+  *" ps -q --status running bot") [[ -n $FAKE_RUNNING ]] && echo c0ffee ;;
   "inspect --format {{.State.Health.Status}} c0ffee") echo "$FAKE_HEALTH" ;;
   "inspect --format {{.State.Status}} c0ffee") echo "$FAKE_STATE" ;;
   *" logs "*) echo "log line: started" ;;
@@ -54,6 +55,12 @@ beforeEach(() => {
   chmodSync(join(bin, 'docker'), 0o755);
   writeFileSync(join(bin, 'sleep'), '#!/bin/sh\nexit 0\n');
   chmodSync(join(bin, 'sleep'), 0o755);
+  // Whether Docker starts at boot, asked and never changed.
+  writeFileSync(
+    join(bin, 'systemctl'),
+    '#!/bin/sh\nprintf \'systemctl %s\\n\' "$*" >>"$CALLS"\n[ "$1 $2" = "is-enabled docker.service" ] && echo "$FAKE_ON_BOOT"\nexit 0\n',
+  );
+  chmodSync(join(bin, 'systemctl'), 0o755);
   calls = join(dir, 'calls.log');
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -64,6 +71,8 @@ function deploy(
     health?: string;
     state?: string;
     pull?: boolean;
+    running?: boolean;
+    onBoot?: string;
   } = {},
 ) {
   if (options.env !== undefined) {
@@ -83,6 +92,8 @@ function deploy(
         CALLS: calls,
         FAKE_HEALTH: options.health ?? 'healthy',
         FAKE_STATE: options.state ?? 'running',
+        FAKE_RUNNING: options.running ? '1' : '',
+        FAKE_ON_BOOT: options.onBoot ?? 'enabled',
         AK_HEALTH_WAIT_SECONDS: '9',
       },
     },
@@ -264,6 +275,43 @@ exit 0
       result.calls.filter((call) => call.includes(' build ')),
     ).toHaveLength(1);
     expect(result.output).toContain('Healthy.');
+  });
+
+  it('backs up the database before an update, when the bot is running', () => {
+    const first = deploy({ env: FULL_ENV });
+    expect(first.calls.some((call) => call.includes('backup.js'))).toBe(false);
+
+    const result = deploy({ env: FULL_ENV, running: true });
+    expect(result.code, result.output).toBe(0);
+    expect(result.output).toContain(
+      '== Backing up the database before the update',
+    );
+    // The calls of both runs are in the log: look at the second's.
+    const backup = result.calls.lastIndexOf(
+      'compose --project-name ak-notifier exec -T bot node dist/cli/backup.js',
+    );
+    const build = result.calls.lastIndexOf(
+      'compose --project-name ak-notifier build --pull bot',
+    );
+    expect(backup).toBeGreaterThan(-1);
+    expect(backup).toBeLessThan(build);
+  });
+
+  it('says whether Docker, and so the bot, comes back after a reboot, and changes nothing', () => {
+    const on = deploy({ env: FULL_ENV });
+    expect(on.output).toContain(
+      'Docker starts with the server, and brings the bot back by itself.',
+    );
+    const off = deploy({ onBoot: 'disabled' });
+    expect(off.code, off.output).toBe(0);
+    expect(off.output).toContain(
+      'Docker is not set to start with the server, so the bot would stay off after a reboot.',
+    );
+    expect(off.output).toContain('sudo systemctl enable docker');
+    for (const call of [...on.calls, ...off.calls].filter((call) =>
+      call.startsWith('systemctl '),
+    ))
+      expect(call).toMatch(/^systemctl is-enabled [\w.]+$/);
   });
 
   it('accepts offline mode without Discord keys', () => {

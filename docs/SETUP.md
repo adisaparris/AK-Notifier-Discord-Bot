@@ -1,8 +1,9 @@
 # Setting up AK Notifier
 
-This covers everything up to Phase 3: the Discord bot, the server install,
-and the keys for YouTube, Twitch and Spotify. Later phases add their own steps
-here.
+This covers the whole install: the Discord bot, the server, each service's
+key, and a check after each phase. Once it is running,
+[OPERATIONS.md](OPERATIONS.md) covers updates, backups and restores, and
+[ADD-A-SOURCE.md](ADD-A-SOURCE.md) how to add a service.
 
 Keys and IDs go in `.env` on the server, and nowhere else. Never paste them
 into a chat, an issue or a commit. `scripts/doctor.sh` checks them without
@@ -662,20 +663,124 @@ gives it an icon of its own.
    beside it, then restarts the bot.
 10. **About** shows the TMDB, TVmaze, IsThereAnyDeal and GamerPower credits.
 
+## 16. Set up Phase 7
+
+Phase 7 adds nightly backups, a tested restore, artwork cleanup and a 7-day
+report. It needs no new keys. Update:
+
+```bash
+scripts/deploy.sh
+```
+
+It now makes a backup before it updates, and its **After a reboot** step says
+whether Docker starts with the server. If it says it doesn't, turn that on
+(it only makes Docker start at boot; Jellyfin's container still follows its
+own restart setting):
+
+```bash
+sudo systemctl enable docker
+```
+
+Then:
+
+```bash
+scripts/doctor.sh
+```
+
+**Backups** says "none yet: the bot makes one every night at 3:30 AM", in
+`DEFAULT_TIME_ZONE`. After the first night it says which is the newest.
+Backups are kept on the same disk as the bot, so copy one somewhere else now
+and then (`docs/OPERATIONS.md`, "Back up").
+
+## 17. Check Phase 7
+
+`docs/OPERATIONS.md` has each step in more detail.
+
+1. **A backup.** Make one now:
+
+   ```bash
+   scripts/backup.sh
+   ```
+
+   It says where it saved it and that it opens and is whole. The dashboard's
+   **Settings**, **Backup and restore**, lists it, with **Download** and
+   **Restore…**.
+
+2. **A restore onto a clean folder, with no repeats.** Note the name the
+   backup got. Then stop the bot and put its data aside, so the next start
+   is like a new install:
+
+   ```bash
+   docker compose stop bot
+   ```
+
+   ```bash
+   mv data data-before-test
+   ```
+
+   Start a fresh, empty bot, and restore the backup into it:
+
+   ```bash
+   scripts/deploy.sh --no-pull
+   ```
+
+   ```bash
+   scripts/restore.sh data-before-test/backups/ak-notifier-2026-12-17.sqlite
+   ```
+
+   (with your backup's name). It ends with "Restored, and the bot is
+   healthy". You get a DM that it restored and picked up from there. `/following`
+   lists your follows, and nothing that already posted posts again: anything
+   that was due before the restore is in **Activity** as filtered, "Not sent:
+   it was due before the restore…", with **Resend**. The next new upload or
+   release posts as usual.
+
+   When you're done, keep the restored data, or put the old folder back:
+
+   ```bash
+   docker compose stop bot && rm -rf data && mv data-before-test data && docker compose start bot
+   ```
+
+3. **A reboot.** When it suits you (Jellyfin restarts too), reboot the
+   server. Don't start anything by hand afterwards. Within a couple of
+   minutes:
+
+   ```bash
+   docker compose ps
+   ```
+
+   says the bot is `Up` and `(healthy)`, and
+
+   ```bash
+   tailscale serve status
+   ```
+
+   still lists port 8443. `/status` answers in Discord, the dashboard opens,
+   and anything that came out while it was down posts.
+
+4. **7 days.** Leave it running for a week, then open **Activity**. **Last 7
+   days** says "Nothing missed or posted twice". It also shows how often the
+   bot started and the longest it was off. Anything listed there links to
+   the follow it is about.
+
 ## Everyday use
 
-These commands run from `~/ak-notifier`.
+These commands run from `~/ak-notifier`. `docs/OPERATIONS.md` covers
+updates, backups, restores, changing a key and what to do after a reboot.
 
-| To                        | Run                          |
-| ------------------------- | ---------------------------- |
-| Update to the latest code | `scripts/deploy.sh`          |
-| Check the settings        | `scripts/doctor.sh`          |
-| Follow the logs           | `docker compose logs -f bot` |
-| Stop the bot              | `docker compose stop bot`    |
-| Start it again            | `docker compose start bot`   |
+| To                        | Run                                 |
+| ------------------------- | ----------------------------------- |
+| Update to the latest code | `scripts/deploy.sh`                 |
+| Check the settings        | `scripts/doctor.sh`                 |
+| Follow the logs           | `docker compose logs -f bot`        |
+| Stop the bot              | `docker compose stop bot`           |
+| Start it again            | `docker compose start bot`          |
+| Back up now               | `scripts/backup.sh`                 |
+| Restore a backup          | `scripts/restore.sh <name or file>` |
 
-The database is `data/ak-notifier.db`. The dashboard's **Settings** makes a
-backup of it any time; nightly backups arrive in Phase 7.
+The database is `data/ak-notifier.db`. The bot backs it up every night at
+3:30 AM into `data/backups`, keeping 14. The dashboard's **Settings** makes a
+backup any time, downloads one, or restores one.
 
 ## Trying it without Discord
 

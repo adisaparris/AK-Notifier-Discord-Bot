@@ -189,6 +189,10 @@ check_docker() {
     fi
   fi
   field "Installed from" "$(package_source docker-ce docker.io docker)"
+  # Whether Docker, and so the bot, comes back after a reboot (Phase 7).
+  if have systemctl; then
+    field "Starts at boot" "$(systemctl is-enabled docker.service 2>/dev/null || true)"
+  fi
 
   local info
   if ! info=$(run docker info --format '{{.ServerVersion}}|{{.Driver}}|{{.DockerRootDir}}|{{.CgroupVersion}}|{{.CgroupDriver}}|{{.ContainersRunning}}|{{.Containers}}|{{.NCPU}}|{{.MemTotal}}'); then

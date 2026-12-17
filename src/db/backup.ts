@@ -10,13 +10,51 @@ import { MIGRATIONS } from './migrations.js';
 // replaces is kept as "<name>.before-restore-<time>".
 
 const HEADER = Buffer.from('SQLite format 3\0', 'latin1');
+/** Saved in each backup: when it was made, so a restore knows what came after. */
+export const BACKUP_MADE_KEY = 'backup:made_at';
+/** The bot's heartbeat setting (src/heartbeat.ts), read here without importing it. */
+const HEARTBEAT = 'heartbeat_at';
 /** Tables a backup of this bot always has. */
 const NEEDED = ['sources', 'follows', 'subscribers', 'events', 'deliveries'];
 
-/** Writes a consistent copy of the live database to `file`. */
-export function backupTo(db: Db, file: string): void {
+/**
+ * Writes a consistent copy of the live database to `file`, noting in the
+ * copy when it was made.
+ */
+export function backupTo(db: Db, file: string, madeAt: number): void {
   rmSync(file, { force: true });
   db.prepare('VACUUM INTO ?').run(file);
+  const copy = new DatabaseSync(file);
+  try {
+    copy
+      .prepare(
+        'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+      )
+      .run(BACKUP_MADE_KEY, String(madeAt));
+  } finally {
+    copy.close();
+  }
+}
+
+/**
+ * When the bot using this database was last alive: its last heartbeat, or
+ * undefined if the file can't be read. Used on the copy a restore set aside.
+ */
+export function lastAliveOf(file: string): number | undefined {
+  if (!existsSync(file)) return undefined;
+  let db: DatabaseSync | undefined;
+  try {
+    db = new DatabaseSync(file, { readOnly: true });
+    const value = Number(
+      db.prepare('SELECT value FROM settings WHERE key = ?').get(HEARTBEAT)
+        ?.value,
+    );
+    return Number.isFinite(value) && value > 0 ? value : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    db?.close();
+  }
 }
 
 /** Why this file can't be restored, or undefined if it can. */
@@ -88,5 +126,16 @@ export function applyPendingRestore(
     if (existsSync(databasePath + extra))
       renameSync(databasePath + extra, kept + extra);
   renameSync(staged, databasePath);
+  // Fold that journal into the kept copy (after a crash it can hold the last
+  // changes), so the copy is one whole file that can itself be restored.
+  if (existsSync(kept) && existsSync(`${kept}-wal`)) {
+    try {
+      const db = new DatabaseSync(kept);
+      db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+      db.close();
+    } catch {
+      // Kept as it is, journal beside it.
+    }
+  }
   return kept;
 }

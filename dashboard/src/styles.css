@@ -1321,3 +1321,49 @@ meter {
     outline: 2px solid CanvasText;
   }
 }
+
+/* The nightly backups in Settings. */
+.backups {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.backups li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.backups li:first-child {
+  border-top: 0;
+}
+
+/* The last 7 days on Activity. */
+.report {
+  margin-bottom: var(--gap);
+}
+
+.report h3 {
+  font-size: 1rem;
+  margin: 1rem 0 0.25rem;
+}
+
+.report-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.report-lines li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}

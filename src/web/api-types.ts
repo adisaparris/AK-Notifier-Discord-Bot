@@ -103,7 +103,7 @@ export interface UpcomingItem {
 }
 
 export interface AttentionItem {
-  kind: 'source' | 'service' | 'failed' | 'watch' | 'spotify';
+  kind: 'source' | 'service' | 'failed' | 'watch' | 'spotify' | 'backup';
   text: string;
   /** A page of the dashboard: "/follows/12". */
   href?: string;
@@ -364,4 +364,56 @@ export interface SavedPodcast {
   subtitle: string | null;
   art: string | null;
   followed: boolean;
+}
+
+export interface BackupFileInfo {
+  /** "ak-notifier-2026-12-17.sqlite" */
+  name: string;
+  /** The server-time date it was made on, YYYY-MM-DD. */
+  date: string;
+  bytes: number;
+  /** When it was written. */
+  at: number;
+}
+
+export interface Backups {
+  /** When the nightly backup runs: "3:30 AM". */
+  time: string;
+  timeZone: string;
+  /** How many are kept. */
+  keep: number;
+  /** The last nightly (or Back up now) attempt. */
+  last: { at: number; ok: boolean; name?: string; error?: string } | null;
+  /** Newest first. */
+  files: BackupFileInfo[];
+}
+
+export interface ReportLine {
+  title: string;
+  /** "#channel" or "DM to Name", when it was for one place. */
+  where: string | null;
+  why: string;
+  at: number;
+  /** A dashboard page about it. */
+  href: string | null;
+}
+
+/** The last days on Activity: whether anything was missed or posted twice. */
+export interface RunReport {
+  days: number;
+  since: number;
+  /** Nothing missed and nothing repeated. */
+  ok: boolean;
+  counts: {
+    sent: number;
+    digests: number;
+    filtered: number;
+    held: number;
+    failed: number;
+  };
+  repeats: (ReportLine & { times: number })[];
+  missed: ReportLine[];
+  /** How often the bot started in the window, and its longest gap. */
+  starts: number;
+  longestGap: { minutes: number; at: number } | null;
 }

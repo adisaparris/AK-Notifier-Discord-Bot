@@ -96,3 +96,17 @@ The build plan is `PLAN.md`. These working rules are copied from its section 1.
   filtered or held one has a reason that Activity shows.
 - A restore from the dashboard is staged beside the database and swapped in at the next start
   (`src/db/backup.ts`); the old database is kept as `.before-restore-<time>`.
+- Phase 7's housekeeping (`src/core/housekeeping.ts`) runs every 5 minutes: the nightly backup at
+  3:30 AM in `DEFAULT_TIME_ZONE` into `data/backups` (14 kept, each checked before it is kept,
+  retried hourly with a DM if it fails), and cards unused for 30 days deleted.
+- No repeats after a restore (`src/core/restore.ts`): at the start that swaps it in, anything due
+  before the cut (the replaced database's last heartbeat, or the restore time) is skipped with a
+  reason and Resend, and so is a new find due before it, for a day. `test/phase7.test.ts` restores
+  onto a clean folder and checks this, and so does the demo's last part (`src/demo-backup.ts`).
+- Activity's "Last 7 days" (`src/core/report.ts`) lists repeats and possible misses, and the
+  starts recorded in `runs:recent`.
+- `scripts/backup.sh` and `scripts/restore.sh` touch only the `ak-notifier` project and `data/`
+  (`test/backup-scripts.test.ts`). `deploy.sh` backs up before it updates, and checks read-only
+  whether Docker starts at boot; it never enables it.
+- `docs/OPERATIONS.md` (update, back up, restore, change a key, reboots) and `docs/ADD-A-SOURCE.md`
+  are for the owner and the next person to add a service: keep them current.

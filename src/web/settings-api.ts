@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { DEFAULT_THEME, SETTINGS, soundEffectsOn } from '../core/cards.js';
 import { utcDay } from '../core/clock.js';
 import {
@@ -14,8 +14,18 @@ import {
   themeOfChoice,
 } from '../core/custom-themes.js';
 import { followLimit, SETTING } from '../core/follows.js';
+import {
+  BACKUP_KEEP,
+  backupDir,
+  backupPath,
+  backupStatus,
+  backupTimeLabel,
+  listBackups,
+  makeBackup,
+} from '../core/housekeeping.js';
 import { newNonce } from '../core/notices.js';
 import { quietLabel } from '../core/people.js';
+import { REPORT_DAYS, type ReportEntry, runReport } from '../core/report.js';
 import {
   DROP_TIME_SETTING,
   formatClock,
@@ -45,7 +55,10 @@ import { THEME_IDS } from '../render/themes.js';
 import type {
   ActivityPage,
   ActivityState,
+  Backups,
   Connections,
+  ReportLine,
+  RunReport,
   ServerSettings,
   ServiceStatus,
   SettingsChange,
@@ -144,6 +157,61 @@ export function registerSettingsApi(
         store.activity({ limit: 1, before: id + 1 }),
       );
       return item;
+    },
+  );
+
+  // The last days at a glance: anything missed or posted twice (Phase 7).
+  app.get<{ Querystring: { days?: string } }>(
+    '/api/report',
+    async (request): Promise<RunReport> => {
+      const asked = Number(request.query.days ?? REPORT_DAYS);
+      const days = Number.isInteger(asked)
+        ? Math.min(30, Math.max(1, asked))
+        : REPORT_DAYS;
+      const data = runReport(store, deps.now(), days, deps.timeZone);
+      const channels = dash.channels();
+      const lines = [...data.repeats, ...data.missed];
+      const names = await dash.people(
+        lines
+          .map((line) => line.destination)
+          .filter((each): each is string => each?.startsWith('dm:') ?? false)
+          .map((each) => each.slice(3)),
+      );
+      const where = (destination: string | null) => {
+        if (!destination) return null;
+        const [type, id = ''] = destination.split(':');
+        return type === 'channel'
+          ? `#${dash.channel(id, channels).name}`
+          : `DM to ${names.get(id) ?? id}`;
+      };
+      const pages = {
+        repeat: null,
+        failed: '/activity?state=failed',
+        stuck: '/activity?state=held',
+        overdue: null,
+      } as const;
+      const line = (entry: ReportEntry): ReportLine => ({
+        title: entry.title,
+        where: where(entry.destination),
+        why: dash.readable(entry.why, channels, names),
+        at: entry.at,
+        href:
+          pages[entry.kind] ??
+          (entry.followId !== null ? `/follows/${entry.followId}` : null),
+      });
+      return {
+        days,
+        since: data.since,
+        ok: data.repeats.length === 0 && data.missed.length === 0,
+        counts: data.counts,
+        repeats: data.repeats.map((entry) => ({
+          ...line(entry),
+          times: entry.times,
+        })),
+        missed: data.missed.map(line),
+        starts: data.starts,
+        longestGap: data.longestGap,
+      };
     },
   );
 
@@ -696,13 +764,18 @@ export function registerSettingsApi(
   );
 
   app.get('/api/backup', async (_request, reply) => {
-    const dir = join(deps.dataDir, 'backups');
+    const dir = backupDir(deps.dataDir);
     mkdirSync(dir, { recursive: true });
     const stamp = new Date(deps.now()).toISOString().slice(0, 10);
-    const file = join(dir, `ak-notifier-${stamp}.sqlite`);
-    backupTo(store.db, file);
-    const data = readFileSync(file);
-    rmSync(file, { force: true });
+    // A dot-name, so it can never be (or delete) one of the nightly copies.
+    const file = join(dir, `.download-${deps.now()}.sqlite`);
+    let data: Buffer;
+    try {
+      backupTo(store.db, file, deps.now());
+      data = readFileSync(file);
+    } finally {
+      rmSync(file, { force: true });
+    }
     deps.log.info('Backup downloaded from the dashboard', {
       bytes: data.length,
     });
@@ -715,28 +788,94 @@ export function registerSettingsApi(
       .send(data);
   });
 
+  const restoreFrom = (reply: FastifyReply, data: Buffer, from: string) => {
+    if (deps.databasePath === ':memory:')
+      return problem(
+        reply,
+        409,
+        'This copy has no database file to restore into.',
+      );
+    const staged = stageRestore(deps.databasePath, data);
+    if (!staged.ok) return problem(reply, 400, staged.problem);
+    deps.log.warn('A restore was staged; restarting to swap it in', { from });
+    if (deps.restart) setTimeout(deps.restart, 500).unref();
+    return {
+      restored: true,
+      message: deps.restart
+        ? 'Restoring: the bot restarts in a moment with the backup.'
+        : 'Saved. It is swapped in the next time the bot starts.',
+    };
+  };
+
+  // The nightly backups kept on the server (Phase 7).
+  const backups = (): Backups => {
+    const last = backupStatus(store);
+    return {
+      time: backupTimeLabel(),
+      timeZone: deps.timeZone,
+      keep: BACKUP_KEEP,
+      last: last
+        ? {
+            at: last.at,
+            ok: last.ok,
+            ...(last.name ? { name: last.name } : {}),
+            ...(last.error ? { error: last.error } : {}),
+          }
+        : null,
+      files: listBackups(deps.dataDir),
+    };
+  };
+
+  app.get('/api/backups', (): Backups => backups());
+
+  app.post('/api/backups', async (_request, reply) => {
+    try {
+      const made = makeBackup(store, deps.dataDir, deps.now(), deps.timeZone);
+      deps.log.info('Backup made from the dashboard', { file: made.name });
+    } catch (error) {
+      return problem(
+        reply,
+        500,
+        `The backup failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    return backups();
+  });
+
+  app.get<{ Params: { name: string } }>(
+    '/api/backups/:name',
+    async (request, reply) => {
+      const path = backupPath(deps.dataDir, request.params.name);
+      const file = listBackups(deps.dataDir).find(
+        (each) => each.name === request.params.name,
+      );
+      if (!path || !file) return problem(reply, 404, 'There’s no such backup.');
+      return reply
+        .type('application/vnd.sqlite3')
+        .header('Content-Disposition', `attachment; filename="${file.name}"`)
+        .send(readFileSync(path));
+    },
+  );
+
+  app.post<{ Params: { name: string } }>(
+    '/api/backups/:name/restore',
+    async (request, reply) => {
+      const path = backupPath(deps.dataDir, request.params.name);
+      const file = listBackups(deps.dataDir).find(
+        (each) => each.name === request.params.name,
+      );
+      if (!path || !file) return problem(reply, 404, 'There’s no such backup.');
+      return restoreFrom(reply, readFileSync(path), file.name);
+    },
+  );
+
   app.post(
     '/api/restore',
     { bodyLimit: RESTORE_LIMIT },
     async (request, reply) => {
       if (!Buffer.isBuffer(request.body))
         return problem(reply, 415, 'Send the backup file itself.');
-      if (deps.databasePath === ':memory:')
-        return problem(
-          reply,
-          409,
-          'This copy has no database file to restore into.',
-        );
-      const staged = stageRestore(deps.databasePath, request.body);
-      if (!staged.ok) return problem(reply, 400, staged.problem);
-      deps.log.warn('A restore was uploaded; restarting to swap it in');
-      if (deps.restart) setTimeout(deps.restart, 500).unref();
-      return {
-        restored: true,
-        message: deps.restart
-          ? 'Restoring: the bot restarts in a moment with the backup.'
-          : 'Saved. It is swapped in the next time the bot starts.',
-      };
+      return restoreFrom(reply, request.body, 'an upload');
     },
   );
 }

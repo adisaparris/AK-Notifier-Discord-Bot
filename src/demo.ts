@@ -8,6 +8,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createArtLoader } from './core/art-loader.js';
+import { runBackupDemo } from './demo-backup.js';
 import { runGamesSitesDemo } from './demo-games-sites.js';
 import { runReleaseDemo } from './demo-releases.js';
 import { CardMaker, resolveTheme, SETTINGS } from './core/cards.js';
@@ -578,6 +579,11 @@ export async function runDemo(
       expect,
       firstStep: 22,
     });
+
+    write(
+      '\nThe nightly backup, a failed disk, and a restore onto a clean folder:',
+    );
+    await runBackupDemo(write, { expect, firstStep: 28 });
 
     write('\nDemo finished: every check passed.');
   } finally {

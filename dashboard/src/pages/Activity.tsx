@@ -3,6 +3,8 @@ import type {
   ActivityItem,
   ActivityPage,
   ActivityState,
+  ReportLine,
+  RunReport,
 } from '../../../src/web/api-types.js';
 import { api, messageOf } from '../api.js';
 import {
@@ -16,7 +18,9 @@ import {
 import { Link, useRouter } from '../router.js';
 
 // Every alert with what happened to it and why: sent, waiting for a digest,
-// filtered, held or failed (PLAN.md section 8). Resend posts it again.
+// filtered, held or failed (PLAN.md section 8). Resend posts it again. On
+// top, the last 7 days at a glance: anything missed or posted twice
+// (PLAN.md section 10).
 
 const STATES: { id: ActivityState | ''; label: string }[] = [
   { id: '', label: 'All' },
@@ -91,6 +95,7 @@ export function Activity() {
 
   return (
     <Page title="Activity" intro="Every alert, what happened to it, and why.">
+      <Report />
       <div className="filters">
         <div className="chips" role="group" aria-label="Show">
           {STATES.map((each) => (
@@ -256,5 +261,74 @@ function Entry({
         </p>
       )}
     </li>
+  );
+}
+
+/** The last 7 days: nothing missed or posted twice, or what to look at. */
+function Report() {
+  const time = useTime();
+  const [report, setReport] = useState<RunReport>();
+  const [error, setError] = useState<string>();
+  useEffect(() => {
+    api
+      .get<RunReport>('/api/report?days=7')
+      .then(setReport, (failure) => setError(messageOf(failure)));
+  }, []);
+  if (error) return <p className="notice bad">{error}</p>;
+  if (!report) return null;
+
+  const { counts } = report;
+  const issues = report.repeats.length + report.missed.length;
+  const plural = (n: number, one: string, many = `${one}s`) =>
+    `${n} ${n === 1 ? one : many}`;
+  const lines = (title: string, items: ReportLine[]) =>
+    items.length > 0 && (
+      <>
+        <h3>{title}</h3>
+        <ul className="report-lines">
+          {items.map((item, index) => (
+            <li key={index}>
+              <strong>
+                {item.href ? (
+                  <Link to={item.href}>{item.title}</Link>
+                ) : (
+                  item.title
+                )}
+              </strong>
+              <span className="muted">
+                {item.where && `${item.where} · `}
+                {time.when(item.at)}
+              </span>
+              <span>{item.why}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  return (
+    <details className="category report" open={!report.ok}>
+      <summary>
+        <strong>Last {report.days} days</strong>
+        <span className={`badge ${report.ok ? 'ok' : 'bad'}`}>
+          {report.ok
+            ? 'Nothing missed or posted twice'
+            : `${plural(issues, 'thing')} to check`}
+        </span>
+      </summary>
+      <p>
+        {plural(counts.sent, 'alert')} sent, {plural(counts.digests, 'digest')},{' '}
+        {counts.filtered} filtered out, {counts.held} held now, {counts.failed}{' '}
+        failed.{' '}
+        {report.starts === 0
+          ? 'The bot ran the whole time.'
+          : `The bot started ${plural(report.starts, 'time')}${
+              report.longestGap
+                ? `; the longest it was off was ${plural(report.longestGap.minutes, 'minute')}, until ${time.when(report.longestGap.at)}`
+                : ''
+            }. Anything that came out meanwhile was posted when it came back.`}
+      </p>
+      {lines('Posted more than once', report.repeats)}
+      {lines('Possibly missed', report.missed)}
+    </details>
   );
 }

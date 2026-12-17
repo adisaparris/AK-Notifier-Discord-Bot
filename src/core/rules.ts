@@ -12,6 +12,7 @@ import {
   timeLabel,
   zonedTime,
 } from './release.js';
+import { restoreSkipReason } from './restore.js';
 import { nextDigestAt } from './settings.js';
 
 /**
@@ -36,6 +37,8 @@ export function isStale(publishedAt: number, now: number): boolean {
  *
  * - A follow whose filters turn the event down, or that is paused, gets a
  *   skipped delivery with the reason, for Activity, and nothing is posted.
+ *   So does anything that would have gone out before a restore
+ *   (src/core/restore.ts): the copy before it sent that.
  * - A follow in a daily or weekly digest holds the alert for the next one.
  * - Every alert that waits says why, for Activity.
  * - A release known only by its date goes out at each follow's drop time,
@@ -115,6 +118,29 @@ export function queueDeliveries(
             : dropTime !== undefined
               ? `Held for the drop time, ${clockLabel(dropTime)} (${zone})`
               : `Held until it comes out, ${timeLabel(dueAt, zone)}`;
+    }
+    // Just after a restore: if this would have gone out before it, the copy
+    // of the bot before the restore sent it already.
+    const wanted = out + follow.delayMinutes * MINUTE;
+    const restored = restoreSkipReason(
+      store,
+      hold ? nextDigestAt(store, hold, wanted, zone) : wanted,
+      now,
+      zone,
+    );
+    if (restored !== undefined) {
+      store.insertAlertDelivery(
+        {
+          eventId: event.id,
+          followId: follow.id,
+          destination: channelDestination(follow.channelId),
+          dueAt: now,
+          nonce: newNonce(),
+          skipped: restored,
+        },
+        now,
+      );
+      continue;
     }
     const skipped = provider?.accepts?.(
       event,

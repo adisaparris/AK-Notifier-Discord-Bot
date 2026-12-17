@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runFakeCli } from '../src/cli/fake.js';
+import { BACKUP_SETTING, makeBackup } from '../src/core/housekeeping.js';
 import { openDatabase } from '../src/db/database.js';
 import { Store } from '../src/db/store.js';
 import { runDemo } from '../src/demo.js';
@@ -40,7 +41,14 @@ describe('npm run demo', () => {
       await runDemo(write, { renderer: new InlineRenderer(), cardsOut });
       const output = lines.join('\n');
       expect(output).toContain('Demo finished: every check passed.');
-      expect(output.match(/✓/g)).toHaveLength(34);
+      expect(output.match(/✓/g)).toHaveLength(41);
+      // Phase 7's done-when check: a restore onto a clean folder.
+      for (const check of [
+        '✓ one DM to the owner, and nothing posted again',
+        '✓ each video once in #youtube and once in #catch-up: the bot picked up where it left off, with no repeats',
+        '✓ nothing missed or posted twice',
+      ])
+        expect(output).toContain(check);
       // Phase 4's done-when checks, on fixtures.
       for (const check of [
         '✓ posted within 2 minutes of its listed air time',
@@ -242,7 +250,34 @@ describe('npm run doctor', () => {
     expect(output).toMatch(/✓ Database +schema \d+, up to date/);
     expect(output).toMatch(/✓ Bot +running: last heartbeat 5 s ago/);
     expect(output).toMatch(
+      /· Backups +none yet: the bot makes one every night at 3:30 AM/,
+    );
+    expect(output).toMatch(
       /✓ Cards +working: a card takes up to 400 ms \(the first after a start, 900 ms\)/,
+    );
+  });
+
+  it('says how the nightly backups are doing', async () => {
+    const store = new Store(openDatabase(join(dataDir, 'ak-notifier.db')));
+    makeBackup(store, dataDir, NOW, 'UTC');
+    const env = { DATA_DIR: dataDir, DISCORD_MODE: 'offline' };
+    const run = async (now: number) => {
+      const { lines, write } = collect();
+      await runDoctor({ drawCards: quickCards, env, write, now });
+      return lines.join('\n');
+    };
+    const date = new Date(NOW).toISOString().slice(0, 10);
+    expect(await run(NOW)).toMatch(
+      new RegExp(`✓ Backups +newest from ${date}, 1 kept in data/backups`),
+    );
+    store.setSettingJson(BACKUP_SETTING, {
+      at: NOW,
+      ok: false,
+      error: 'the disk is full',
+    });
+    store.db.close();
+    expect(await run(NOW)).toMatch(
+      /! Backups +the last one failed: the disk is full\. Run scripts\/backup\.sh to try now/,
     );
   });
 

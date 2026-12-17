@@ -7,13 +7,11 @@ import { CardMaker } from './core/cards.js';
 import { createEngine, type Engine } from './core/engine.js';
 import type { Logger } from './core/logger.js';
 import type { DeliveryRow } from './db/store.js';
-import { openDatabase } from './db/database.js';
-import { Store } from './db/store.js';
 import { connectBot, createDiscordClient } from './discord/bot.js';
 import { OfflineDiscord } from './discord/offline.js';
 import { DiscordSender } from './discord/sender.js';
 import type { OutgoingMessage } from './core/message.js';
-import { HOUR } from './core/clock.js';
+import { HOUR, MINUTE } from './core/clock.js';
 import { errorMessage } from './core/logger.js';
 import { spotifyReminders } from './core/reminders.js';
 import { createSources } from './providers/index.js';
@@ -23,9 +21,14 @@ import { HEARTBEAT_KEY } from './heartbeat.js';
 import { START_PATH, startWeb } from './web/server.js';
 import type { FastifyInstance } from 'fastify';
 import { fileURLToPath } from 'node:url';
-import { applyPendingRestore } from './db/backup.js';
+import { openAtStart, restoreNotice } from './core/restore.js';
 import { discordDirectory } from './discord/directory.js';
 import { newNonce } from './core/notices.js';
+import {
+  Housekeeping,
+  lastBeatBefore,
+  recordStart,
+} from './core/housekeeping.js';
 
 export interface App {
   engine: Engine;
@@ -49,13 +52,21 @@ export async function startApp(
   const { log } = options;
   const clock = options.clock ?? systemClock;
   const startedAt = clock.now();
-  // A restore uploaded from the dashboard is swapped in before anything opens it.
-  const replaced = applyPendingRestore(config.databasePath, startedAt);
-  if (replaced)
+  // A restore from the dashboard or scripts/restore.sh is swapped in first,
+  // and nothing the copy before it already sent goes out again.
+  const { store, restored } = openAtStart(
+    config.databasePath,
+    startedAt,
+    config.defaultTimeZone,
+  );
+  if (restored)
     log.warn('Restored the database from a backup; the old one is kept', {
-      kept: replaced,
+      kept: restored.kept,
+      backupMadeAt: restored.backupMadeAt
+        ? new Date(restored.backupMadeAt).toISOString()
+        : 'unknown',
+      notSentAgain: restored.skipped,
     });
-  const store = new Store(openDatabase(config.databasePath));
   const sources = createSources(config, {
     store,
     now: () => clock.now(),
@@ -102,6 +113,11 @@ export async function startApp(
     cards,
     timeZone: config.defaultTimeZone,
   });
+  if (restored)
+    engine.notices.notifyOwner(
+      `restored:${restored.at}`,
+      restoreNotice(restored, config.defaultTimeZone),
+    );
 
   if (client) {
     await connectBot(client, {
@@ -189,10 +205,32 @@ export async function startApp(
   const reminders = setInterval(remind, HOUR);
   reminders.unref();
 
+  // When the run before this one was last alive, for Activity's report.
+  recordStart(store, startedAt, lastBeatBefore(store, restored));
   const beat = () => store.setSetting(HEARTBEAT_KEY, String(clock.now()));
   beat();
   const heartbeat = setInterval(beat, 15_000);
   heartbeat.unref();
+  // The nightly backup and old card cleanup (Phase 7).
+  const housekeeping = new Housekeeping({
+    store,
+    dataDir: config.dataDir,
+    timeZone: config.defaultTimeZone,
+    now: () => clock.now(),
+    log: log.child('housekeeping'),
+    cards,
+    notices: engine.notices,
+  });
+  const tidy = () => {
+    try {
+      housekeeping.run();
+    } catch (error) {
+      log.error('Housekeeping failed', { error: errorMessage(error) });
+    }
+  };
+  tidy();
+  const tidying = setInterval(tidy, 5 * MINUTE);
+  tidying.unref();
   log.info('AK Notifier started', {
     version: VERSION,
     mode: config.discordMode,
@@ -202,6 +240,7 @@ export async function startApp(
     engine,
     async stop() {
       clearInterval(heartbeat);
+      clearInterval(tidying);
       clearInterval(reminders);
       await web?.close();
       await engine.scheduler.stop();

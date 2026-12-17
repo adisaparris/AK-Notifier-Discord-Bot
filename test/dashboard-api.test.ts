@@ -2,6 +2,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   unlinkSync,
@@ -13,6 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createArtLoader } from '../src/core/art-loader.js';
 import { CardMaker, SETTINGS } from '../src/core/cards.js';
 import { HOUR } from '../src/core/clock.js';
+import { BACKUP_SETTING } from '../src/core/housekeeping.js';
 import { themeData } from '../src/core/custom-themes.js';
 import { silentLogger } from '../src/core/logger.js';
 import { channelDestination, dmDestination } from '../src/core/message.js';
@@ -25,10 +27,13 @@ import { renderCard } from '../src/render/index.js';
 import { THEMES } from '../src/render/themes.js';
 import type {
   ActivityPage,
+  Backups,
   Connections,
   FollowDetail,
   FollowListItem,
+  Home,
   MessagePreview,
+  RunReport,
   ServerSettings,
   Session,
   ThemeSummary,
@@ -566,6 +571,36 @@ describe('themes and settings', () => {
   });
 });
 
+describe('the last 7 days on Activity', () => {
+  it('reports what went out, and anything posted twice, with where', async () => {
+    setup();
+    await followed();
+    const clean = await get<RunReport>('/api/report?days=7');
+    expect(clean).toMatchObject({
+      days: 7,
+      ok: true,
+      counts: { sent: 1, failed: 0 },
+      repeats: [],
+      missed: [],
+    });
+    expect((await get<RunReport>('/api/report?days=99')).days).toBe(30);
+
+    // The source lists the same episode again under a new ID.
+    h.publish({ title: 'The Lantern Fleet' });
+    await h.cycle();
+    const report = await get<RunReport>('/api/report');
+    expect(report.ok).toBe(false);
+    expect(report.repeats).toEqual([
+      expect.objectContaining({
+        title: 'Saltwater Kings: The Lantern Fleet',
+        where: expect.stringMatching(/^#/) as unknown,
+        times: 2,
+        href: expect.stringMatching(/^\/follows\/\d+$/) as unknown,
+      }),
+    ]);
+  });
+});
+
 describe('backup and restore', () => {
   it('downloads a copy, and swaps in a checked one at the next start', async () => {
     const path = join(folder(), 'live.db');
@@ -612,5 +647,94 @@ describe('backup and restore', () => {
     expect(restored.getSetting('marker')).toBeUndefined();
     expect(restored.listFollows()).toHaveLength(1);
     restored.db.close();
+  });
+
+  it('lists the nightly backups, makes one now, and downloads or restores one', async () => {
+    const path = join(folder(), 'live.db');
+    setup({ databasePath: path });
+    await followed();
+    expect(await get<Backups>('/api/backups')).toEqual({
+      time: '3:30 AM',
+      timeZone: 'UTC',
+      keep: 14,
+      last: null,
+      files: [],
+    });
+
+    const now = await send('POST', '/api/backups');
+    expect(now.statusCode, now.body).toBe(200);
+    const name = 'ak-notifier-2026-12-15.sqlite';
+    const list = now.json<Backups>();
+    expect(list.files.map((file) => file.name)).toEqual([name]);
+    expect(list.last).toEqual({ at: h.clock.now(), ok: true, name });
+
+    // Downloading a fresh copy leaves the nightly one alone.
+    const fresh = await app.inject({ url: '/api/backup', headers: READ });
+    expect(fresh.statusCode).toBe(200);
+    expect(readdirSync(join(h.dataDir, 'backups'))).toEqual([name]);
+
+    const download = await app.inject({
+      url: `/api/backups/${name}`,
+      headers: READ,
+    });
+    expect(download.statusCode).toBe(200);
+    expect(download.headers['content-disposition']).toBe(
+      `attachment; filename="${name}"`,
+    );
+    expect(download.rawPayload.subarray(0, 15).toString('latin1')).toBe(
+      'SQLite format 3',
+    );
+    // Only the nightly backups, by name: nothing else in the data folder.
+    for (const other of [
+      '..%2Flive.db',
+      'live.db',
+      '.ak-notifier-2026-12-15.sqlite.partial',
+      'ak-notifier-2026-12-14.sqlite',
+    ]) {
+      const answer = await app.inject({
+        url: `/api/backups/${other}`,
+        headers: READ,
+      });
+      expect(answer.statusCode, other).toBe(404);
+    }
+
+    const restore = await send('POST', `/api/backups/${name}/restore`);
+    expect(restore.statusCode, restore.body).toBe(200);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(restarts).toBe(1);
+    expect(existsSync(`${path}.restore`)).toBe(true);
+  });
+
+  it('asks for attention on Home when a backup failed, or none is recent', async () => {
+    setup({ databasePath: join(folder(), 'live.db') });
+    const backupItems = async () =>
+      (await get<Home>('/api/home')).attention.filter(
+        (item) => item.kind === 'backup',
+      );
+    expect(await backupItems()).toEqual([]);
+
+    h.store.setSettingJson(BACKUP_SETTING, {
+      at: h.clock.now(),
+      ok: false,
+      error: 'the disk is full',
+    });
+    expect(await backupItems()).toEqual([
+      {
+        kind: 'backup',
+        text: 'The last backup failed: the disk is full.',
+        href: '/settings',
+      },
+    ]);
+
+    // Fine since, but two nights went by with none made.
+    h.store.deleteSetting(BACKUP_SETTING);
+    h.clock.advance(49 * HOUR);
+    expect(await backupItems()).toEqual([
+      {
+        kind: 'backup',
+        text: 'There’s no backup yet. Nightly backups aren’t running.',
+        href: '/settings',
+      },
+    ]);
   });
 });

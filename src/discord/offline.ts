@@ -13,6 +13,8 @@ import type { Destination, OutgoingMessage } from '../core/message.js';
 
 /** How long Discord remembers a nonce ("the past few minutes"). */
 export const NONCE_WINDOW_MS = 5 * MINUTE;
+/** Messages kept in the file: the newest, so it can't fill the disk. */
+export const OFFLINE_KEEP = 500;
 
 export interface OfflineMessage {
   id: string;
@@ -55,7 +57,12 @@ export class OfflineDiscord implements Sender {
       this.file && existsSync(this.file)
         ? (JSON.parse(readFileSync(this.file, 'utf8')) as OfflineMessage[])
         : [];
-    this.nextId = this.messages.length + 1;
+    // Numbered on from the highest kept, since older ones are dropped.
+    this.nextId =
+      Math.max(
+        0,
+        ...this.messages.map((sent) => Number(sent.id.split('-')[1]) || 0),
+      ) + 1;
   }
 
   /** Makes the next sends fail with these errors, in order. */
@@ -155,11 +162,14 @@ export class OfflineDiscord implements Sender {
   }
 
   private save(): void {
+    // A bot left in offline mode for weeks keeps only the newest.
+    if (this.messages.length > 2 * OFFLINE_KEEP)
+      this.messages.splice(0, this.messages.length - OFFLINE_KEEP);
     if (!this.file) return;
     mkdirSync(dirname(this.file), { recursive: true });
     writeFileSync(
       `${this.file}.tmp`,
-      `${JSON.stringify(this.messages, null, 2)}\n`,
+      `${JSON.stringify(this.messages.slice(-OFFLINE_KEEP), null, 2)}\n`,
     );
     renameSync(`${this.file}.tmp`, this.file);
   }

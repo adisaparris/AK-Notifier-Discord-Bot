@@ -6,6 +6,7 @@ import {
   renameSync,
   statSync,
   unlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -187,8 +188,11 @@ export function listCardFor(data: CardData, choices: CardChoices): ListCard {
 
 /** Alt text has room for this many characters on Discord. */
 const ALT_LIMIT = 1024;
-/** Cards are kept this long: far past the last retry of their alert. */
-export const CARD_KEEP_MS = 3 * 24 * HOUR;
+/**
+ * Cards (the artwork the bot drew) are kept this long, so Activity can show
+ * them and Resend can post them again (PLAN.md section 10, Phase 7).
+ */
+export const CARD_KEEP_MS = 30 * 24 * HOUR;
 
 export class CardMaker {
   readonly dir: string;
@@ -332,7 +336,16 @@ export class CardMaker {
     const file = `${key}.png`;
     const card = await build();
     const alt = altText(card).slice(0, ALT_LIMIT);
-    if (existsSync(this.path(file))) return { file, alt };
+    if (existsSync(this.path(file))) {
+      // Used again: it starts its 30 days again.
+      try {
+        const at = new Date(this.now());
+        utimesSync(this.path(file), at, at);
+      } catch {
+        // Deleted meanwhile: drawn again next time.
+      }
+      return { file, alt };
+    }
     try {
       const started = this.now();
       let { png } = await this.renderer.render(card);
