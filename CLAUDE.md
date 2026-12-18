@@ -39,6 +39,9 @@ These working rules are copied from `PLAN.md`'s section 1.
   approved by the owner, along with the Plain and List layouts and the Spotify logo placement.
   `test/supplied-assets.test.ts` fails if any of their files change. Refresh
   `test/supplied-assets.sha256` only when the owner supplies or approves a new version.
+  The Rob Run cards were approved in all four themes after Phase 7: the Plain layout, the
+  cracked-safe icon (`EXTRA_ICONS` in `src/render/icons.ts`) and the Cinematic accents
+  (`ACCENTS` in `src/providers/robrun/openings.ts`).
 - On the server: `scripts/deploy.sh` installs or updates, `scripts/doctor.sh` checks settings,
   `scripts/fake.sh` drives the test source. Node is not installed there; everything runs in Docker.
 - `scripts/deploy.sh` only touches its own Compose project, `ak-notifier`. `test/deploy.test.ts`
